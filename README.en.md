@@ -89,7 +89,7 @@ mypy src
 pytest -q --cov=src --cov-report=term-missing
 ```
 
-Or run the demo in Docker:
+Docker is optional; the Python setup above is the main path. If you want to try the container:
 
 ```bash
 docker compose up --build

@@ -1,0 +1,47 @@
+# Regras de Desenvolvimento — enem-agent (Loop de Agentes)
+
+## Missão
+Transformar o enem-agent em um sistema multiagente simples e seguro, que
+gera, valida e usa questoes do ENEM 2027, tudo local e gratuito.
+
+## Onde pode escrever
+- So no repositorio (C:\Users\MATEUS\Documents\enem-agent) e no cofre
+  (C:\Segundo Cérebro\enem-agent). Nunca altere outras notas do cofre.
+
+## Sem segredos
+- Nenhuma chave, token ou senha no codigo, nos logs, nas notas ou no git.
+- Configuracao sensivel so em .env, que fica no .gitignore.
+
+## So local e gratis
+- Use apenas o Ollama em http://localhost:11434.
+- Nada de API paga ou na nuvem (a menos que voce configure GROQ_API_KEY
+  no .env por conta propria).
+
+## Python 3.14 no Windows
+- Use pathlib e encoding="utf-8" em todo open, read_text e write_text.
+- Caminhos com espaco e acento (Segundo Cerebro) sempre entre aspas.
+
+## Passos pequenos
+- Uma tarefa por vez, uma branch por tarefa (agente/T-xxx-nome).
+- Commits pequenos e testes antes de pedir revisao.
+
+## Nada de loop infinito
+- Toda repeticao tem limite (tentativas, tempo, oracao), lido de config.json.
+
+## Um dono por arquivo
+- Cada arquivo tem um agente que escreve nele; os outros so leem.
+
+## Na duvida, pare
+- Marque o card como blocked e explique em 3 linhas.
+
+## So com aprovacao humana
+- git push, apagar arquivos e qualquer comando destrutivo so com sua
+  aprovacao explicita.
+
+## Padroes de agente (inspirado na Anthropic)
+- Orchestrator-Workers: codigo Python decide a ordem, delega para workers
+  (gerador, validador).
+- Evaluator-Optimizer: gerador cria, validador avalia sem ver o gabarito,
+  devolve feedback, repete ate aprovar ou estourar o limite.
+- Human-in-the-Loop: questoes geradas so entram no simulado apos aprovacao
+  humana (status aprovada_humana).

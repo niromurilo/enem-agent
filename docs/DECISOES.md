@@ -69,6 +69,13 @@
 - `mypy` cobre `src/` e é executado antes dos testes; as rotas novas devem manter a tipagem limpa.
 - Documentação pública em português (`README.md`, `docs/`) e visão geral em inglês (`README.en.md`).
 
+## Decisões de infraestrutura (v0.1)
+
+- Docker é **opcional**: a instalação com Python é o caminho principal e nenhuma funcionalidade depende do container.
+- A imagem usa Python 3.12 slim, roda como usuário `app` (não-root) e valida o Compose no CI.
+- O volume `enem-user` guarda o histórico local; `data/processed` é montado somente para leitura no modo completo.
+- O container sobe em modo demonstração por padrão para permitir testar a interface sem baixar o banco oficial.
+
 ## Estratégia de IA — baixo custo / sem custo
 
 - **Groq é o backend principal** para geração de questões; o Ollama local é o fallback offline.

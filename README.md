@@ -156,6 +156,8 @@ Também é possível usar `python -m src.cli` no lugar de `python main.py`.
 
 ## Docker
 
+> **Docker é opcional.** O caminho principal do projeto continua sendo a instalação com Python. Use Docker apenas se quiser testar o container ou já tiver Docker no seu fluxo; nada do enem-agent exige Docker para funcionar.
+
 O container sobe em modo demonstração por padrão, sem baixar o banco oficial:
 
 ```bash
