@@ -2996,6 +2996,51 @@ kbd {
   }
 }
 
+.faixa-demo {
+  background: #312e81;
+  color: #eef2ff;
+  font-size: 0.88rem;
+}
+
+.faixa-demo-interno {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+}
+
+.faixa-demo-selo {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #312e81;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.faixa-demo code {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 640px) {
+  .faixa-demo-interno {
+    gap: 6px;
+  }
+
+  .faixa-demo code {
+    width: 100%;
+  }
+}
+
 @media print {
   .topo,
   .rodape,

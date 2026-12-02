@@ -17,12 +17,14 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from src.config import PROCESSED_DIR, USER_DIR
+from src.config import DATA_DIR, PROCESSED_DIR, USER_DIR
 from src.texto import normalizar_texto, sanitizar_para_terminal
 
 HISTORICO_DIR = USER_DIR
 HISTORICO_FILE = HISTORICO_DIR / "historico.jsonl"
 QUESTOES_GERADAS_FILE = HISTORICO_DIR / "questoes_geradas.json"
+DEMO_FILE = DATA_DIR / "exemplo.json"
+DEMO_ANO = 2026
 
 TIPOS_ERRO = {
     "1": "conhecimento",
@@ -34,6 +36,51 @@ TIPOS_ERRO = {
 }
 
 
+def _carregar_demonstracao() -> list[dict]:
+    """Carrega as questoes de exemplo usadas no modo demonstracao.
+
+    O arquivo versionado usa os mesmos campos do banco oficial, mas guarda a
+    dificuldade em ``dificuldade`` e nao tem ano. A normalizacao abaixo deixa
+    as tres questoes compativeis com filtros, relatorio e interface web.
+    """
+    if not DEMO_FILE.exists():
+        raise ValueError(
+            "Arquivo de demonstracao ausente: data/exemplo.json"
+        )
+    with open(DEMO_FILE, encoding="utf-8") as arquivo:
+        dados = json.load(arquivo)
+    if not isinstance(dados, list) or not dados:
+        raise ValueError("data/exemplo.json deve conter uma lista de questoes")
+
+    questoes = []
+    for original in dados:
+        questao = dict(original)
+        questao["ano"] = int(questao.get("ano") or DEMO_ANO)
+        questao["nivel"] = questao.get("nivel") or questao.get("dificuldade")
+        questao["tem_imagem"] = bool(questao.get("tem_imagem", False))
+        questao["origem"] = "demonstracao"
+        questoes.append(questao)
+    return questoes
+
+
+def _conjuntos_processados(demo: bool = False) -> list[tuple[int, list[dict]]]:
+    """Le o banco oficial ou o conjunto de demonstracao."""
+    if demo:
+        return [(DEMO_ANO, _carregar_demonstracao())]
+
+    conjuntos: list[tuple[int, list[dict]]] = []
+    for caminho in sorted(PROCESSED_DIR.glob("questoes_*.json")):
+        try:
+            ano = int(caminho.stem.replace("questoes_", ""))
+        except ValueError:
+            continue
+        with open(caminho, encoding="utf-8") as arquivo:
+            dados = json.load(arquivo)
+        if isinstance(dados, list):
+            conjuntos.append((ano, dados))
+    return conjuntos
+
+
 def carregar_questoes(
     ano: int | None = None,
     area: str | None = None,
@@ -41,16 +88,16 @@ def carregar_questoes(
     habilidade: str | None = None,
     quantidade: int | None = None,
     com_figuras: bool = False,
+    demo: bool = False,
 ) -> list[dict]:
     """Carrega questoes oficiais e geradas revisadas com filtros opcionais."""
     questoes: list[dict] = []
 
-    conjuntos_de_questoes: list[list[dict]] = []
-    for caminho in PROCESSED_DIR.glob("questoes_*.json"):
-        with open(caminho, encoding="utf-8") as arquivo:
-            conjuntos_de_questoes.append(json.load(arquivo))
+    conjuntos_de_questoes: list[list[dict]] = [
+        dados for _, dados in _conjuntos_processados(demo)
+    ]
 
-    if QUESTOES_GERADAS_FILE.exists():
+    if not demo and QUESTOES_GERADAS_FILE.exists():
         with open(QUESTOES_GERADAS_FILE, encoding="utf-8") as arquivo:
             questoes_geradas = json.load(arquivo)
         if not isinstance(questoes_geradas, list):
@@ -88,49 +135,39 @@ def carregar_questoes(
     return questoes
 
 
-def listar_anos_disponiveis() -> list[int]:
+def listar_anos_disponiveis(demo: bool = False) -> list[int]:
     """Lista todos os anos com dados processados."""
-    anos = []
-    for caminho in PROCESSED_DIR.glob("questoes_*.json"):
-        try:
-            ano = int(caminho.stem.replace("questoes_", ""))
-            anos.append(ano)
-        except ValueError:
-            continue
-    return sorted(anos)
+    return sorted(ano for ano, _ in _conjuntos_processados(demo))
 
 
-def listar_areas_disponiveis(ano: int | None = None) -> list[str]:
+def listar_areas_disponiveis(ano: int | None = None, demo: bool = False) -> list[str]:
     """Lista todas as areas disponiveis, opcionalmente filtradas por ano."""
     areas = set()
-    for caminho in PROCESSED_DIR.glob("questoes_*.json"):
-        with open(caminho, encoding="utf-8") as arquivo:
-            dados = json.load(arquivo)
-            for q in dados:
-                if ano is not None and q.get("ano") != ano:
-                    continue
-                area = q.get("area")
-                if area:
-                    areas.add(area)
+    for ano_conjunto, dados in _conjuntos_processados(demo):
+        if ano is not None and ano_conjunto != ano:
+            continue
+        for questao in dados:
+            area = questao.get("area")
+            if area:
+                areas.add(area)
     return sorted(areas)
 
 
-def listar_niveis_disponiveis() -> list[str]:
+def listar_niveis_disponiveis(demo: bool = False) -> list[str]:
     """Lista todos os niveis disponiveis nas questoes."""
     niveis = set()
-    for caminho in PROCESSED_DIR.glob("questoes_*.json"):
-        with open(caminho, encoding="utf-8") as arquivo:
-            dados = json.load(arquivo)
-            for q in dados:
-                nivel = q.get("nivel")
-                if nivel:
-                    niveis.add(nivel)
+    for _, dados in _conjuntos_processados(demo):
+        for questao in dados:
+            nivel = questao.get("nivel")
+            if nivel:
+                niveis.add(nivel)
     return sorted(niveis)
 
 
 def listar_habilidades_disponiveis(
     ano: int | None = None,
     area: str | None = None,
+    demo: bool = False,
 ) -> list[dict]:
     """Lista habilidades do INEP com area, quantidade e anos de origem.
 
@@ -139,14 +176,12 @@ def listar_habilidades_disponiveis(
     filtro sem misturar, por exemplo, Humanas H1 com Natureza H1.
     """
     habilidades: dict[tuple[str, str], dict] = {}
-    for caminho in PROCESSED_DIR.glob("questoes_*.json"):
-        with open(caminho, encoding="utf-8") as arquivo:
-            dados = json.load(arquivo)
+    for ano_conjunto, dados in _conjuntos_processados(demo):
+        if ano is not None and ano_conjunto != ano:
+            continue
         for questao in dados:
             codigo = questao.get("habilidade")
             if not codigo:
-                continue
-            if ano is not None and questao.get("ano") != ano:
                 continue
             area_questao = str(questao.get("area") or "Área não informada")
             if area is not None and normalizar_texto(area_questao) != normalizar_texto(area):
@@ -174,11 +209,12 @@ def listar_habilidades_disponiveis(
     ]
 
 
-def estatisticas_banco() -> dict:
+def estatisticas_banco(demo: bool = False) -> dict:
     """Resume o banco local de questoes para a interface web.
 
-    Le apenas os arquivos processados (que ficam fora do Git). O resultado
-    nao inclui textos de questoes, somente contagens agregadas.
+    Le apenas os arquivos processados (que ficam fora do Git) ou o conjunto
+    de demonstracao. O resultado nao inclui textos de questoes, somente
+    contagens agregadas.
     """
     anos: dict[int, int] = {}
     areas: dict[str, int] = {}
@@ -194,15 +230,7 @@ def estatisticas_banco() -> dict:
     com_habilidade = 0
     com_imagem = 0
 
-    for caminho in sorted(PROCESSED_DIR.glob("questoes_*.json")):
-        try:
-            ano = int(caminho.stem.replace("questoes_", ""))
-        except ValueError:
-            continue
-        with open(caminho, encoding="utf-8") as arquivo:
-            dados = json.load(arquivo)
-        if not isinstance(dados, list):
-            continue
+    for ano, dados in _conjuntos_processados(demo):
         anos[ano] = len(dados)
         total += len(dados)
 

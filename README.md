@@ -13,6 +13,28 @@ O enem-agent é um projeto de estudo para o ENEM 2027 que combina:
 - Relatório de desempenho com sugestões de revisão
 - Histórico de simulados e gerações em arquivos JSONL locais
 
+## Demonstração rápida
+
+Quer conhecer a interface sem baixar o banco oficial? O repositório inclui três
+questões de exemplo:
+
+```bash
+git clone https://github.com/niromurilo/enem-agent.git
+cd enem-agent
+python -m pip install -r requirements.txt
+python main.py web --demo
+```
+
+O navegador abre em `http://127.0.0.1:5000` com um aviso de demonstração. Também
+é possível fazer o simulado de exemplo no terminal:
+
+```bash
+python main.py simulado --demo
+```
+
+Para usar as 1.251 questões oficiais, siga a instalação normal e baixe os dados
+no passo [Baixando questões do ENEM](#baixando-questões-do-enem).
+
 ## Estrutura do repositório
 
 ```
@@ -98,9 +120,16 @@ O modelo local padrão é `qwen3:4b` e pode ser trocado via `LLM_MODEL`.
 
 ### 4. Execute da raiz do repositório
 
+> A interface abre mesmo sem o banco oficial, mas o simulado só terá questões
+> depois do passo [Baixando questões do ENEM](#baixando-questões-do-enem). Para
+> testar o fluxo agora, use `python main.py web --demo`.
+
 ```bash
 # Interface web (abre o navegador automaticamente)
 python main.py web
+
+# Interface web com as 3 questões de exemplo
+python main.py web --demo
 
 # Menu interativo no terminal
 python main.py
@@ -117,6 +146,9 @@ python main.py web
 
 # Escolher outra porta e não abrir o navegador
 python main.py web --port 5050 --sem-navegador
+
+# Abrir com as 3 questões de exemplo, sem baixar o banco oficial
+python main.py web --demo
 ```
 
 O que dá para fazer na interface:

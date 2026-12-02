@@ -34,7 +34,9 @@
         <a href="{{ url_for('rotas.novo_simulado') }}" class="{{ 'ativo' if rota in rotas_simulado }}">Simulado</a>
         <a href="{{ url_for('rotas.historico') }}" class="{{ 'ativo' if rota == 'rotas.historico' }}">Histórico</a>
         <a href="{{ url_for('rotas.banco') }}" class="{{ 'ativo' if rota == 'rotas.banco' }}">Banco</a>
-        <a href="{{ url_for('rotas.gerar') }}" class="{{ 'ativo' if rota in rotas_ia }}">IA</a>
+        {% if not modo_demo %}
+          <a href="{{ url_for('rotas.gerar') }}" class="{{ 'ativo' if rota in rotas_ia }}">IA</a>
+        {% endif %}
       </nav>
 
       <a class="botao botao-primario botao-pequeno topo-cta" href="{{ url_for('rotas.novo_simulado') }}">
@@ -42,6 +44,16 @@
       </a>
     </div>
   </header>
+
+  {% if modo_demo %}
+    <div class="faixa-demo" role="status">
+      <div class="container faixa-demo-interno">
+        <span class="faixa-demo-selo">Demonstração</span>
+        <span>3 questões de exemplo para conhecer o fluxo. O banco oficial tem 1.251 questões.</span>
+        <code>python -m src.data_enem 2023</code>
+      </div>
+    </div>
+  {% endif %}
 
   <main id="conteudo" class="container conteudo">
     {% with mensagens = get_flashed_messages(with_categories=true) %}

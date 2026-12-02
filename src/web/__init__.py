@@ -38,6 +38,7 @@ def create_app(config: dict | None = None) -> Flask:
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         TEMPLATES_AUTO_RELOAD=False,
+        ENEM_DEMO=False,
     )
     if config:
         app.config.update(config)
@@ -154,10 +155,13 @@ def executar(
     host: str = "127.0.0.1",
     port: int = 5000,
     abrir_navegador: bool = True,
+    demo: bool = False,
 ) -> None:
     """Sobe o servidor local e, opcionalmente, abre o navegador."""
-    app = create_app()
+    app = create_app({"ENEM_DEMO": demo})
     endereco = f"http://{host}:{port}"
+    if demo:
+        print("Modo demonstracao: usando as 3 questoes de data/exemplo.json.")
     if host not in {"127.0.0.1", "localhost", "::1"}:
         print(
             "Aviso: a interface foi configurada para escutar fora do "

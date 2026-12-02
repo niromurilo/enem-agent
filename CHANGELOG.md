@@ -12,6 +12,8 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 - Interface web local em Flask: montagem de simulado, correção imediata,
   classificação de erro, relatório, histórico, banco de questões e revisão de
   questões geradas por IA.
+- Modo demonstração com três questões de exemplo (`python main.py web --demo`),
+  sem depender do download do banco oficial.
 - Pipeline de download e conversão de 1.251 questões oficiais do ENEM (2017–2023).
 - Vínculo com os microdados do INEP para nível e habilidade das questões de 2023.
 - Gerador de questões com Groq como backend principal e Ollama como fallback offline.

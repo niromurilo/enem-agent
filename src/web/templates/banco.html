@@ -8,7 +8,7 @@
   <div>
     <span class="sobrescrito">Dados por trás do simulado</span>
     <h1>Banco de questões</h1>
-    <p>Um panorama das provas oficiais baixadas e do vínculo com os microdados do INEP.</p>
+    <p>{% if modo_demo %}Prévia com 3 questões de exemplo. O banco oficial tem 1.251 questões e vínculo com os microdados do INEP.{% else %}Um panorama das provas oficiais baixadas e do vínculo com os microdados do INEP.{% endif %}</p>
   </div>
   <a class="botao botao-primario" href="{{ url_for('rotas.novo_simulado') }}">{{ icone('faisca', 17) }} Usar no simulado</a>
 </div>
@@ -16,7 +16,7 @@
 <section class="metricas metricas-banco">
   <div class="metrica">
     <span class="metrica-icone">{{ icone('livro', 22) }}</span>
-    <div><strong>{{ stats.total|numero_br }}</strong><span>questões oficiais</span></div>
+    <div><strong>{{ stats.total|numero_br }}</strong><span>{{ 'questões de exemplo' if modo_demo else 'questões oficiais' }}</span></div>
   </div>
   <div class="metrica">
     <span class="metrica-icone">{{ icone('alvo', 22) }}</span>
@@ -53,9 +53,15 @@
     <div class="nota-informativa">
       {{ icone('info', 18) }}
       <p>
-        “Sem classificação” não é uma dificuldade: é a ausência de vínculo com
-        os microdados do INEP. As provas de 2017 a 2022 ainda não têm esse
-        vínculo; 2023 é o ano com classificação de nível e habilidade.
+        {% if modo_demo %}
+          Este é o modo demonstração: as 3 questões são escritas à mão e não
+          fazem parte das provas oficiais. Baixe o banco completo para usar
+          nível e habilidade do INEP.
+        {% else %}
+          “Sem classificação” não é uma dificuldade: é a ausência de vínculo com
+          os microdados do INEP. As provas de 2017 a 2022 ainda não têm esse
+          vínculo; 2023 é o ano com classificação de nível e habilidade.
+        {% endif %}
       </p>
     </div>
   </section>

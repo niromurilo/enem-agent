@@ -52,8 +52,11 @@ def executar_simulado(
     habilidade: str | None = None,
     quantidade: int | None = None,
     com_figuras: bool = False,
+    demo: bool = False,
 ) -> None:
     """Executa simulado com os filtros informados."""
+    if demo:
+        print("\nModo demonstracao: usando as 3 questoes de data/exemplo.json.")
     questoes = carregar_questoes_quiz(
         ano=ano,
         area=area,
@@ -61,9 +64,15 @@ def executar_simulado(
         habilidade=habilidade,
         quantidade=quantidade,
         com_figuras=com_figuras,
+        demo=demo,
     )
     if not questoes:
         print("\nNenhuma questao encontrada com os filtros informados.")
+        if demo:
+            print("Confira se data/exemplo.json existe e tem questoes validas.")
+        else:
+            print("Baixe o banco oficial com: python -m src.data_enem 2023")
+            print("Ou conheca o fluxo com: python main.py simulado --demo")
         return
 
     filtros = []
@@ -203,6 +212,11 @@ def _adicionar_argumentos_simulado(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--habilidade", type=str, help="Filtrar por habilidade")
     parser.add_argument("--quantidade", type=int, help="Numero maximo de questoes")
     parser.add_argument("--com-figuras", action="store_true", help="Incluir questoes com figura")
+    parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="Usar as questoes de exemplo, sem baixar o banco oficial",
+    )
 
 
 def _executar_simulado_por_argumentos(args: argparse.Namespace) -> None:
@@ -214,6 +228,7 @@ def _executar_simulado_por_argumentos(args: argparse.Namespace) -> None:
         habilidade=args.habilidade,
         quantidade=args.quantidade,
         com_figuras=args.com_figuras,
+        demo=getattr(args, "demo", False),
     )
 
 
@@ -257,6 +272,11 @@ def _criar_parser_comandos() -> argparse.ArgumentParser:
         "--sem-navegador",
         action="store_true",
         help="Nao abrir o navegador automaticamente",
+    )
+    web.add_argument(
+        "--demo",
+        action="store_true",
+        help="Abrir com as questoes de exemplo, sem baixar o banco oficial",
     )
     return parser
 
@@ -302,6 +322,7 @@ def main() -> None:
                 host=args.host,
                 port=args.port,
                 abrir_navegador=not args.sem_navegador,
+                demo=args.demo,
             )
         return
 

@@ -1,10 +1,29 @@
-# Demonstracao
+# Demonstração
 
-Este espaco e reservado para um GIF ou video curto mostrando o enem-agent em acao.
+O modo demonstração usa as três questões de `data/exemplo.json` e não precisa
+do banco oficial do ENEM.
 
-## Como gravar sua propria demo
+```bash
+python main.py web --demo
+```
 
-1. Rode a interface web: `python main.py web`
-2. Faça um simulado curto (3 questoes)
-3. Grave a tela com qualquer gravador (OBS, ShareX, etc.)
-4. Salve como `docs/demo.gif` (maximo 30 segundos)
+A interface abre em `http://127.0.0.1:5000` com uma faixa avisando que os dados
+são de exemplo. Dá para montar um simulado, responder, classificar o erro e ver
+o relatório completo.
+
+No terminal:
+
+```bash
+python main.py simulado --demo
+```
+
+## Para o README e o vídeo
+
+O GIF de apresentação deve mostrar, em até 30 segundos:
+
+1. A home com o aviso de demonstração.
+2. A montagem de um simulado de 3 questões.
+3. Uma resposta com correção imediata.
+4. O relatório final.
+
+As capturas ficam em `docs/assets/` e são referenciadas no README.

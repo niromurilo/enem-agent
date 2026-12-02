@@ -6,11 +6,16 @@
 {% block conteudo %}
 <section class="hero">
   <div class="hero-texto">
-    <span class="selo"><span class="selo-ponto"></span> Provas oficiais de 2017 a 2023</span>
+    <span class="selo"><span class="selo-ponto"></span> {{ 'Demonstração interativa' if modo_demo else 'Provas oficiais de 2017 a 2023' }}</span>
     <h1>Treine para o ENEM com um simulado que <span class="destaque">entende seus erros</span>.</h1>
     <p class="hero-descricao">
-      Questões oficiais, correção na hora e um relatório que mostra exatamente
-      o que revisar — por área, dificuldade e habilidade do INEP.
+      {% if modo_demo %}
+        Três questões de exemplo, correção na hora e um relatório que mostra
+        exatamente o que revisar — por área, dificuldade e habilidade do INEP.
+      {% else %}
+        Questões oficiais, correção na hora e um relatório que mostra exatamente
+        o que revisar — por área, dificuldade e habilidade do INEP.
+      {% endif %}
     </p>
     <div class="hero-acoes">
       <a class="botao botao-claro botao-grande" href="{{ url_for('rotas.novo_simulado') }}">
@@ -76,11 +81,11 @@
 <section class="metricas" aria-label="Números do banco de questões">
   <div class="metrica">
     <span class="metrica-icone">{{ icone('livro', 22) }}</span>
-    <div><strong>{{ stats.total|numero_br }}</strong><span>questões oficiais</span></div>
+    <div><strong>{{ stats.total|numero_br }}</strong><span>{{ 'questões de exemplo' if modo_demo else 'questões oficiais' }}</span></div>
   </div>
   <div class="metrica">
     <span class="metrica-icone">{{ icone('lista', 22) }}</span>
-    <div><strong>{{ stats.anos|length }}</strong><span>anos de provas</span></div>
+    <div><strong>{{ stats.anos|length }}</strong><span>{{ 'ano de exemplo' if modo_demo else 'anos de provas' }}</span></div>
   </div>
   <div class="metrica">
     <span class="metrica-icone">{{ icone('alvo', 22) }}</span>
@@ -179,7 +184,7 @@
   <div class="cta-final-texto">
     <span class="sobrescrito claro">Pronto para começar?</span>
     <h2>Seu próximo simulado leva menos de um minuto para montar.</h2>
-    <p>Escolha uma área, defina a quantidade e estude com questões que já caíram no ENEM.</p>
+    <p>{% if modo_demo %}Use as questões de exemplo para conhecer o fluxo completo.{% else %}Escolha uma área, defina a quantidade e estude com questões que já caíram no ENEM.{% endif %}</p>
   </div>
   <a class="botao botao-claro botao-grande" href="{{ url_for('rotas.novo_simulado') }}">
     Montar meu simulado {{ icone('seta', 18) }}

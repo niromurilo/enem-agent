@@ -104,6 +104,11 @@ def _store() -> SessaoStore:
     return current_app.extensions["enem_sessoes"]
 
 
+def _modo_demo() -> bool:
+    """Indica se a aplicacao esta rodando com as questoes de exemplo."""
+    return bool(current_app.config.get("ENEM_DEMO", False))
+
+
 def _sessao_ou_404(sessao_id: str) -> SessaoSimulado:
     sessao = _store().obter(sessao_id)
     if sessao is None:
@@ -139,7 +144,8 @@ def _valores_form(fonte) -> dict:
 
 def _opcoes_form() -> dict:
     """Monta as opcoes e contagens exibidas no formulario."""
-    stats = quiz_mod.estatisticas_banco()
+    demo = _modo_demo()
+    stats = quiz_mod.estatisticas_banco(demo=demo)
     return {
         "stats": stats,
         "anos": [
@@ -170,14 +176,15 @@ def _opcoes_form() -> dict:
                 "total": stats["niveis"]["nao_classificado"],
             },
         ],
-        "habilidades": quiz_mod.listar_habilidades_disponiveis(),
+        "habilidades": quiz_mod.listar_habilidades_disponiveis(demo=demo),
     }
 
 
 def _validar_filtros(valores: dict) -> tuple[dict, dict, list[str]]:
     """Valida o formulario e devolve valores normalizados, filtros e erros."""
     erros: list[str] = []
-    stats = quiz_mod.estatisticas_banco()
+    demo = _modo_demo()
+    stats = quiz_mod.estatisticas_banco(demo=demo)
     anos = stats["anos"]
     areas = stats["areas"]
 
@@ -211,7 +218,7 @@ def _validar_filtros(valores: dict) -> tuple[dict, dict, list[str]]:
             habilidade = None
         else:
             if not area:
-                todas = quiz_mod.listar_habilidades_disponiveis(ano=ano)
+                todas = quiz_mod.listar_habilidades_disponiveis(ano=ano, demo=demo)
                 areas_possiveis = sorted(
                     {
                         item["area"]
@@ -233,7 +240,7 @@ def _validar_filtros(valores: dict) -> tuple[dict, dict, list[str]]:
                 codigos = {
                     item["codigo"]
                     for item in quiz_mod.listar_habilidades_disponiveis(
-                        ano=ano, area=area
+                        ano=ano, area=area, demo=demo
                     )
                 }
                 if habilidade not in codigos:
@@ -365,11 +372,15 @@ def _linhas_por_chave(
 
 @bp.get("/")
 def index():
-    stats = quiz_mod.estatisticas_banco()
-    try:
-        geradas = listar_questoes_geradas()
-    except (OSError, ValueError):
+    demo = _modo_demo()
+    stats = quiz_mod.estatisticas_banco(demo=demo)
+    if demo:
         geradas = []
+    else:
+        try:
+            geradas = listar_questoes_geradas()
+        except (OSError, ValueError):
+            geradas = []
     areas = []
     for area, total in stats["areas"].items():
         info = AREAS_INFO.get(
@@ -400,6 +411,8 @@ def index():
 @bp.get("/simulado/novo")
 def novo_simulado():
     valores = _valores_form(request.args)
+    if _modo_demo() and not request.args:
+        valores["quantidade"] = "3"
     opcoes = _opcoes_form()
     return render_template(
         "novo.html",
@@ -412,12 +425,13 @@ def novo_simulado():
 
 @bp.post("/simulado/novo")
 def criar_simulado():
+    demo = _modo_demo()
     valores = _valores_form(request.form)
     opcoes = _opcoes_form()
     valores, filtros_busca, erros = _validar_filtros(valores)
 
     if not erros:
-        questoes = quiz_mod.carregar_questoes(**filtros_busca)
+        questoes = quiz_mod.carregar_questoes(**filtros_busca, demo=demo)
         if not questoes:
             erros.append(
                 "Nenhuma questão encontrada com esses filtros. "
@@ -460,7 +474,9 @@ def api_contagem():
     if erros:
         return jsonify({"total": 0, "erro": erros[0]}), 400
     try:
-        total = len(quiz_mod.carregar_questoes(**filtros_busca))
+        total = len(
+            quiz_mod.carregar_questoes(**filtros_busca, demo=_modo_demo())
+        )
     except (OSError, ValueError):
         return jsonify({"total": 0, "erro": "Não foi possível ler o banco."}), 500
     return jsonify({"total": total})
@@ -594,8 +610,9 @@ def historico():
 
 @bp.get("/banco")
 def banco():
-    stats = quiz_mod.estatisticas_banco()
-    habilidades = quiz_mod.listar_habilidades_disponiveis()
+    demo = _modo_demo()
+    stats = quiz_mod.estatisticas_banco(demo=demo)
+    habilidades = quiz_mod.listar_habilidades_disponiveis(demo=demo)
     por_area: dict[str, list[dict]] = {}
     for item in habilidades:
         por_area.setdefault(item["area"], []).append(item)
@@ -614,6 +631,9 @@ def banco():
 
 @bp.get("/geradas")
 def geradas():
+    if _modo_demo():
+        flash("A revisão de questões de IA fica indisponível no modo demonstração.", "info")
+        return redirect(url_for("rotas.index"))
     try:
         questoes = listar_questoes_geradas()
     except (OSError, ValueError) as exc:
@@ -636,6 +656,9 @@ def geradas():
 
 @bp.post("/geradas/verificar")
 def verificar_gerada():
+    if _modo_demo():
+        flash("A revisão de questões de IA fica indisponível no modo demonstração.", "info")
+        return redirect(url_for("rotas.index"))
     id_questao = request.form.get("id_questao", "").strip()
     if not id_questao or len(id_questao) > 120:
         flash("Identificador de questão inválido.", "erro")
@@ -654,6 +677,9 @@ def verificar_gerada():
 
 @bp.get("/gerar")
 def gerar():
+    if _modo_demo():
+        flash("A geração de questões fica indisponível no modo demonstração.", "info")
+        return redirect(url_for("rotas.index"))
     stats = quiz_mod.estatisticas_banco()
     return render_template(
         "gerar.html",
@@ -672,6 +698,9 @@ def gerar():
 
 @bp.post("/gerar")
 def gerar_questoes():
+    if _modo_demo():
+        flash("A geração de questões fica indisponível no modo demonstração.", "info")
+        return redirect(url_for("rotas.index"))
     stats = quiz_mod.estatisticas_banco()
     valores = {
         "area": request.form.get("area", "").strip(),
@@ -768,6 +797,12 @@ def gerar_questoes():
         area=valores["area"],
         assunto=valores["assunto"],
     )
+
+
+@bp.app_context_processor
+def _contexto_global():
+    """Disponibiliza o modo de execucao para todos os templates."""
+    return {"modo_demo": _modo_demo()}
 
 
 @bp.app_template_filter("data_br")
