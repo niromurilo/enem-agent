@@ -53,8 +53,12 @@ def executar_simulado(
     quantidade: int | None = None,
     com_figuras: bool = False,
     demo: bool = False,
-) -> None:
-    """Executa simulado com os filtros informados."""
+) -> bool:
+    """Executa simulado com os filtros informados.
+
+    Retorna ``False`` quando nenhum filtro encontra questoes, para que a CLI
+    possa terminar com codigo de erro em vez de fingir sucesso.
+    """
     if demo:
         print("\nModo demonstracao: usando as 3 questoes de data/exemplo.json.")
     questoes = carregar_questoes_quiz(
@@ -73,7 +77,7 @@ def executar_simulado(
         else:
             print("Baixe o banco oficial com: python -m src.data_enem 2023")
             print("Ou conheca o fluxo com: python main.py simulado --demo")
-        return
+        return False
 
     filtros = []
     if ano:
@@ -109,6 +113,7 @@ def executar_simulado(
     # Salvar historico
     quiz.salvar_historico(indice)
     print("Historico salvo em data/user/historico.jsonl")
+    return True
 
 
 def mostrar_menu_principal() -> str:
@@ -219,9 +224,9 @@ def _adicionar_argumentos_simulado(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def _executar_simulado_por_argumentos(args: argparse.Namespace) -> None:
+def _executar_simulado_por_argumentos(args: argparse.Namespace) -> bool:
     """Executa o simulado a partir de argumentos ja processados."""
-    executar_simulado(
+    return executar_simulado(
         ano=args.ano,
         area=args.area,
         nivel=args.nivel,
@@ -288,13 +293,18 @@ def main() -> None:
         if sys.argv[1].startswith("-") and sys.argv[1] not in ("-h", "--help"):
             parser_compatibilidade = argparse.ArgumentParser(description="Simulado ENEM direto")
             _adicionar_argumentos_simulado(parser_compatibilidade)
-            _executar_simulado_por_argumentos(parser_compatibilidade.parse_args())
+            executou = _executar_simulado_por_argumentos(
+                parser_compatibilidade.parse_args()
+            )
+            if not executou:
+                raise SystemExit(1)
             return
 
         parser = _criar_parser_comandos()
         args = parser.parse_args()
         if args.comando == "simulado":
-            _executar_simulado_por_argumentos(args)
+            if not _executar_simulado_por_argumentos(args):
+                raise SystemExit(1)
         elif args.comando == "gerar":
             if args.quantidade < 1:
                 parser.error("--quantidade deve ser maior que zero")

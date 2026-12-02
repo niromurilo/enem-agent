@@ -86,9 +86,12 @@ def baixar_ano(ano: int, limite_por_pagina: int = 50) -> list[dict]:
     vistos: dict[tuple[int, str], dict] = {}
     duplicados: list[int] = []
     for q in todas_questoes:
-        chave = (q.get("index"), q.get("language", ""))
+        indice = q.get("index")
+        if not isinstance(indice, int):
+            continue
+        chave = (indice, str(q.get("language", "")))
         if chave in vistos:
-            duplicados.append(q.get("index"))
+            duplicados.append(indice)
         else:
             vistos[chave] = q
 

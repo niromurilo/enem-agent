@@ -94,7 +94,7 @@ def formatar_data_hora(valor: object) -> str:
 def formatar_duracao(segundos: object) -> str:
     """Formata segundos como ``mm:ss`` ou ``hh:mm:ss``."""
     try:
-        total = max(0, int(float(segundos)))
+        total = max(0, int(float(str(segundos))))
     except (TypeError, ValueError):
         total = 0
     horas, resto = divmod(total, 3600)

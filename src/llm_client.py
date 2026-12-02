@@ -57,7 +57,7 @@ class LLMClient:
     PROVIDERS_VALIDOS = ("auto", "groq", "ollama")
 
     def __init__(self, modelo: str | None = None, provider: str | None = None) -> None:
-        self.provider = (provider or os.getenv("LLM_PROVIDER", "auto")).strip().lower()
+        self.provider = (provider or os.getenv("LLM_PROVIDER") or "auto").strip().lower()
         if self.provider not in self.PROVIDERS_VALIDOS:
             raise ValueError(
                 "LLM_PROVIDER invalido: use auto, groq ou ollama "

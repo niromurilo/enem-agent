@@ -170,7 +170,7 @@ class Report:
         # Tipos de erro mais frequentes
         tipos_erro = Report(respostas).tipos_erro_frequentes()
         if tipos_erro:
-            tipo_mais_frequente = max(tipos_erro, key=tipos_erro.get)
+            tipo_mais_frequente = max(tipos_erro, key=lambda tipo: tipos_erro[tipo])
             sugestoes.append(
                 f"Tipo de erro mais frequente: "
                 f"{rotulo_tipo_erro(tipo_mais_frequente)} "

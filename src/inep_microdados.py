@@ -115,7 +115,7 @@ def ligar_questoes_api_inep(
 
 def calcular_niveis_por_area(
     questoes: list[dict],
-) -> dict[str, dict[str, float | int]]:
+) -> dict[str, dict[str, float | int | None]]:
     """Calcula níveis (fácil, médio, difícil) por área usando tercis do parâmetro B.
 
     Retorna um dicionário mapeando área -> {facil_limite, medio_limite, total}.
@@ -129,7 +129,7 @@ def calcular_niveis_por_area(
         if area is not None and pb is not None:
             por_area.setdefault(area, []).append(pb)
 
-    niveis: dict[str, dict[str, float | int]] = {}
+    niveis: dict[str, dict[str, float | int | None]] = {}
     for area, valores in por_area.items():
         if len(valores) >= 3:
             qs = quantiles(valores, n=3)
@@ -149,7 +149,7 @@ def calcular_niveis_por_area(
 
 
 def classificar_nivel_questao(
-    pb: float | None, niveis_area: dict[str, float | int] | None
+    pb: float | None, niveis_area: dict[str, float | int | None] | None
 ) -> str | None:
     """Classifica uma questão individual em fácil/médio/difícil pelo PB e tercis da área."""
     if pb is None or niveis_area is None:
@@ -166,7 +166,7 @@ def classificar_nivel_questao(
 
 
 def classificar_todas_questoes(
-    questoes: list[dict], niveis_por_area: dict[str, dict[str, float | int]]
+    questoes: list[dict], niveis_por_area: dict[str, dict[str, float | int | None]]
 ) -> list[dict]:
     """Aplica a classificação de nível a todas as questões de uma lista."""
     resultado: list[dict] = []

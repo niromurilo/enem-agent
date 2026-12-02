@@ -16,6 +16,7 @@ from flask import (
     request,
     url_for,
 )
+from flask.typing import ResponseReturnValue
 
 from src import quiz as quiz_mod
 from src.llm_client import (
@@ -610,7 +611,7 @@ def historico():
 
 
 @bp.get("/banco")
-def banco():
+def banco() -> str:
     demo = _modo_demo()
     stats = quiz_mod.estatisticas_banco(demo=demo)
     habilidades = quiz_mod.listar_habilidades_disponiveis(demo=demo)
@@ -698,7 +699,7 @@ def gerar():
 
 
 @bp.post("/gerar")
-def gerar_questoes():
+def gerar_questoes() -> ResponseReturnValue:
     if _modo_demo():
         flash("A geração de questões fica indisponível no modo demonstração.", "info")
         return redirect(url_for("rotas.index"))

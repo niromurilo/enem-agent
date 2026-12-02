@@ -28,8 +28,10 @@ jobs:
           pip install -r requirements-dev.txt
       - name: Lint
         run: ruff check .
+      - name: Tipagem
+        run: mypy src
       - name: Testes
-        run: pytest -q
+        run: pytest -q --cov=src --cov-report=term-missing
 
   seguranca:
     name: Auditoria de seguranca
