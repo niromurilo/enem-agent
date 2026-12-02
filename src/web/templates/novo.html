@@ -48,7 +48,7 @@
           <option value="">Todos os anos</option>
           {% for ano in opcoes.anos %}
             <option value="{{ ano.valor }}" {{ 'selected' if valores.ano == ano.valor|string }}>
-              {{ ano.valor }} · {{ ano.total|numero_br }} questões
+              {{ 'Exemplo' if modo_demo else ano.valor }} · {{ ano.total|numero_br }} questões
             </option>
           {% endfor %}
         </select>

@@ -73,7 +73,7 @@ def create_app(config: dict | None = None) -> Flask:
     def cabecalhos_de_seguranca(resposta):
         resposta.headers.setdefault("X-Content-Type-Options", "nosniff")
         resposta.headers.setdefault("X-Frame-Options", "DENY")
-        resposta.headers.setdefault("Referrer-Policy", "no-referrer")
+        resposta.headers.setdefault("Referrer-Policy", "same-origin")
         resposta.headers.setdefault(
             "Permissions-Policy",
             "camera=(), microphone=(), geolocation=()",

@@ -450,6 +450,7 @@ def criar_simulado():
                     "quantidade": len(selecionadas),
                     "embaralhar": valores["embaralhar"],
                     "com_figuras": valores["com_figuras"],
+                    "demo": demo,
                 },
             )
             resposta = redirect(url_for("rotas.simulado", sessao_id=sessao.id))

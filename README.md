@@ -1,6 +1,12 @@
 # enem-agent
 
+[![CI](https://github.com/niromurilo/enem-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/niromurilo/enem-agent/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-059669.svg)](LICENSE)
+
 Agente de estudo para o ENEM com interface web local, simulado no terminal, gerador de questões com IA (Groq na nuvem, Ollama como fallback offline) e relatório de desempenho.
+
+![Interface web do enem-agent com o modo demonstração](docs/assets/home.png)
 
 ## Sobre o projeto
 
@@ -31,6 +37,10 @@ O navegador abre em `http://127.0.0.1:5000` com um aviso de demonstração. Tamb
 ```bash
 python main.py simulado --demo
 ```
+
+![Demonstração: da montagem do simulado ao relatório](docs/assets/demo.gif)
+
+*Vídeo de 15 segundos com o fluxo completo. [Baixar em MP4](docs/assets/demo.mp4).*
 
 Para usar as 1.251 questões oficiais, siga a instalação normal e baixe os dados
 no passo [Baixando questões do ENEM](#baixando-questões-do-enem).
@@ -159,6 +169,15 @@ O que dá para fazer na interface:
 - Consultar o histórico de simulados feitos na web e no terminal
 - Explorar o banco de questões e a cobertura dos microdados do INEP
 - Gerar questões com IA e aprovar ou descartar antes de usá-las
+
+### Capturas de tela
+
+| Montar simulado | Correção imediata | Relatório |
+|:---:|:---:|:---:|
+| <img src="docs/assets/novo-simulado.png" width="280" alt="Formulário de montagem do simulado"> | <img src="docs/assets/feedback.png" width="280" alt="Correção imediata com explicação"> | <img src="docs/assets/relatorio.png" width="280" alt="Relatório de desempenho por área, nível e habilidade"> |
+
+As capturas usam o modo demonstração; o relatório completo também mostra
+habilidades do INEP quando o ano tem classificação.
 
 As sessões de simulado ficam em memória e são perdidas quando o servidor é encerrado. O histórico é gravado em `data/user/historico.jsonl`, junto com os demais dados locais. O servidor escuta em `127.0.0.1` por padrão; não exponha a interface na rede sem necessidade.
 

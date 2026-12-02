@@ -205,7 +205,7 @@ class SessaoStore:
     def _finalizar(self, sessao: SessaoSimulado) -> None:
         """Persiste o historico uma unica vez e marca a sessao como finalizada."""
         if not sessao.historico_salvo:
-            if sessao.respostas:
+            if sessao.respostas and not sessao.filtros.get("demo"):
                 questoes_por_id = {
                     questao["id_questao"]: questao for questao in sessao.questoes
                 }

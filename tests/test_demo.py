@@ -81,6 +81,36 @@ def test_simulado_completo_no_modo_demo():
     assert "Questão" in pagina.get_data(as_text=True)
 
 
+def test_demo_nao_grava_historico(monkeypatch):
+    chamadas = []
+    monkeypatch.setattr(
+        "src.web.sessoes.Quiz.salvar_historico",
+        lambda _self, _questoes_por_id, sessao_id=None: chamadas.append(sessao_id),
+    )
+
+    app = _criar_app_demo()
+    cliente = app.test_client()
+    resposta = cliente.post(
+        "/simulado/novo",
+        data={
+            "ano": "",
+            "area": "",
+            "nivel": "",
+            "habilidade": "",
+            "quantidade": "3",
+            "embaralhar": "0",
+        },
+    )
+    sessao_id = resposta.headers["Location"].rsplit("/", 1)[-1]
+    cliente.post(
+        f"/simulado/{sessao_id}/responder",
+        data={"alternativa": "A"},
+    )
+    cliente.post(f"/simulado/{sessao_id}/encerrar")
+
+    assert chamadas == []
+
+
 def test_geracao_de_ia_bloqueada_no_modo_demo():
     app = _criar_app_demo()
     cliente = app.test_client()

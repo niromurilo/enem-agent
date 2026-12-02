@@ -17,13 +17,36 @@ No terminal:
 python main.py simulado --demo
 ```
 
-## Para o README e o vídeo
+## Vídeo
 
-O GIF de apresentação deve mostrar, em até 30 segundos:
+![Fluxo completo da demonstração](assets/demo.gif)
+
+O vídeo tem 15 segundos e mostra, em ordem:
 
 1. A home com o aviso de demonstração.
 2. A montagem de um simulado de 3 questões.
 3. Uma resposta com correção imediata.
-4. O relatório final.
+4. O relatório final com 100% de acerto.
 
-As capturas ficam em `docs/assets/` e são referenciadas no README.
+O arquivo em MP4 fica em [`assets/demo.mp4`](assets/demo.mp4) para publicar no
+LinkedIn. O GIF é gerado a partir dele com FFmpeg.
+
+## Capturas
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `assets/home.png` | Home com o banner de demonstração |
+| `assets/novo-simulado.png` | Formulário com 3 questões e filtros |
+| `assets/questao.png` | Questão com alternativa selecionada |
+| `assets/feedback.png` | Correção imediata e explicação |
+| `assets/relatorio.png` | Relatório por área, nível e habilidade |
+| `assets/banco.png` | Banco de questões no modo demo |
+| `assets/social-preview.png` | Preview 1280×640 para o GitHub |
+
+As capturas são feitas com o Chromium via Playwright em 1440×960. O GIF é
+reduzido para 960 px de largura, 10 fps e 128 cores para ficar abaixo de 5 MB.
+
+## Preview social
+
+O GitHub usa `assets/social-preview.png` como imagem de compartilhamento do
+repositório. Para atualizar, envie o arquivo em **Settings → Social preview**.

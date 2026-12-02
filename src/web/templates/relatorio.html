@@ -150,7 +150,7 @@
     {% else %}
       <div class="nota-informativa">
         {{ icone('info', 18) }}
-        <p>Nenhuma questão deste simulado tem habilidade do INEP vinculada. Hoje isso está disponível principalmente para 2023.</p>
+        <p>{% if modo_demo %}As questões de exemplo não têm habilidade do INEP vinculada.{% else %}Nenhuma questão deste simulado tem habilidade do INEP vinculada. Hoje isso está disponível principalmente para 2023.{% endif %}</p>
       </div>
     {% endif %}
   </section>

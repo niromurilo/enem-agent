@@ -87,7 +87,7 @@
 
 <section class="card card-secao">
   <div class="card-cabecalho">
-    <div><h2>Questões por ano</h2><p>Provas oficiais disponíveis localmente.</p></div>
+    <div><h2>Questões por ano</h2><p>{{ 'Questões de exemplo disponíveis localmente.' if modo_demo else 'Provas oficiais disponíveis localmente.' }}</p></div>
     <span class="card-icone">{{ icone('livro', 22) }}</span>
   </div>
   <div class="tabela-envolvente">
@@ -98,7 +98,7 @@
       <tbody>
         {% for ano, total in stats.anos.items() %}
           <tr>
-            <td><strong>{{ ano }}</strong></td>
+            <td><strong>{{ 'Exemplo' if modo_demo else ano }}</strong></td>
             <td>{{ total|numero_br }}</td>
             <td>
               <div class="barra barra-tabela"><i style="--valor: {{ (total / stats.total * 100) if stats.total else 0 }}%"></i></div>

@@ -269,6 +269,27 @@ def test_post_cross_site_e_bloqueado(cliente):
     assert resposta.status_code == 403
 
 
+def test_post_com_origem_da_propria_interface_e_aceito(cliente):
+    # O navegador envia o Origin em todo POST de formulario. A politica de
+    # referrer precisa permitir isso, senao o Chromium envia "null".
+    resposta = cliente.post(
+        "/simulado/novo",
+        data={"quantidade": "5"},
+        headers={"Origin": "http://localhost"},
+    )
+    assert resposta.status_code == 302
+    assert "enem_sid" in resposta.headers.get("Set-Cookie", "")
+
+
+def test_post_com_origem_nula_e_bloqueado(cliente):
+    resposta = cliente.post(
+        "/simulado/novo",
+        data={"quantidade": "5"},
+        headers={"Origin": "null"},
+    )
+    assert resposta.status_code == 403
+
+
 def test_enunciado_nao_executa_html(cliente):
     resposta = _criar_simulado(cliente, 1, area="Humanas")
     local = resposta.headers["Location"]
@@ -293,6 +314,10 @@ def test_headers_de_seguranca(cliente):
     resposta = cliente.get("/")
     assert resposta.headers["X-Content-Type-Options"] == "nosniff"
     assert resposta.headers["X-Frame-Options"] == "DENY"
+    # "no-referrer" faria o navegador enviar Origin: null em POSTs de
+    # formulario, derrubando a propria interface. "same-origin" mantem a
+    # privacidade sem quebrar a protecao cross-site.
+    assert resposta.headers["Referrer-Policy"] == "same-origin"
     assert "default-src 'self'" in resposta.headers["Content-Security-Policy"]
 
 

@@ -23,7 +23,7 @@
 
 <section class="card questao-card">
   <div class="questao-meta">
-    {% if questao.ano %}<span class="tag">ENEM {{ questao.ano }}</span>{% endif %}
+    {% if questao.ano %}<span class="tag">{{ 'Exemplo' if modo_demo else 'ENEM ' ~ questao.ano }}</span>{% endif %}
     {% if questao.area %}<span class="tag tag-area">{{ questao.area }}</span>{% endif %}
     {% if questao.nivel %}
       <span class="tag {{ 'tag-suave' if questao.nivel == 'nao_classificado' }}" title="{{ 'Nível não classificado: a questão não está ligada aos microdados do INEP.' if questao.nivel == 'nao_classificado' else 'Nível de dificuldade classificado pelo INEP.' }}">

@@ -374,9 +374,9 @@ code {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #dbeafe;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: var(--brand-escuro);
+  background: var(--brand-claro);
+  border: 1px solid rgba(79, 70, 229, 0.16);
   border-radius: 999px;
   padding: 7px 13px;
   font-size: 0.78rem;
@@ -388,8 +388,8 @@ code {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #67e8f9;
-  box-shadow: 0 0 0 4px rgba(103, 232, 249, 0.16);
+  background: var(--brand);
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.14);
 }
 
 .pagina-cabecalho {
