@@ -1,0 +1,87 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+parts/
+sdist/
+var/
+wheels/
+share/
+python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Ambiente virtual
+.venv/
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Segredos e sessao (nunca commitar)
+.env*
+!.env.example
+*.session
+*.session-journal
+session_string.txt
+
+# Dados locais: fontes oficiais, dados processados e progresso do usuario
+data/raw/
+data/processed/
+data/user/
+data/*.json
+!data/exemplo.json
+.pytest_cache/
+.pytest-tmp/
+
+# Artefatos de teste e cobertura
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.ruff_cache/
+.mypy_cache/
+.tox/
+.nox/
+*.tmp
+
+# Logs e progresso de avaliacao
+evals/*.log
+evals/progresso.json
+
+# Relatorios internos de desenvolvimento (nao publicar)
+docs/relatorios/
+PLANEJAMENTO_HOJE.md
+RELATORIO_AUDITORIA.md
+evals/teste_*.py
+evals/teste_*.md
+
+# Modelos e datasets de ML (binarios pesados)
+*.joblib
+*.pkl
+dataset_*.csv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/

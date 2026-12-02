@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+
+{% block titulo %}Banco de questões · enem-agent{% endblock %}
+
+{% block conteudo %}
+<div class="pagina-cabecalho">
+  <div>
+    <span class="sobrescrito">Dados por trás do simulado</span>
+    <h1>Banco de questões</h1>
+    <p>Um panorama das provas oficiais baixadas e do vínculo com os microdados do INEP.</p>
+  </div>
+  <a class="botao botao-primario" href="{{ url_for('rotas.novo_simulado') }}">{{ icone('faisca', 17) }} Usar no simulado</a>
+</div>
+
+<section class="metricas metricas-banco">
+  <div class="metrica">
+    <span class="metrica-icone">{{ icone('livro', 22) }}</span>
+    <div><strong>{{ stats.total|numero_br }}</strong><span>questões oficiais</span></div>
+  </div>
+  <div class="metrica">
+    <span class="metrica-icone">{{ icone('alvo', 22) }}</span>
+    <div><strong>{{ stats.com_nivel|numero_br }}</strong><span>com nível classificado</span></div>
+  </div>
+  <div class="metrica">
+    <span class="metrica-icone">{{ icone('grafico', 22) }}</span>
+    <div><strong>{{ stats.com_habilidade|numero_br }}</strong><span>com habilidade INEP</span></div>
+  </div>
+  <div class="metrica">
+    <span class="metrica-icone">{{ icone('banco', 22) }}</span>
+    <div><strong>{{ stats.com_imagem|numero_br }}</strong><span>com figura</span></div>
+  </div>
+</section>
+
+<div class="relatorio-colunas">
+  <section class="card card-secao">
+    <div class="card-cabecalho">
+      <div><h2>Cobertura do INEP</h2><p>Quanto do banco tem classificação oficial.</p></div>
+      <span class="card-icone">{{ icone('info', 22) }}</span>
+    </div>
+    <div class="cobertura">
+      <div class="cobertura-item">
+        <div class="cobertura-topo"><span>Nível de dificuldade</span><strong>{{ cobertura_nivel|round|int }}%</strong></div>
+        <div class="barra"><i style="--valor: {{ cobertura_nivel }}%"></i></div>
+        <small>{{ stats.com_nivel|numero_br }} de {{ stats.total|numero_br }} questões</small>
+      </div>
+      <div class="cobertura-item">
+        <div class="cobertura-topo"><span>Habilidade</span><strong>{{ cobertura_habilidade|round|int }}%</strong></div>
+        <div class="barra"><i style="--valor: {{ cobertura_habilidade }}%"></i></div>
+        <small>{{ stats.com_habilidade|numero_br }} de {{ stats.total|numero_br }} questões</small>
+      </div>
+    </div>
+    <div class="nota-informativa">
+      {{ icone('info', 18) }}
+      <p>
+        “Sem classificação” não é uma dificuldade: é a ausência de vínculo com
+        os microdados do INEP. As provas de 2017 a 2022 ainda não têm esse
+        vínculo; 2023 é o ano com classificação de nível e habilidade.
+      </p>
+    </div>
+  </section>
+
+  <section class="card card-secao">
+    <div class="card-cabecalho">
+      <div><h2>Por área</h2><p>Distribuição das questões no banco.</p></div>
+      <span class="card-icone">{{ icone('grafico', 22) }}</span>
+    </div>
+    <div class="lista-barras">
+      {% for area, total in stats.areas.items() %}
+        <div class="linha-barra">
+          <div class="linha-barra-topo">
+            <span>{{ area }}</span>
+            <strong>{{ total|numero_br }}</strong>
+          </div>
+          <div class="barra"><i style="--valor: {{ (total / stats.total * 100) if stats.total else 0 }}%"></i></div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="card card-secao">
+  <div class="card-cabecalho">
+    <div><h2>Questões por ano</h2><p>Provas oficiais disponíveis localmente.</p></div>
+    <span class="card-icone">{{ icone('livro', 22) }}</span>
+  </div>
+  <div class="tabela-envolvente">
+    <table class="tabela">
+      <thead>
+        <tr><th>Ano</th><th>Questões</th><th>Distribuição</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for ano, total in stats.anos.items() %}
+          <tr>
+            <td><strong>{{ ano }}</strong></td>
+            <td>{{ total|numero_br }}</td>
+            <td>
+              <div class="barra barra-tabela"><i style="--valor: {{ (total / stats.total * 100) if stats.total else 0 }}%"></i></div>
+            </td>
+            <td><a class="link-seta" href="{{ url_for('rotas.novo_simulado', ano=ano) }}">Simular {{ icone('seta', 15) }}</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card card-secao">
+  <div class="card-cabecalho">
+    <div><h2>Habilidades por área</h2><p>Códigos do INEP que aparecem nas questões classificadas.</p></div>
+    <span class="card-icone">{{ icone('alvo', 22) }}</span>
+  </div>
+  {% if habilidades_por_area %}
+    <div class="habilidades-areas">
+      {% for area, habilidades in habilidades_por_area.items() %}
+        <div class="habilidade-area">
+          <div class="habilidade-area-topo">
+            <h3>{{ area }}</h3>
+            <span>{{ habilidades|length }} habilidades</span>
+          </div>
+          <div class="habilidade-chips">
+            {% for habilidade in habilidades %}
+              <a class="chip chip-habilidade" href="{{ url_for('rotas.novo_simulado', area=area, habilidade=habilidade.codigo, ano=habilidade.anos[0] if habilidade.anos else '') }}" title="{{ habilidade.total }} questão(ões)">
+                {{ rotulo_habilidade(habilidade.codigo) }}
+                <small>{{ habilidade.total }}</small>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="texto-suave">Nenhuma habilidade vinculada no momento.</p>
+  {% endif %}
+</section>
+
+<div class="nota-rodape">
+  {{ icone('info', 18) }}
+  <p>Os arquivos de questões ficam em <code>data/processed/</code> e não são versionados no Git. Para atualizar o banco, use os scripts de download descritos no README.</p>
+</div>
+{% endblock %}

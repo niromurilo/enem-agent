@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4338ca">
+  <meta name="description" content="Simulados do ENEM com questões oficiais, correção e relatório de desempenho. Interface local e gratuita.">
+  <title>{% block titulo %}enem-agent{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body class="{% block classe_corpo %}{% endblock %}">
+  <a class="pular-para-conteudo" href="#conteudo">Pular para o conteúdo</a>
+
+  {% set rota = request.endpoint or '' %}
+  {% set rotas_simulado = ['rotas.novo_simulado', 'rotas.criar_simulado', 'rotas.simulado', 'rotas.responder', 'rotas.classificar_erro', 'rotas.proxima', 'rotas.encerrar', 'rotas.relatorio'] %}
+  {% set rotas_ia = ['rotas.gerar', 'rotas.gerar_questoes', 'rotas.geradas', 'rotas.verificar_gerada'] %}
+
+  <header class="topo">
+    <div class="container topo-interno">
+      <a class="marca" href="{{ url_for('rotas.index') }}" aria-label="enem-agent, página inicial">
+        <span class="marca-icone" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+            <path d="M16 3 3 9l13 6 13-6-13-6Z" fill="currentColor" opacity=".95"/>
+            <path d="M7 13v7c0 2.8 4 5 9 5s9-2.2 9-5v-7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M28 10v7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="marca-texto">enem<span>.</span>agent</span>
+      </a>
+
+      <nav class="navegacao" aria-label="Navegação principal">
+        <a href="{{ url_for('rotas.index') }}" class="{{ 'ativo' if rota == 'rotas.index' }}">Início</a>
+        <a href="{{ url_for('rotas.novo_simulado') }}" class="{{ 'ativo' if rota in rotas_simulado }}">Simulado</a>
+        <a href="{{ url_for('rotas.historico') }}" class="{{ 'ativo' if rota == 'rotas.historico' }}">Histórico</a>
+        <a href="{{ url_for('rotas.banco') }}" class="{{ 'ativo' if rota == 'rotas.banco' }}">Banco</a>
+        <a href="{{ url_for('rotas.gerar') }}" class="{{ 'ativo' if rota in rotas_ia }}">IA</a>
+      </nav>
+
+      <a class="botao botao-primario botao-pequeno topo-cta" href="{{ url_for('rotas.novo_simulado') }}">
+        Novo simulado
+      </a>
+    </div>
+  </header>
+
+  <main id="conteudo" class="container conteudo">
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+      {% if mensagens %}
+        <div class="mensagens" role="status" aria-live="polite">
+          {% for categoria, mensagem in mensagens %}
+            <div class="mensagem mensagem-{{ categoria }}">
+              <span class="mensagem-icone">{% if categoria == 'sucesso' %}✓{% else %}!{% endif %}</span>
+              <span>{{ mensagem }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block conteudo %}{% endblock %}
+  </main>
+
+  <footer class="rodape">
+    <div class="container rodape-interno">
+      <div>
+        <strong>enem-agent</strong>
+        <p>Projeto de estudo independente, não afiliado ao INEP/MEC.</p>
+      </div>
+      <div class="rodape-meta">
+        <span>Interface local · seus dados ficam no seu computador</span>
+        <a href="{{ url_for('rotas.banco') }}">Sobre o banco de questões</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

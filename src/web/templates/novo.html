@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+
+{% block titulo %}Novo simulado · enem-agent{% endblock %}
+
+{% block conteudo %}
+<div class="migalhas">
+  <a href="{{ url_for('rotas.index') }}">Início</a>
+  <span>/</span>
+  <span>Novo simulado</span>
+</div>
+
+<div class="pagina-cabecalho">
+  <div>
+    <span class="sobrescrito">Configure do seu jeito</span>
+    <h1>Monte seu simulado</h1>
+    <p>Escolha os filtros e comece a responder. Você pode deixar em branco para usar todo o banco.</p>
+  </div>
+  <a class="botao botao-secundario" href="{{ url_for('rotas.banco') }}">{{ icone('banco', 18) }} Ver banco</a>
+</div>
+
+{% if erros %}
+  <div class="alerta alerta-erro" role="alert">
+    <span class="alerta-icone">{{ icone('alerta', 20) }}</span>
+    <div>
+      <strong>Não foi possível montar o simulado</strong>
+      <ul>
+        {% for erro in erros %}<li>{{ erro }}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endif %}
+
+<form class="layout-formulario" method="post" action="{{ url_for('rotas.criar_simulado') }}" id="form-simulado">
+  <section class="card card-formulario">
+    <div class="card-cabecalho">
+      <div>
+        <h2>Filtros</h2>
+        <p>Todos os campos são opcionais, exceto a quantidade.</p>
+      </div>
+      <span class="card-icone">{{ icone('faisca', 22) }}</span>
+    </div>
+
+    <div class="campos-grid">
+      <div class="campo">
+        <label for="filtro-ano">Ano da prova</label>
+        <select name="ano" id="filtro-ano">
+          <option value="">Todos os anos</option>
+          {% for ano in opcoes.anos %}
+            <option value="{{ ano.valor }}" {{ 'selected' if valores.ano == ano.valor|string }}>
+              {{ ano.valor }} · {{ ano.total|numero_br }} questões
+            </option>
+          {% endfor %}
+        </select>
+        <small>Provas de 2017 a 2023.</small>
+      </div>
+
+      <div class="campo">
+        <label for="filtro-area">Área</label>
+        <select name="area" id="filtro-area">
+          <option value="">Todas as áreas</option>
+          {% for area in opcoes.areas %}
+            <option value="{{ area.valor }}" {{ 'selected' if valores.area == area.valor }}>
+              {{ area.valor }} · {{ area.total|numero_br }} questões
+            </option>
+          {% endfor %}
+        </select>
+        <small>Linguagens, Humanas, Natureza ou Matemática.</small>
+      </div>
+
+      <div class="campo">
+        <label for="filtro-nivel">Nível de dificuldade</label>
+        <select name="nivel" id="filtro-nivel">
+          <option value="">Todos os níveis</option>
+          {% for nivel in opcoes.niveis %}
+            <option value="{{ nivel.valor }}" {{ 'selected' if valores.nivel == nivel.valor }}>
+              {{ nivel.rotulo }} · {{ nivel.total|numero_br }}
+            </option>
+          {% endfor %}
+        </select>
+        <small>Disponível para questões com classificação INEP.</small>
+      </div>
+
+      <div class="campo">
+        <label for="filtro-habilidade">Habilidade do INEP</label>
+        <select name="habilidade" id="filtro-habilidade">
+          <option value="">Todas as habilidades</option>
+          {% for area, itens in opcoes.habilidades|groupby("area") %}
+            <optgroup label="{{ area }}">
+              {% for habilidade in itens %}
+                <option
+                  value="{{ habilidade.codigo }}"
+                  data-area="{{ habilidade.area }}"
+                  data-anos="{{ habilidade.anos|join(',') }}"
+                  {{ 'selected' if valores.habilidade == habilidade.codigo and (not valores.area or valores.area == habilidade.area) }}
+                >
+                  {{ rotulo_habilidade(habilidade.codigo) }} · {{ habilidade.total }} questão(ões)
+                </option>
+              {% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+        <small id="ajuda-habilidade">Escolher uma habilidade preenche a área automaticamente.</small>
+      </div>
+    </div>
+
+    <div class="campo campo-quantidade">
+      <div class="campo-rotulo">
+        <label for="filtro-quantidade">Quantidade de questões</label>
+        <span class="campo-valor" id="quantidade-valor">{{ valores.quantidade }}</span>
+      </div>
+      <input type="range" name="quantidade" id="filtro-quantidade" min="1" max="50" value="{{ valores.quantidade }}" step="1">
+      <div class="chips-quantidade" role="group" aria-label="Atalhos de quantidade">
+        {% for quantidade in [5, 10, 20, 30, 50] %}
+          <button type="button" class="chip chip-quantidade" data-quantidade="{{ quantidade }}">{{ quantidade }}</button>
+        {% endfor %}
+      </div>
+      <small>Entre 1 e 50 questões. Para um simulado completo, use 50.</small>
+    </div>
+
+    <div class="opcoes-extras">
+      <label class="switch">
+        <input type="hidden" name="com_figuras" value="0">
+        <input type="checkbox" name="com_figuras" value="1" {{ 'checked' if valores.com_figuras }}>
+        <span class="switch-trilho" aria-hidden="true"></span>
+        <span class="switch-texto">
+          <strong>Incluir questões com figura</strong>
+          <small>Por padrão, questões com imagens ficam de fora.</small>
+        </span>
+      </label>
+
+      <label class="switch">
+        <input type="hidden" name="embaralhar" value="0">
+        <input type="checkbox" name="embaralhar" value="1" {{ 'checked' if valores.embaralhar }}>
+        <span class="switch-trilho" aria-hidden="true"></span>
+        <span class="switch-texto">
+          <strong>Embaralhar questões</strong>
+          <small>Evita que você decore a ordem da prova.</small>
+        </span>
+      </label>
+    </div>
+
+    <div class="form-acoes">
+      <button class="botao botao-primario botao-grande" type="submit">
+        Criar simulado {{ icone('seta', 18) }}
+      </button>
+      <span class="form-nota">Você poderá encerrar quando quiser.</span>
+    </div>
+  </section>
+
+  <aside class="resumo-lateral">
+    <div class="card card-resumo">
+      <span class="sobrescrito">Resumo</span>
+      <div class="resumo-numero">
+        <strong id="contagem-total">{{ opcoes.stats.total|numero_br }}</strong>
+        <span>questões disponíveis</span>
+      </div>
+      <div class="resumo-linha">
+        <span>{{ icone('relogio', 17) }} Tempo estimado</span>
+        <strong id="tempo-estimado">—</strong>
+      </div>
+      <div class="resumo-linha">
+        <span>{{ icone('lista', 17) }} Você vai responder</span>
+        <strong id="quantidade-resumo">{{ valores.quantidade }}</strong>
+      </div>
+      <div class="resumo-filtros" id="resumo-filtros">
+        <span class="tag">Todos os filtros</span>
+      </div>
+      <button class="botao botao-primario botao-largo" type="submit">Começar agora</button>
+      <p class="resumo-nota">O simulado fica salvo apenas neste navegador até você terminar.</p>
+    </div>
+
+    <details class="card card-explicacao">
+      <summary>{{ icone('info', 18) }} O que é “sem classificação”?</summary>
+      <p>
+        É uma questão cuja dificuldade (fácil, médio ou difícil) ainda não foi
+        ligada aos microdados do INEP. Não é um quarto nível de dificuldade:
+        é apenas ausência de classificação. Hoje isso acontece principalmente
+        nas provas de 2017 a 2022.
+      </p>
+    </details>
+
+    <details class="card card-explicacao">
+      <summary>{{ icone('info', 18) }} O que é “habilidade”?</summary>
+      <p>
+        É o código H1, H2, H3… da matriz de referência do ENEM. Ele indica a
+        competência que a questão cobra dentro da área. O vínculo com o INEP
+        está disponível para 2023; por isso o filtro de habilidade aparece
+        principalmente nesse ano.
+      </p>
+    </details>
+  </aside>
+</form>
+{% endblock %}

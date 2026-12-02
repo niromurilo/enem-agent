@@ -1,0 +1,286 @@
+# enem-agent
+
+Agente de estudo para o ENEM com interface web local, simulado no terminal, gerador de questões com IA (Groq na nuvem, Ollama como fallback offline) e relatório de desempenho.
+
+## Sobre o projeto
+
+O enem-agent é um projeto de estudo para o ENEM 2027 que combina:
+
+- Banco de questões oficiais do ENEM (2017-2023) obtidas via API pública (api.enem.dev)
+- Interface web local para montar simulados, responder, revisar e acompanhar a evolução
+- Simulado interativo no terminal com registro de tipos de erro
+- Gerador de questões usando IA (Groq com fallback Ollama)
+- Relatório de desempenho com sugestões de revisão
+- Histórico de simulados e gerações em arquivos JSONL locais
+
+## Estrutura do repositório
+
+```
+enem-agent/
+  README.md
+  LICENSE
+  CONTRIBUTING.md
+  SECURITY.md
+  PRIVACY.md
+  requirements.txt
+  requirements-dev.txt
+  pyproject.toml
+  .env.example
+  .gitignore
+  main.py
+  src/
+    schema.py          # Schema e validação de questões
+    llm_client.py      # Cliente de IA (Groq + fallback Ollama)
+    data_enem.py       # Download e conversão de questões da API enem.dev
+    inep_microdados.py # Leitura dos microdados oficiais do INEP
+    quiz.py            # Simulado no terminal
+    report.py          # Relatório de desempenho
+    rotulos.py         # Rótulos em português para níveis, áreas e erros
+    cli.py             # Interface de linha de comando
+    config.py          # Caminhos compartilhados
+    console.py         # Configuração de saída UTF-8
+    texto.py           # Normalização, sanitização e redação de segredos
+    web/               # Interface web local (Flask)
+      templates/       # Páginas HTML (Jinja)
+      static/          # CSS, JavaScript e favicon
+  data/
+    __init__.py
+    exemplo.json       (questões escritas à mão, versionado)
+    processed/         (questões processadas por ano, NÃO versionado)
+    user/              (dados do usuário, NÃO versionado)
+  tests/               (testes unitários com fixtures simuladas)
+  evals/               (avaliações e benchmarks do gerador)
+  docs/                (documentação pública)
+  scripts/             (scripts auxiliares de pipeline)
+  .github/workflows/   (integração contínua)
+```
+
+## Instalação
+
+### 1. Clone o repositório
+
+```bash
+git clone <url-do-repositorio>
+cd enem-agent
+```
+
+### 2. Instale as dependências
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 3. Configure a IA (Groq com fallback Ollama)
+
+Copie o exemplo e preencha a chave gratuita do Groq (https://console.groq.com/keys):
+
+```bash
+copy .env.example .env
+```
+
+```env
+LLM_PROVIDER=auto
+GROQ_API_KEY=sua_chave_aqui
+GROQ_MODEL=openai/gpt-oss-120b
+LLM_FALLBACK_OLLAMA=true
+```
+
+Com `LLM_PROVIDER=auto`, o Groq é usado quando há chave; sem chave (ou se a chamada falhar), o cliente cai para o Ollama local.
+
+O fallback offline requer o Ollama instalado (https://ollama.com):
+
+```bash
+ollama pull qwen3:4b
+```
+
+O modelo local padrão é `qwen3:4b` e pode ser trocado via `LLM_MODEL`.
+
+### 4. Execute da raiz do repositório
+
+```bash
+# Interface web (abre o navegador automaticamente)
+python main.py web
+
+# Menu interativo no terminal
+python main.py
+```
+
+Também é possível usar `python -m src.cli` no lugar de `python main.py`.
+
+## Interface web
+
+A interface web é a forma mais confortável de usar o projeto. Ela roda apenas no seu computador, em `http://127.0.0.1:5000`, e não exige cadastro.
+
+```bash
+python main.py web
+
+# Escolher outra porta e não abrir o navegador
+python main.py web --port 5050 --sem-navegador
+```
+
+O que dá para fazer na interface:
+
+- Montar simulados com filtros de ano, área, nível e habilidade do INEP
+- Responder com correção imediata e classificar o motivo de cada erro
+- Ver o relatório por área, nível, habilidade e tipo de erro
+- Consultar o histórico de simulados feitos na web e no terminal
+- Explorar o banco de questões e a cobertura dos microdados do INEP
+- Gerar questões com IA e aprovar ou descartar antes de usá-las
+
+As sessões de simulado ficam em memória e são perdidas quando o servidor é encerrado. O histórico é gravado em `data/user/historico.jsonl`, junto com os demais dados locais. O servidor escuta em `127.0.0.1` por padrão; não exponha a interface na rede sem necessidade.
+
+## Baixando questões do ENEM
+
+As questões oficiais são baixadas da API pública `api.enem.dev` usando o script `src/data_enem.py`. Os dados são salvos em `data/processed/` e NÃO são versionados no Git.
+
+```bash
+python -m src.data_enem 2017 2018 2019 2020 2021 2022 2023
+```
+
+Para vincular questões aos microdados oficiais do INEP (parâmetro B e nível de dificuldade), use o script `scripts/etapa2_completo.py` com o arquivo `ITENS_PROVA_XXXX.csv` dos microdados do INEP:
+
+```bash
+python scripts/etapa2_completo.py 2023 data/raw/inep_itens/ITENS_PROVA_2023.csv
+```
+
+Os arquivos CSV dos microdados do INEP podem ser obtidos no site oficial do INEP (gov.br/inep).
+
+## Rodando o simulado
+
+### Menu interativo
+
+```bash
+python -m src.cli
+```
+
+### Simulado direto com flags
+
+```bash
+# Simulado por ano
+python -m src.cli simulado --ano 2023 --quantidade 10
+
+# Simulado por área
+python -m src.cli simulado --area Matematica
+
+# Simulado por ano e área
+python -m src.cli simulado --ano 2023 --area Matematica --quantidade 20
+
+# Incluir questões com figura
+python -m src.cli simulado --area Natureza --com-figuras
+```
+
+## Gerando questões com IA
+
+### Gerar uma questão a partir de um texto
+
+```bash
+python -m src.cli gerar --area Matematica --assunto "Geometria" --texto "Se x + 2 = 5, qual é x?"
+```
+
+### Gerar a partir de um arquivo
+
+```bash
+python -m src.cli gerar --area Matematica --assunto "Geometria" --arquivo meu_texto.txt --quantidade 5
+```
+
+### Escolher o provedor de IA
+
+```bash
+# Groq (padrão quando GROQ_API_KEY está no .env)
+python -m src.cli gerar --area Matematica --assunto "Geometria" --texto "..." --provider groq
+
+# Ollama local (offline, sem chave)
+python -m src.cli gerar --area Matematica --assunto "Geometria" --texto "..." --provider ollama
+```
+
+Com `--provider auto` (padrão), o Groq é usado se houver chave; caso a chamada falhe, o cliente tenta o Ollama local automaticamente.
+
+### Verificar uma questão gerada
+
+Uma questão gerada só entra no simulado após ser marcada como verificada.
+
+```bash
+python -m src.cli verificar gerada-abc123
+```
+
+### Listar questões geradas
+
+```bash
+# Todas as questões locais
+python -m src.cli geradas
+
+# Somente as que ainda precisam de revisão
+python -m src.cli geradas --pendentes
+```
+
+As questões são guardadas localmente em `data/user/questoes_geradas.json`. Elas permanecem fora do simulado enquanto `verificada` for `nao`; o comando `verificar` muda o status para `sim` e as libera para os simulados seguintes.
+
+## Avaliação do gerador
+
+O script `evals/benchmark_geracao.py` executa benchmark de geração com Groq e Ollama:
+
+```bash
+# Groq (requer GROQ_API_KEY no .env)
+python evals/benchmark_geracao.py --provider groq --quantidade 5
+
+# Ollama (requer o serviço rodando)
+python evals/benchmark_geracao.py --provider ollama --quantidade 5
+```
+
+Os resultados brutos ficam em `evals/benchmark_<provider>_<modelo>.json` e o resumo consolidado em `evals/resultados.md`.
+
+## Testes
+
+```bash
+python -m pytest -q
+```
+
+Os testes cobrem schema, conversão de API, dados do ENEM, microdados do INEP, simulado no terminal, gerador de questões e interface web (com fixtures simuladas, sem depender de Ollama ou de chave do Groq).
+
+Testes de desenvolvimento adicionais usam `requirements-dev.txt`:
+
+```bash
+python -m pip install -r requirements-dev.txt
+ruff check .
+```
+
+## Limitações
+
+- Níveis de dificuldade (fácil/médio/difícil) estão disponíveis apenas para o ano 2023 (único ano com ligação INEP aprovada acima de 98%). Nos demais anos o nível fica sem classificação. “Não classificado” não é um quarto nível: é a ausência do vínculo com os microdados do INEP.
+- O filtro de habilidade usa os códigos H1–H30 da matriz do ENEM e também está disponível principalmente para 2023. Como o mesmo código se repete em áreas diferentes, o filtro considera a área escolhida.
+- Questões com imagem são excluídas do simulado por padrão. Use `--com-figuras` para incluí-las.
+- O modelo de IA (Groq ou Ollama) pode errar, especialmente em questões de Matemática. Sempre verifique as questões geradas antes de usá-las.
+- Os dados de questões oficiais não são versionados no repositório. Baixe-os usando os scripts em `src/` e `scripts/`.
+- `data/raw/`, `data/processed/` e `data/user/` são locais e protegidos pelo `.gitignore`; não use esses arquivos como parte de um commit.
+
+## Privacidade e dados
+
+- `data/raw/`, `data/processed/` e `data/user/` são locais e ignorados pelo Git.
+- A interface web escuta em `127.0.0.1` e mantém as sessões de simulado apenas em memória.
+- O Groq recebe o texto-base enviado na nuvem para geração de questões.
+- O Ollama mantém tudo localmente, sem enviar dados para terceiros.
+- Não colar dados pessoais ou sensíveis no texto-base enviado ao gerador.
+- Não há telemetria nem coleta automática de dados.
+
+## Aviso legal
+
+- Não é afiliado ao INEP/MEC.
+- Questões oficiais do ENEM não são distribuídas neste repositório; são baixadas via API pública do usuário.
+- Questões geradas por IA podem conter erros e exigem revisão humana.
+- O usuário é responsável pelo uso do projeto.
+
+## Publicação
+
+- Push somente após revisão.
+- Publicar apenas a branch de release (`release/v0.1`).
+- Nunca usar `git push --all` nem `git push --tags` por causa dos microdados antigos nas branches de backup.
+- Configure o remote e publique apenas a branch de release:
+
+```bash
+git remote add origin https://github.com/niromurilo/enem-agent.git
+git push -u origin release/v0.1
+```
+
+## Licença
+
+MIT License.

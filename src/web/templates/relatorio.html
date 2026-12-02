@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+
+{% block titulo %}Relatório do simulado · enem-agent{% endblock %}
+{% block classe_corpo %}pagina-relatorio{% endblock %}
+
+{% block conteudo %}
+<div class="migalhas">
+  <a href="{{ url_for('rotas.index') }}">Início</a>
+  <span>/</span>
+  <a href="{{ url_for('rotas.historico') }}">Histórico</a>
+  <span>/</span>
+  <span>Relatório</span>
+</div>
+
+{% if sessao.aviso_historico %}
+  <div class="alerta alerta-aviso" role="alert">
+    <span class="alerta-icone">{{ icone('alerta', 20) }}</span>
+    <div><strong>Atenção</strong><p>{{ sessao.aviso_historico }}</p></div>
+  </div>
+{% endif %}
+
+<section class="resultado-topo">
+  <div class="resultado-texto">
+    <span class="sobrescrito">Simulado concluído</span>
+    <h1>Seu relatório de desempenho</h1>
+    <p>{{ data_formatada }} · {{ total }} questões respondidas · duração de {{ duracao|duracao }}</p>
+  </div>
+  <div class="resultado-acoes">
+    <button class="botao botao-secundario" type="button" data-imprimir>{{ icone('imprimir', 17) }} Imprimir</button>
+    <a class="botao botao-primario" href="{{ url_for('rotas.novo_simulado') }}">{{ icone('mais', 17) }} Novo simulado</a>
+  </div>
+</section>
+
+<section class="resultado-grid">
+  <div class="card card-score">
+    <div class="score-anel" style="--pct: {{ percentual }}">
+      <div class="score-anel-interno">
+        <strong>{{ percentual|round|int }}%</strong>
+        <span>de acertos</span>
+      </div>
+    </div>
+    <div class="score-resumo">
+      <span class="tag {{ 'tag-sucesso' if percentual >= 60 else 'tag-alerta' }}">
+        {{ 'Bom desempenho' if percentual >= 60 else 'Precisa de atenção' }}
+      </span>
+      <h2>{{ acertos }} de {{ total }} acertos</h2>
+      <p>
+        {% if percentual >= 80 %}
+          Excelente resultado. Mantenha a constância e revise os poucos pontos que escaparam.
+        {% elif percentual >= 60 %}
+          Você está no caminho. O relatório abaixo mostra onde concentrar a revisão.
+        {% elif percentual >= 40 %}
+          Há espaço claro para evoluir. Comece pelas áreas e habilidades com menor percentual.
+        {% else %}
+          Não desanime: o primeiro passo é entender o tipo de erro. Use as sugestões abaixo.
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="card card-metricas">
+    <div class="metrica-resultado">
+      <span class="metrica-resultado-icone">{{ icone('check', 20) }}</span>
+      <div><strong>{{ acertos }}</strong><span>acertos</span></div>
+    </div>
+    <div class="metrica-resultado">
+      <span class="metrica-resultado-icone">{{ icone('x', 20) }}</span>
+      <div><strong>{{ total - acertos }}</strong><span>erros</span></div>
+    </div>
+    <div class="metrica-resultado">
+      <span class="metrica-resultado-icone">{{ icone('relogio', 20) }}</span>
+      <div><strong>{{ tempo_medio|round(1) }}s</strong><span>tempo médio</span></div>
+    </div>
+    <div class="metrica-resultado">
+      <span class="metrica-resultado-icone">{{ icone('raio', 20) }}</span>
+      <div><strong>{{ duracao|duracao }}</strong><span>duração total</span></div>
+    </div>
+  </div>
+</section>
+
+{% if total == 0 %}
+  <section class="card vazio-card">
+    <span class="vazio-icone">{{ icone('alvo', 28) }}</span>
+    <h2>Nenhuma questão respondida</h2>
+    <p>Você encerrou o simulado antes de responder. Monte outro para gerar um relatório completo.</p>
+    <a class="botao botao-primario" href="{{ url_for('rotas.novo_simulado') }}">Montar simulado</a>
+  </section>
+{% else %}
+  <div class="relatorio-colunas">
+    <section class="card card-secao">
+      <div class="card-cabecalho">
+        <div><h2>Por área</h2><p>Onde você acertou e onde precisa reforçar.</p></div>
+        <span class="card-icone">{{ icone('livro', 22) }}</span>
+      </div>
+      <div class="lista-barras">
+        {% for linha in areas %}
+          <div class="linha-barra">
+            <div class="linha-barra-topo">
+              <span>{{ linha.rotulo }}</span>
+              <strong>{{ linha.acertos }}/{{ linha.total }} · {{ linha.percentual|round|int }}%</strong>
+            </div>
+            <div class="barra"><i style="--valor: {{ linha.percentual }}%"></i></div>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card card-secao">
+      <div class="card-cabecalho">
+        <div><h2>Por nível</h2><p>Desempenho em fáceis, médias e difíceis.</p></div>
+        <span class="card-icone">{{ icone('grafico', 22) }}</span>
+      </div>
+      {% if niveis %}
+        <div class="lista-barras">
+          {% for linha in niveis %}
+            <div class="linha-barra">
+              <div class="linha-barra-topo">
+                <span>{{ linha.rotulo }}</span>
+                <strong>{{ linha.acertos }}/{{ linha.total }} · {{ linha.percentual|round|int }}%</strong>
+              </div>
+              <div class="barra"><i style="--valor: {{ linha.percentual }}%"></i></div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="texto-suave">As questões deste simulado não têm nível classificado.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="card card-secao">
+    <div class="card-cabecalho">
+      <div><h2>Por habilidade</h2><p>As competências do ENEM que apareceram no simulado.</p></div>
+      <span class="card-icone">{{ icone('alvo', 22) }}</span>
+    </div>
+    {% if habilidades %}
+      <div class="habilidades-grid">
+        {% for linha in habilidades %}
+          <div class="habilidade-item">
+            <div class="habilidade-topo">
+              <span>{{ linha.rotulo }}</span>
+              <strong>{{ linha.percentual|round|int }}%</strong>
+            </div>
+            <div class="barra"><i style="--valor: {{ linha.percentual }}%"></i></div>
+            <small>{{ linha.acertos }} de {{ linha.total }} acertos</small>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="nota-informativa">
+        {{ icone('info', 18) }}
+        <p>Nenhuma questão deste simulado tem habilidade do INEP vinculada. Hoje isso está disponível principalmente para 2023.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <div class="relatorio-colunas">
+    <section class="card card-secao">
+      <div class="card-cabecalho">
+        <div><h2>Tipos de erro</h2><p>O que mais derrubou seu desempenho.</p></div>
+        <span class="card-icone">{{ icone('alerta', 22) }}</span>
+      </div>
+      {% if erros %}
+        <div class="erros-lista">
+          {% for erro in erros %}
+            <div class="erro-item">
+              <div class="erro-item-topo">
+                <span>{{ erro.rotulo }}</span>
+                <strong>{{ erro.total }}</strong>
+              </div>
+              <div class="barra barra-erro"><i style="--valor: {{ erro.percentual }}%"></i></div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="texto-suave">Nenhum erro foi registrado. Mandou bem!</p>
+      {% endif %}
+    </section>
+
+    <section class="card card-secao card-sugestoes">
+      <div class="card-cabecalho">
+        <div><h2>O que revisar agora</h2><p>Sugestões geradas a partir das suas respostas.</p></div>
+        <span class="card-icone">{{ icone('faisca', 22) }}</span>
+      </div>
+      <ol class="sugestoes">
+        {% for sugestao in sugestoes %}
+          <li><span>{{ loop.index }}</span><p>{{ sugestao }}</p></li>
+        {% endfor %}
+      </ol>
+      <a class="link-seta" href="{{ url_for('rotas.banco') }}">Explorar o banco de questões {{ icone('seta', 16) }}</a>
+    </section>
+  </div>
+{% endif %}
+
+<div class="resultado-rodape">
+  <a class="botao botao-secundario" href="{{ url_for('rotas.historico') }}">{{ icone('lista', 17) }} Ver histórico</a>
+  <a class="botao botao-primario" href="{{ url_for('rotas.novo_simulado') }}">Montar outro simulado {{ icone('seta', 17) }}</a>
+</div>
+{% endblock %}

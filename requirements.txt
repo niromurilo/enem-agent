@@ -1,0 +1,4 @@
+# Dependencias de execucao (versoes fixas para build reproduzivel)
+flask==3.1.3
+python-dotenv==1.2.4
+requests==2.34.2

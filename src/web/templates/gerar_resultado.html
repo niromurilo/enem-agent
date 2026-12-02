@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+
+{% block titulo %}Resultado da geração · enem-agent{% endblock %}
+
+{% block conteudo %}
+<div class="migalhas">
+  <a href="{{ url_for('rotas.index') }}">Início</a>
+  <span>/</span>
+  <a href="{{ url_for('rotas.gerar') }}">Gerar com IA</a>
+  <span>/</span>
+  <span>Resultado</span>
+</div>
+
+<div class="pagina-cabecalho">
+  <div>
+    <span class="sobrescrito">Geração concluída</span>
+    <h1>{{ resultados|selectattr('ok')|list|length }} questão(ões) criada(s)</h1>
+    <p>{{ area }} · {{ assunto }}</p>
+  </div>
+  <a class="botao botao-primario" href="{{ url_for('rotas.geradas') }}">{{ icone('lista', 17) }} Revisar questões</a>
+</div>
+
+<div class="resultados-geracao">
+  {% for resultado in resultados %}
+    <article class="card resultado-geracao {{ 'sucesso' if resultado.ok else 'falha' }}">
+      <span class="resultado-geracao-icone">{{ icone('check', 22) if resultado.ok else icone('x', 22) }}</span>
+      <div class="resultado-geracao-texto">
+        <h2>{{ 'Questão criada' if resultado.ok else 'Não foi possível criar' }}</h2>
+        {% if resultado.ok %}
+          <p>Identificador <code>{{ resultado.id }}</code>. Ela está pendente de revisão.</p>
+          <p class="texto-suave">Modelo: {{ resultado.modelo or 'não informado' }} · Provedor: {{ rotulo_provider(resultado.provider) }}</p>
+        {% else %}
+          <p>{{ resultado.erro or 'O provedor não retornou uma questão válida.' }}</p>
+          <p class="texto-suave">Tente novamente com outro texto ou provedor.</p>
+        {% endif %}
+      </div>
+    </article>
+  {% endfor %}
+</div>
+
+<div class="resultado-rodape">
+  <a class="botao botao-secundario" href="{{ url_for('rotas.gerar') }}">{{ icone('voltar', 17) }} Gerar outra</a>
+  <a class="botao botao-primario" href="{{ url_for('rotas.geradas') }}">Ir para a revisão {{ icone('seta', 17) }}</a>
+</div>
+{% endblock %}

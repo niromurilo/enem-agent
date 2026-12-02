@@ -1,0 +1,74 @@
+# Decisões de Projeto — enem-agent
+
+## Decisões gerais
+
+- O escopo deste repositório é apenas o `enem-agent`.
+- Questões geradas pela IA só entram no simulado após serem marcadas como verificadas pelo usuário.
+- Não subir provas oficiais do INEP para o GitHub; guardar localmente e apontar link oficial.
+- `data/raw/` e `data/processed/` não versionados (`.gitignore` blindado).
+- `data/user/` no `.gitignore` (arquivos de usuário locais: historico.jsonl, geracoes.jsonl, questoes_geradas.json).
+- `.env` nunca commitado; apenas `.env.example` com valores seguros/falsos.
+- Não versionar questões, imagens, cache ou histórico.
+- Commits pequenos e descritivos; releases apenas pela branch `release/v0.1`.
+
+## Decisões da Etapa 1 (dados)
+
+- Anos da API enem.dev: 2009 a 2023; baixados 2017–2023.
+- Total de questões baixadas: 1.251 (2017: 183, 2018: 182, 2019: 179, 2020: 180, 2021: 183, 2022: 183, 2023: 178 após deduplicação).
+- Duplicatas no cache (números 50, 100, 150) são idênticas — corrigido com deduplicação por (ano, número, idioma).
+- Lacunas de número existem na API bruta (não erro do downloader) — documentadas, não corrigidas.
+
+## Decisões da Etapa 2 (níveis)
+
+- Níveis só calculados para 2023 (microdados INEP disponíveis); 2017–2022 ficam com `nivel = nao_classificado`.
+- 2 questões com gabarito divergente (posições 4 e 164) não recebem parâmetro B nem habilidade.
+- Correção de área: CO_PROVA é por área, não por dia — 17 áreas corrigidas usando SG_AREA do INEP.
+- Não aplicar ligação automática para 2017–2022 (sem CSVs disponíveis).
+
+## Decisões da Etapa 3 (simulado)
+
+- Etapa 3: só questões sem figura por padrão; `--com-figuras` inclui as demais.
+- Questões com imagem são excluídas do simulado por padrão. Use `--com-figuras` para incluí-las (cerca de 28% a 40% das questões têm imagem).
+
+## Decisões da Etapa 4 (gerador IA)
+
+- Gerador usa IA com dois backends: **Groq (nuvem, principal)** e **Ollama (local, fallback)**.
+- Groq `openai/gpt-oss-120b` como padrão; Ollama `qwen3:4b` como fallback offline.
+- Medição real (5 gerações por modelo, `evals/benchmark_geracao.py`):
+  - Groq `openai/gpt-oss-120b`: 5/5 JSON válido (100%), 1,66s em média.
+  - Groq `openai/gpt-oss-20b`: 5/5 (100%), 0,92s em média.
+  - Ollama `qwen3:4b`: 5/5 (100%), 74,6s em média.
+  - Groq `qwen/qwen3.8-27b`: 2/5 (40%); as 3 falhas foram HTTP 429 (limite de 1.000 tokens de saída/min). Não usar em lote.
+- `LLM_PROVIDER=auto` usa Groq quando `GROQ_API_KEY` existe; se a chamada falhar, cai para o Ollama (`LLM_FALLBACK_OLLAMA=true`).
+- Questões geradas ficam com `nivel = nao_classificado`; o campo `dificuldade` não é mais solicitado ao modelo (removido do schema e do prompt).
+- Groq usa `response_format={"type":"json_object"}`; Ollama usa `format` com JSON schema + `think:false` + `num_predict 900`.
+- `qwen3:4b` permanece como fallback local por já estar configurado.
+- O gerador é para geração em lote, sem meta de tempo interativa.
+
+## Decisões de fechamento (v0.1)
+
+- A branch pública é `release/v0.1`.
+- O histórico publicado não inclui as branches de backup com microdados do INEP.
+- O push é feito apenas da `release/v0.1`, sem `--all` e sem `--tags`.
+
+## Decisões da interface web (v0.1)
+
+- Interface em Flask, local, escutando em `127.0.0.1` por padrão.
+- Sessões de simulado em memória; histórico em `data/user/historico.jsonl`, no mesmo formato usado pelo terminal.
+- Templates Jinja com CSP restritiva, proteção cross-site nos formulários e sanitização de texto das questões.
+- “Não classificado” é tratado como ausência de classificação de dificuldade, não como quarto nível.
+- Filtro de habilidade exige ou infere a área, porque o mesmo código H1–H30 se repete entre áreas.
+- A interface não substitui o terminal: os dois compartilham o mesmo banco e o mesmo histórico.
+
+## Estratégia de IA — baixo custo / sem custo
+
+- **Groq é o backend principal** para geração de questões; o Ollama local é o fallback offline.
+- Provedores gratuitos avaliados (sem cartão ou com crédito gratuito inicial): Groq, OpenRouter, Google AI Studio, SambaNova Cloud, Cerebras, NVIDIA NIM, Cloudflare Workers AI, GitHub Models, Cohere, DeepSeek, xAI.
+- **Regra de escolha**: selecionar o provedor/modelo com base em medição real (velocidade, taxa de JSON válido, custo zero ou quase zero). Documentar medições em `evals/`.
+
+## Registro de continuidade
+
+- Pipeline de dados corrigido: deduplicação por `(numero, idioma)`, enunciado com `context` + `alternativesIntroduction`, `area_inep` e `comando_questao`.
+- Dados processados regenerados: 1.251 questões oficiais no total. 2023 ficou com 178 questões e 98,9% de ligação aos itens do INEP nos dois dias.
+- O simulado exclui questões sem todas as alternativas A-E; questões com imagem continuam fora por padrão. Com os filtros padrão, o banco oferece 778 questões para o simulado.
+- Backend Groq implementado com fallback automático para Ollama. Medição: 100% de JSON válido em 5 gerações com `openai/gpt-oss-120b` (1,66s médios).

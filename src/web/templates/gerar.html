@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+
+{% block titulo %}Gerar questões com IA · enem-agent{% endblock %}
+
+{% block conteudo %}
+<div class="pagina-cabecalho">
+  <div>
+    <span class="sobrescrito">Groq na nuvem · Ollama local</span>
+    <h1>Gerar questões com IA</h1>
+    <p>Cole um texto de estudo e transforme em questões de múltipla escolha para revisar depois.</p>
+  </div>
+  <a class="botao botao-secundario" href="{{ url_for('rotas.geradas') }}">{{ icone('lista', 17) }} Ver geradas</a>
+</div>
+
+{% if erros %}
+  <div class="alerta alerta-erro" role="alert">
+    <span class="alerta-icone">{{ icone('alerta', 20) }}</span>
+    <div>
+      <strong>Confira os campos</strong>
+      <ul>{% for erro in erros %}<li>{{ erro }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+{% endif %}
+
+<div class="layout-formulario">
+  <form class="card card-formulario" method="post" action="{{ url_for('rotas.gerar_questoes') }}" id="form-gerar">
+    <div class="card-cabecalho">
+      <div>
+        <h2>Texto-base</h2>
+        <p>A IA usa este conteúdo para criar a questão.</p>
+      </div>
+      <span class="card-icone">{{ icone('robo', 22) }}</span>
+    </div>
+
+    <div class="campo">
+      <label for="texto">Cole o texto de estudo</label>
+      <textarea name="texto" id="texto" rows="9" maxlength="20000" required placeholder="Ex.: um resumo sobre Revolução Industrial, um trecho de livro, uma explicação de fórmula…">{{ valores.texto }}</textarea>
+      <small>Entre 20 e 20.000 caracteres. Não cole dados pessoais ou sensíveis.</small>
+    </div>
+
+    <div class="campos-grid">
+      <div class="campo">
+        <label for="area">Área</label>
+        <select name="area" id="area" required>
+          <option value="">Selecione</option>
+          {% for area in areas %}
+            <option value="{{ area }}" {{ 'selected' if valores.area == area }}>{{ area }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="assunto">Assunto</label>
+        <input type="text" name="assunto" id="assunto" maxlength="120" required value="{{ valores.assunto }}" placeholder="Ex.: Porcentagem">
+      </div>
+      <div class="campo">
+        <label for="quantidade">Quantidade</label>
+        <select name="quantidade" id="quantidade">
+          {% for quantidade in ['1', '2', '3'] %}
+            <option value="{{ quantidade }}" {{ 'selected' if valores.quantidade == quantidade }}>{{ quantidade }} questão(ões)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="provider">Provedor</label>
+        <select name="provider" id="provider">
+          <option value="auto" {{ 'selected' if valores.provider == 'auto' }}>Automático (Groq, se configurado)</option>
+          <option value="groq" {{ 'selected' if valores.provider == 'groq' }}>Groq (nuvem)</option>
+          <option value="ollama" {{ 'selected' if valores.provider == 'ollama' }}>Ollama (local)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="campo">
+      <label for="modelo">Modelo (opcional)</label>
+      <input type="text" name="modelo" id="modelo" maxlength="120" value="{{ valores.modelo }}" placeholder="Deixe em branco para usar o padrão do .env">
+      <small>Ex.: <code>openai/gpt-oss-120b</code> no Groq ou <code>qwen3:4b</code> no Ollama.</small>
+    </div>
+
+    <div class="form-acoes">
+      <button class="botao botao-primario botao-grande" type="submit" id="botao-gerar">
+        {{ icone('faisca', 18) }} Gerar questões
+      </button>
+      <span class="form-nota" id="nota-geracao">Pode levar até um minuto por questão.</span>
+    </div>
+  </form>
+
+  <aside class="resumo-lateral">
+    <div class="card card-resumo">
+      <span class="sobrescrito">Como funciona</span>
+      <ol class="passos-laterais">
+        <li><span>1</span><p>O texto é enviado ao provedor escolhido.</p></li>
+        <li><span>2</span><p>A IA devolve enunciado, alternativas e gabarito.</p></li>
+        <li><span>3</span><p>A questão fica pendente até você aprovar.</p></li>
+      </ol>
+      <div class="nota-informativa nota-compacta">
+        {{ icone('info', 18) }}
+        <p>No Groq, o texto sai do seu computador. No Ollama, tudo fica local. Não envie dados pessoais.</p>
+      </div>
+    </div>
+
+    <details class="card card-explicacao">
+      <summary class="explicacao-titulo">{{ icone('alerta', 18) }} Revise antes de usar</summary>
+      <p>Modelos de IA podem errar contas, inventar fatos e criar gabaritos incorretos. A aprovação é sempre manual.</p>
+    </details>
+  </aside>
+</div>
+{% endblock %}

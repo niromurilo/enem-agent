@@ -1,0 +1,66 @@
+{
+  "provider": "ollama",
+  "modelo": "qwen3:4b",
+  "data": "2026-12-01T10:02:31",
+  "quantidade": 5,
+  "validas": 5,
+  "validas_primeira": 5,
+  "taxa_valida": 1.0,
+  "taxa_primeira": 1.0,
+  "tempo_medio_s": 74.58,
+  "tempo_min_s": 50.82,
+  "tempo_max_s": 107.72,
+  "tempo_total_s": 372.89,
+  "registros": [
+    {
+      "indice": 1,
+      "area": "Matematica",
+      "assunto": "Porcentagem",
+      "valida": true,
+      "valida_primeira": true,
+      "tentativas": 1,
+      "tempo_s": 50.82,
+      "erro": null
+    },
+    {
+      "indice": 2,
+      "area": "Natureza",
+      "assunto": "Fotossintese",
+      "valida": true,
+      "valida_primeira": true,
+      "tentativas": 1,
+      "tempo_s": 63.32,
+      "erro": null
+    },
+    {
+      "indice": 3,
+      "area": "Humanas",
+      "assunto": "Revolucao Francesa",
+      "valida": true,
+      "valida_primeira": true,
+      "tentativas": 1,
+      "tempo_s": 74.3,
+      "erro": null
+    },
+    {
+      "indice": 4,
+      "area": "Linguagens",
+      "assunto": "Interpretacao de texto",
+      "valida": true,
+      "valida_primeira": true,
+      "tentativas": 1,
+      "tempo_s": 76.73,
+      "erro": null
+    },
+    {
+      "indice": 5,
+      "area": "Matematica",
+      "assunto": "Probabilidade",
+      "valida": true,
+      "valida_primeira": true,
+      "tentativas": 1,
+      "tempo_s": 107.72,
+      "erro": null
+    }
+  ]
+}

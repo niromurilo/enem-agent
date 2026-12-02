@@ -1,0 +1,50 @@
+[
+  {
+    "id_questao": "QUEST-001",
+    "area": "Matematica",
+    "assunto": "Porcentagem",
+    "dificuldade": "facil",
+    "enunciado": "Uma loja esta com desconto de 20% em todos os produtos. Se um tenis custa R$ 250,00 antes do desconto, quanto ele custa apos o desconto?",
+    "alternativa_a": "R$ 200,00",
+    "alternativa_b": "R$ 210,00",
+    "alternativa_c": "R$ 220,00",
+    "alternativa_d": "R$ 230,00",
+    "alternativa_e": "R$ 240,00",
+    "gabarito": "A",
+    "explicacao": "20% de 250 e 50. 250 - 50 = 200.",
+    "origem": "gerada",
+    "verificada": "sim"
+  },
+  {
+    "id_questao": "QUEST-002",
+    "area": "Linguagens",
+    "assunto": "Interpretacao de texto",
+    "dificuldade": "medio",
+    "enunciado": "No trecho 'o sol se pos lentamente', a palavra 'lentamente' e um adverbio de:",
+    "alternativa_a": "modo",
+    "alternativa_b": "tempo",
+    "alternativa_c": "lugar",
+    "alternativa_d": "intensidade",
+    "alternativa_e": "negacao",
+    "gabarito": "A",
+    "explicacao": "Adverbio de modo indica como a acao ocorre.",
+    "origem": "gerada",
+    "verificada": "sim"
+  },
+  {
+    "id_questao": "QUEST-003",
+    "area": "Natureza",
+    "assunto": "Fisica",
+    "dificuldade": "medio",
+    "enunciado": "Um corpo se move em movimento retilineo uniforme a 10 m/s. Qual e a distancia percorrida em 30 segundos?",
+    "alternativa_a": "100 m",
+    "alternativa_b": "200 m",
+    "alternativa_c": "300 m",
+    "alternativa_d": "400 m",
+    "alternativa_e": "500 m",
+    "gabarito": "C",
+    "explicacao": "Distancia = velocidade x tempo = 10 x 30 = 300 m.",
+    "origem": "gerada",
+    "verificada": "sim"
+  }
+]

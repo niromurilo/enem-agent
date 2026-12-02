@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+
+{% block titulo %}Questão {{ numero }} · enem-agent{% endblock %}
+{% block classe_corpo %}pagina-quiz{% endblock %}
+
+{% block conteudo %}
+<div class="quiz-barra">
+  <div class="quiz-barra-topo">
+    <a class="link-voltar" href="{{ url_for('rotas.novo_simulado') }}">{{ icone('voltar', 16) }} Sair</a>
+    <span class="quiz-contador">Questão <strong>{{ numero }}</strong> de {{ sessao.total }}</span>
+    <span class="quiz-cronometro {{ 'pausado' if feedback }}" id="cronometro"
+          data-inicio="{{ sessao.tempo_decorrido|round(0, 'floor')|int }}"
+          data-ativo="{{ '0' if feedback else '1' }}">
+      {{ icone('relogio', 16) }}
+      <span id="cronometro-valor">{{ formatar_duracao(feedback.tempo_s if feedback else sessao.tempo_decorrido) }}</span>
+    </span>
+  </div>
+  <div class="barra barra-progresso" role="progressbar" aria-valuenow="{{ progresso }}" aria-valuemin="0" aria-valuemax="100">
+    <i style="--valor: {{ progresso }}%"></i>
+  </div>
+</div>
+
+<section class="card questao-card">
+  <div class="questao-meta">
+    {% if questao.ano %}<span class="tag">ENEM {{ questao.ano }}</span>{% endif %}
+    {% if questao.area %}<span class="tag tag-area">{{ questao.area }}</span>{% endif %}
+    {% if questao.nivel %}
+      <span class="tag {{ 'tag-suave' if questao.nivel == 'nao_classificado' }}" title="{{ 'Nível não classificado: a questão não está ligada aos microdados do INEP.' if questao.nivel == 'nao_classificado' else 'Nível de dificuldade classificado pelo INEP.' }}">
+        {{ rotulo_nivel(questao.nivel) }}
+      </span>
+    {% endif %}
+    {% if questao.habilidade %}
+      <span class="tag tag-habilidade" title="Habilidade da matriz de referência do ENEM.">
+        {{ rotulo_habilidade(questao.habilidade) }}
+      </span>
+    {% endif %}
+    {% if questao.assunto %}<span class="tag tag-suave">{{ questao.assunto }}</span>{% endif %}
+  </div>
+
+  <div class="enunciado">
+    {{ renderizar_texto(questao.enunciado or questao.comando_questao or 'Questão sem enunciado.') }}
+  </div>
+
+  {% if imagens %}
+    <div class="questao-imagens">
+      {% for imagem in imagens %}
+        <figure>
+          <img src="{{ imagem }}" alt="Figura da questão" loading="lazy" referrerpolicy="no-referrer">
+        </figure>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if not feedback %}
+    <form method="post" action="{{ url_for('rotas.responder', sessao_id=sessao.id) }}" id="form-resposta">
+      <fieldset class="alternativas">
+        <legend class="sr-only">Escolha uma alternativa</legend>
+        {% for alternativa in alternativas %}
+          <label class="alternativa" data-letra="{{ alternativa.letra }}">
+            <input type="radio" name="alternativa" value="{{ alternativa.letra }}" required>
+            <span class="alternativa-letra">{{ alternativa.letra }}</span>
+            <span class="alternativa-texto">{{ renderizar_texto(alternativa.texto) }}</span>
+            <span class="alternativa-marca" aria-hidden="true">{{ icone('check', 18) }}</span>
+          </label>
+        {% endfor %}
+      </fieldset>
+      <div class="questao-acoes">
+        <button class="botao botao-primario botao-grande" type="submit" id="botao-responder" disabled>
+          Confirmar resposta {{ icone('seta', 18) }}
+        </button>
+        <span class="atalho-dica">Dica: use as teclas <kbd>A</kbd>–<kbd>E</kbd> para escolher.</span>
+      </div>
+    </form>
+  {% else %}
+    <div class="alternativas alternativas-feedback">
+      {% for alternativa in alternativas %}
+        {% set correta = alternativa.letra == feedback.gabarito %}
+        {% set escolhida = alternativa.letra == feedback.alternativa %}
+        <div class="alternativa
+          {{ 'alternativa-correta' if correta }}
+          {{ 'alternativa-errada' if escolhida and not correta }}
+          {{ 'alternativa-apagada' if not correta and not escolhida }}">
+          <span class="alternativa-letra">{{ alternativa.letra }}</span>
+          <span class="alternativa-texto">{{ renderizar_texto(alternativa.texto) }}</span>
+          {% if correta %}<span class="alternativa-selo selo-correta">Gabarito</span>{% endif %}
+          {% if escolhida and not correta %}<span class="alternativa-selo selo-errada">Sua resposta</span>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="feedback feedback-{{ 'acerto' if feedback.acertou else 'erro' }}">
+      <span class="feedback-icone">{{ icone('check', 24) if feedback.acertou else icone('x', 24) }}</span>
+      <div class="feedback-texto">
+        <h3>{{ 'Você acertou!' if feedback.acertou else 'Quase lá.' }}</h3>
+        {% if feedback.acertou %}
+          <p>Resposta correta em {{ formatar_duracao(feedback.tempo_s) }}. Continue nesse ritmo.</p>
+        {% else %}
+          <p>A resposta correta é a alternativa <strong>{{ feedback.gabarito }}</strong>. Use o espaço abaixo para registrar o motivo do erro.</p>
+        {% endif %}
+        {% if questao.explicacao %}
+          <details class="explicacao">
+            <summary>Ver explicação da questão</summary>
+            <div>{{ renderizar_texto(questao.explicacao) }}</div>
+          </details>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if feedback.acertou %}
+      <div class="questao-acoes">
+        <form method="post" action="{{ url_for('rotas.proxima', sessao_id=sessao.id) }}">
+          <button class="botao botao-primario botao-grande" type="submit">
+            {{ 'Ver relatório' if ultima else 'Próxima questão' }} {{ icone('seta', 18) }}
+          </button>
+        </form>
+      </div>
+    {% else %}
+      <div class="classificacao-erro">
+        <div class="classificacao-cabecalho">
+          <span class="classificacao-icone">{{ icone('alvo', 22) }}</span>
+          <div>
+            <h3>Por que você errou?</h3>
+            <p>Classificar o erro ajuda o relatório a sugerir a revisão certa.</p>
+          </div>
+        </div>
+        <form method="post" action="{{ url_for('rotas.classificar_erro', sessao_id=sessao.id) }}" class="grade-erros">
+          {% for tipo in tipos_erro %}
+            <button type="submit" name="tipo" value="{{ tipo.valor }}" class="tipo-erro">
+              <strong>{{ tipo.rotulo }}</strong>
+              <span>{{ tipo.descricao }}</span>
+            </button>
+          {% endfor %}
+          <button type="submit" name="tipo" value="" class="tipo-erro tipo-erro-pular">
+            <strong>Não sei classificar</strong>
+            <span>Seguir sem registrar o motivo.</span>
+          </button>
+        </form>
+      </div>
+    {% endif %}
+  {% endif %}
+</section>
+
+<div class="quiz-rodape">
+  <form method="post" action="{{ url_for('rotas.encerrar', sessao_id=sessao.id) }}"
+        data-confirmar="Encerrar agora? As questões respondidas serão salvas, mas o simulado não poderá continuar.">
+    <button class="botao botao-texto" type="submit">{{ icone('sair', 16) }} Encerrar simulado</button>
+  </form>
+  <span>{{ sessao.respondidas }} de {{ sessao.total }} respondidas</span>
+</div>
+{% endblock %}

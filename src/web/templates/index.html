@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+
+{% block titulo %}enem-agent · simulado do ENEM com relatório de desempenho{% endblock %}
+
+{% block conteudo %}
+<section class="hero">
+  <div class="hero-texto">
+    <span class="selo"><span class="selo-ponto"></span> Provas oficiais de 2017 a 2023</span>
+    <h1>Treine para o ENEM com um simulado que <span class="destaque">entende seus erros</span>.</h1>
+    <p class="hero-descricao">
+      Questões oficiais, correção na hora e um relatório que mostra exatamente
+      o que revisar — por área, dificuldade e habilidade do INEP.
+    </p>
+    <div class="hero-acoes">
+      <a class="botao botao-claro botao-grande" href="{{ url_for('rotas.novo_simulado') }}">
+        Começar simulado {{ icone('seta', 18) }}
+      </a>
+      <a class="botao botao-fantasma-claro botao-grande" href="#como-funciona">Como funciona</a>
+    </div>
+    <div class="hero-confianca">
+      <span>{{ icone('check', 16) }} Sem cadastro</span>
+      <span>{{ icone('check', 16) }} 100% local</span>
+      <span>{{ icone('check', 16) }} Grátis e aberto</span>
+    </div>
+  </div>
+
+  <div class="hero-visual" aria-label="Exemplo de relatório de desempenho">
+    <div class="relatorio-preview">
+      <div class="preview-topo">
+        <span class="preview-pontos"><i></i><i></i><i></i></span>
+        <span>Relatório de desempenho</span>
+        <span class="preview-selo">exemplo</span>
+      </div>
+      <div class="preview-corpo">
+        <div class="preview-score">
+          <div class="anel" style="--pct: {{ historico[0].percentual if historico else 72 }}">
+            <div class="anel-interno">
+              <strong>{{ (historico[0].percentual if historico else 72)|round|int }}%</strong>
+              <span>{{ 'último simulado' if historico else 'acertos' }}</span>
+            </div>
+          </div>
+          <div class="preview-resumo">
+            <span class="preview-rotulo">Seu diagnóstico</span>
+            <h3>{{ 'Continue assim' if historico and historico[0].percentual >= 70 else 'Foco nos pontos fracos' }}</h3>
+            <p>{{ historico[0].data_formatada if historico else 'Veja onde errou e o que revisar primeiro.' }}</p>
+          </div>
+        </div>
+        <div class="preview-barras">
+          <div class="preview-linha">
+            <div><span>Interpretação</span><strong>64%</strong></div>
+            <div class="barra"><i style="--valor: 64%"></i></div>
+          </div>
+          <div class="preview-linha">
+            <div><span>Cálculo</span><strong>48%</strong></div>
+            <div class="barra"><i style="--valor: 48%"></i></div>
+          </div>
+          <div class="preview-linha">
+            <div><span>Tempo</span><strong>32%</strong></div>
+            <div class="barra"><i style="--valor: 32%"></i></div>
+          </div>
+        </div>
+        <div class="preview-sugestao">
+          <span class="preview-icone">{{ icone('alvo', 18) }}</span>
+          <div>
+            <strong>Próximo passo</strong>
+            <p>Revisar Matemática · H10 antes do próximo simulado.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-brilho" aria-hidden="true"></div>
+  </div>
+</section>
+
+<section class="metricas" aria-label="Números do banco de questões">
+  <div class="metrica">
+    <span class="metrica-icone">{{ icone('livro', 22) }}</span>
+    <div><strong>{{ stats.total|numero_br }}</strong><span>questões oficiais</span></div>
+  </div>
+  <div class="metrica">
+    <span class="metrica-icone">{{ icone('lista', 22) }}</span>
+    <div><strong>{{ stats.anos|length }}</strong><span>anos de provas</span></div>
+  </div>
+  <div class="metrica">
+    <span class="metrica-icone">{{ icone('alvo', 22) }}</span>
+    <div><strong>{{ stats.com_habilidade|numero_br }}</strong><span>com habilidade INEP</span></div>
+  </div>
+  <div class="metrica">
+    <span class="metrica-icone">{{ icone('raio', 22) }}</span>
+    <div><strong>{{ geradas_pendentes }}</strong><span>questões de IA para revisar</span></div>
+  </div>
+</section>
+
+<section class="secao">
+  <div class="secao-cabecalho">
+    <div>
+      <span class="sobrescrito">Escolha por onde começar</span>
+      <h2>As quatro áreas do ENEM</h2>
+    </div>
+    <a class="link-seta" href="{{ url_for('rotas.banco') }}">Ver banco completo {{ icone('seta', 16) }}</a>
+  </div>
+  <div class="areas-grid">
+    {% for area in areas %}
+      <a class="area-card area-{{ area.classe }}" href="{{ url_for('rotas.novo_simulado', area=area.nome) }}">
+        <span class="area-sigla">{{ area.sigla }}</span>
+        <div class="area-info">
+          <h3>{{ area.nome }}</h3>
+          <p>{{ area.descricao }}</p>
+          <span class="area-total">{{ area.total|numero_br }} questões</span>
+        </div>
+        <span class="area-seta">{{ icone('seta', 18) }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="secao como-funciona" id="como-funciona">
+  <div class="secao-cabecalho centralizado">
+    <span class="sobrescrito">Simples do início ao fim</span>
+    <h2>Um ciclo de estudo em três passos</h2>
+    <p class="secao-descricao">Sem planilhas, sem configuração complicada. Você escolhe o filtro e o resto acontece na tela.</p>
+  </div>
+  <div class="passos">
+    <article class="passo">
+      <span class="passo-numero">01</span>
+      <span class="passo-icone">{{ icone('lista', 24) }}</span>
+      <h3>Monte o simulado</h3>
+      <p>Filtre por ano, área, nível ou habilidade. Escolha quantas questões quer fazer.</p>
+    </article>
+    <article class="passo">
+      <span class="passo-numero">02</span>
+      <span class="passo-icone">{{ icone('alvo', 24) }}</span>
+      <h3>Responda e classifique</h3>
+      <p>Correção imediata. Quando errar, diga se foi conteúdo, cálculo, interpretação ou tempo.</p>
+    </article>
+    <article class="passo">
+      <span class="passo-numero">03</span>
+      <span class="passo-icone">{{ icone('grafico', 24) }}</span>
+      <h3>Revise com o relatório</h3>
+      <p>Veja acertos por área, nível e habilidade, além de sugestões do que estudar depois.</p>
+    </article>
+  </div>
+</section>
+
+{% if historico %}
+<section class="secao">
+  <div class="secao-cabecalho">
+    <div>
+      <span class="sobrescrito">Continue de onde parou</span>
+      <h2>Últimos simulados</h2>
+    </div>
+    <a class="link-seta" href="{{ url_for('rotas.historico') }}">Ver histórico {{ icone('seta', 16) }}</a>
+  </div>
+  <div class="ultimos-grid">
+    {% for sessao in historico %}
+      <article class="ultimo-card">
+        <div class="ultimo-topo">
+          <span class="tag tag-{{ sessao.origem }}">{{ 'Interface web' if sessao.origem == 'web' else 'Terminal' }}</span>
+          <span class="ultimo-data">{{ sessao.data_formatada }}</span>
+        </div>
+        <div class="ultimo-numeros">
+          <strong>{{ sessao.percentual|round|int }}%</strong>
+          <span>{{ sessao.acertos }} de {{ sessao.total }} acertos</span>
+        </div>
+        <div class="barra"><i style="--valor: {{ sessao.percentual }}%"></i></div>
+        <div class="ultimo-areas">
+          {% for area, dados in sessao.areas.items() %}
+            <span>{{ area }} · {{ dados.acertos }}/{{ dados.total }}</span>
+          {% endfor %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="cta-final">
+  <div class="cta-final-texto">
+    <span class="sobrescrito claro">Pronto para começar?</span>
+    <h2>Seu próximo simulado leva menos de um minuto para montar.</h2>
+    <p>Escolha uma área, defina a quantidade e estude com questões que já caíram no ENEM.</p>
+  </div>
+  <a class="botao botao-claro botao-grande" href="{{ url_for('rotas.novo_simulado') }}">
+    Montar meu simulado {{ icone('seta', 18) }}
+  </a>
+</section>
+{% endblock %}

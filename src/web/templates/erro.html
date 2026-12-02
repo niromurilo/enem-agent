@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+
+{% block titulo %}{{ codigo }} · enem-agent{% endblock %}
+
+{% block conteudo %}
+<section class="card erro-pagina">
+  <span class="erro-codigo">{{ codigo }}</span>
+  <span class="vazio-icone">{{ icone('alerta', 28) }}</span>
+  <h1>{{ titulo }}</h1>
+  <p>{{ mensagem }}</p>
+  <div class="erro-acoes">
+    <a class="botao botao-primario" href="{{ url_for('rotas.index') }}">{{ icone('casa', 17) }} Voltar ao início</a>
+    <a class="botao botao-secundario" href="{{ url_for('rotas.novo_simulado') }}">Montar simulado</a>
+  </div>
+</section>
+{% endblock %}
