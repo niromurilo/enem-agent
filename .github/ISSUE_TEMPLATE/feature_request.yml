@@ -1,0 +1,52 @@
+name: Feature request
+description: Sugira uma melhoria ou nova funcionalidade.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Antes de abrir, confira o [roadmap](../blob/main/ROADMAP.md) e as
+        issues existentes. Funcionalidades grandes devem começar como uma
+        discussão curta nesta issue.
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qual problema isso resolve?
+      description: Descreva a necessidade ou dificuldade atual.
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Proposta
+      description: Como você imagina a solução?
+    validations:
+      required: true
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas consideradas
+      description: Outras abordagens ou contornos que você testou.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options:
+        - Interface web
+        - Simulado / relatório
+        - Dados do ENEM / INEP
+        - IA (Groq / Ollama)
+        - Documentação
+        - Infraestrutura / CI
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: Procurei issues e roadmap antes de abrir.
+          required: true
+        - label: A proposta mantém o projeto local e sem coleta de dados.
+          required: true

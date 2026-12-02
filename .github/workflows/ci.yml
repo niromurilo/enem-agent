@@ -50,3 +50,11 @@ jobs:
         run: pip-audit -r requirements.txt
       - name: Analise estatica (Bandit)
         run: bandit -q -r src scripts
+
+  docker:
+    name: Imagem Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build da imagem
+        run: docker build -t enem-agent:ci .

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentação e instalação
+    url: https://github.com/niromurilo/enem-agent#readme
+    about: Confira o README, o guia de demonstração e a arquitetura antes de abrir uma issue.
+  - name: Segurança e privacidade
+    url: https://github.com/niromurilo/enem-agent/blob/main/SECURITY.md
+    about: Para vulnerabilidades ou dúvidas de privacidade, siga o SECURITY.md.

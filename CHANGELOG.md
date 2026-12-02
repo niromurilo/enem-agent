@@ -4,6 +4,28 @@ Todas as mudanças relevantes deste projeto são registradas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
 versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- Dockerfile e `docker-compose.yml` com modo demonstração por padrão e volume
+  persistente para o histórico local.
+- Templates de issue e pull request, `ROADMAP.md` e issues `good first issue`.
+- README em inglês (`README.en.md`) e documento de arquitetura com diagramas
+  Mermaid (`docs/ARQUITETURA.md`).
+
+### Alterado
+
+- Blueprint `rotas` dividido em `src/web/rotas/` (`comum`, `simulados`, `painel`
+  e `geracao`), mantendo os endpoints usados pelos templates.
+
+### Qualidade
+
+- Cobertura de testes elevada de 61% para 76%, com testes da CLI e gate mínimo
+  de 70% no CI.
+- `mypy` adicionado ao CI e correções de tipagem em `src/`.
+- 130 testes automatizados.
+
 ## [0.1.0] - 2026-12-01
 
 ### Adicionado

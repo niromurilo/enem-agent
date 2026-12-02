@@ -89,7 +89,13 @@ mypy src
 pytest -q --cov=src --cov-report=term-missing
 ```
 
-Architecture and request flow: [docs/ARQUITETURA.md](docs/ARQUITETURA.md). Portuguese documentation: [README.md](README.md).
+Or run the demo in Docker:
+
+```bash
+docker compose up --build
+```
+
+Architecture and request flow: [docs/ARQUITETURA.md](docs/ARQUITETURA.md). Roadmap: [ROADMAP.md](ROADMAP.md). Portuguese documentation: [README.md](README.md).
 
 ## Limitations
 

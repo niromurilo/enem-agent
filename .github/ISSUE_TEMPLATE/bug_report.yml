@@ -1,0 +1,64 @@
+name: Bug report
+description: Relate um comportamento inesperado no enem-agent.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por ajudar a melhorar o enem-agent. Não inclua chaves,
+        dados pessoais ou o conteúdo de `data/user/` no relato.
+  - type: textarea
+    id: descricao
+    attributes:
+      label: O que aconteceu?
+      description: Descreva o comportamento observado e o esperado.
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir
+      placeholder: |
+        1. Rode `python main.py web --demo`
+        2. Clique em ...
+        3. Veja o erro ...
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão ou commit
+      description: Saída de `git rev-parse --short HEAD` ou a tag usada.
+  - type: dropdown
+    id: ambiente
+    attributes:
+      label: Ambiente
+      options:
+        - Windows
+        - Linux
+        - macOS
+        - Docker
+        - Outro
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Versão do Python
+      placeholder: "3.12.4"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs ou traceback
+      description: Cole apenas o trecho relevante, sem segredos.
+      render: shell
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: Removi chaves, dados pessoais e arquivos de `data/user/` deste relato.
+          required: true
+        - label: Verifiquei se já existe uma issue parecida.
+          required: true

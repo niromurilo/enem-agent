@@ -52,11 +52,15 @@ no passo [Baixando questões do ENEM](#baixando-questões-do-enem).
 ```
 enem-agent/
   README.md
+  README.en.md
   CHANGELOG.md
+  ROADMAP.md
   LICENSE
   CONTRIBUTING.md
   SECURITY.md
   PRIVACY.md
+  Dockerfile
+  docker-compose.yml
   requirements.txt
   requirements-dev.txt
   pyproject.toml
@@ -149,6 +153,29 @@ python main.py
 ```
 
 Também é possível usar `python -m src.cli` no lugar de `python main.py`.
+
+## Docker
+
+O container sobe em modo demonstração por padrão, sem baixar o banco oficial:
+
+```bash
+docker compose up --build
+```
+
+Abra `http://localhost:5000`. O histórico fica em um volume nomeado
+(`enem-user`) e o servidor escuta em `0.0.0.0` apenas dentro do container.
+
+Para usar o banco completo, baixe os dados no host e rode sem o modo demo:
+
+```bash
+python -m src.data_enem 2017 2018 2019 2020 2021 2022 2023
+ENEM_DEMO=0 docker compose up --build
+```
+
+No PowerShell, use `$env:ENEM_DEMO=0; docker compose up --build`. Para Groq,
+preencha `GROQ_API_KEY` no `.env`; o Compose lê esse arquivo automaticamente.
+O fallback Ollama não roda dentro do container por padrão; use o Ollama no host
+ou a execução local sem Docker.
 
 ## Interface web
 
@@ -331,6 +358,7 @@ pytest -q --cov=src --cov-report=term-missing
 ## Documentação
 
 - [Arquitetura e fluxo de dados](docs/ARQUITETURA.md)
+- [Roadmap](ROADMAP.md)
 - [Decisões de projeto](docs/DECISOES.md)
 - [Como rodar a avaliação do gerador](evals/COMO_RODAR.md)
 - [Resultados dos benchmarks](evals/resultados.md)

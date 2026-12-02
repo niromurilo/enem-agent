@@ -27,25 +27,41 @@
 ## Rodar os testes
 
 ```bash
-python -m pytest -q
+ruff check .
+mypy src
+python -m pytest -q --cov=src --cov-report=term-missing
 ```
 
-Os testes com Ollama (`@pytest.mark.ollama`) são pulados por padrão. Para rodá-los:
+A cobertura mínima do CI é 70% (atualmente em 76%). Os testes com Ollama
+(`@pytest.mark.ollama`) são pulados por padrão. Para rodá-los:
 ```bash
 python -m pytest -m ollama
 ```
+
+## Docker
+
+Para validar a imagem sem instalar Python no host:
+
+```bash
+docker compose up --build
+```
+
+O modo demonstração é o padrão (`ENEM_DEMO=1`). Use `ENEM_DEMO=0` para testar
+com o banco oficial baixado em `data/processed/`.
 
 ## Estilo de código
 
 - Use nomes de variáveis completos (não abreviar `col`, `df`, `resp`, etc.).
 - Prefira funções pequenas e código legível.
-- Rode `ruff check .` antes de abrir um PR.
+- Rode `ruff check .` e `mypy src` antes de abrir um PR.
 - Documente decisões em `docs/DECISOES.md`.
 
 ## Abrir issue ou PR
 
-- Abra issues para bugs, melhorias ou novas funcionalidades.
-- PRs devem passar pela CI (`ruff` e `pytest`) e por revisão antes do merge.
+- Use os templates de bug e funcionalidade; eles pedem ambiente, passos e versão.
+- PRs devem passar pela CI (Ruff, mypy, testes com cobertura e auditoria) e por revisão antes do merge.
+- Mudanças visíveis para o usuário também devem atualizar o `CHANGELOG.md`.
+- Issues com `good first issue` são uma boa porta de entrada; veja também o [roadmap](ROADMAP.md).
 
 ## O que não commitar
 

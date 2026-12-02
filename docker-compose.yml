@@ -1,0 +1,18 @@
+services:
+  enem-agent:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      ENEM_DEMO: "${ENEM_DEMO:-1}"
+      LLM_PROVIDER: "${LLM_PROVIDER:-auto}"
+      GROQ_API_KEY: "${GROQ_API_KEY:-}"
+      GROQ_MODEL: "${GROQ_MODEL:-openai/gpt-oss-120b}"
+      LLM_FALLBACK_OLLAMA: "${LLM_FALLBACK_OLLAMA:-false}"
+    volumes:
+      - ./data/processed:/app/data/processed:ro
+      - enem-user:/app/data/user
+    restart: unless-stopped
+
+volumes:
+  enem-user:
