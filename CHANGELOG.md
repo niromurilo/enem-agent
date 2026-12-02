@@ -1,0 +1,31 @@
+# Changelog
+
+Todas as mudanças relevantes deste projeto são registradas aqui.
+O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
+versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
+
+## [0.1.0] - 2026-12-01
+
+### Adicionado
+
+- Simulado no terminal com filtros por ano, área, nível e habilidade.
+- Interface web local em Flask: montagem de simulado, correção imediata,
+  classificação de erro, relatório, histórico, banco de questões e revisão de
+  questões geradas por IA.
+- Pipeline de download e conversão de 1.251 questões oficiais do ENEM (2017–2023).
+- Vínculo com os microdados do INEP para nível e habilidade das questões de 2023.
+- Gerador de questões com Groq como backend principal e Ollama como fallback offline.
+- Relatório de desempenho por área, nível, habilidade e tipo de erro.
+- Histórico compartilhado entre terminal e interface web em `data/user/historico.jsonl`.
+
+### Qualidade
+
+- 88 testes automatizados, com CI em Python 3.11, 3.12 e 3.13.
+- Lint com Ruff, análise estática com Bandit e auditoria de dependências com pip-audit.
+- Testes de segurança para redação de segredos, sanitização e proteção da interface web.
+
+### Segurança e privacidade
+
+- `.env`, dados locais, relatórios internos e artefatos de avaliação fora do Git.
+- Interface web escutando em `127.0.0.1` por padrão, com CSP e proteção cross-site.
+- Sessões de simulado mantidas em memória; nenhuma telemetria.

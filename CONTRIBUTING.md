@@ -4,7 +4,7 @@
 
 1. Clone o repositório:
    ```bash
-   git clone <url-do-repositorio>
+   git clone https://github.com/niromurilo/enem-agent.git
    cd enem-agent
    ```
 
@@ -57,5 +57,6 @@ python -m pytest -m ollama
 
 ## Release
 
-- A branch estável é `release/v0.1`.
-- Não use `git push --all` nem `git push --tags` (branches antigas contêm microdados grandes).
+- A branch estável é `main`.
+- Cada release é marcada por uma tag `vX.Y.Z`.
+- A CI precisa estar verde antes de criar a tag.

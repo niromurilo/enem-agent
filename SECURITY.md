@@ -14,7 +14,7 @@ Não inclua:
 
 ## Versões suportadas
 
-Apenas a branch `release/v0.1` é considerada estável.
+A branch `main` é considerada estável. Releases são identificadas por tag `vX.Y.Z`.
 
 ## Interface web local
 

@@ -9,7 +9,7 @@
 - `data/user/` no `.gitignore` (arquivos de usuário locais: historico.jsonl, geracoes.jsonl, questoes_geradas.json).
 - `.env` nunca commitado; apenas `.env.example` com valores seguros/falsos.
 - Não versionar questões, imagens, cache ou histórico.
-- Commits pequenos e descritivos; releases apenas pela branch `release/v0.1`.
+- Commits pequenos e descritivos; releases marcadas por tag na branch `main`.
 
 ## Decisões da Etapa 1 (dados)
 
@@ -47,9 +47,9 @@
 
 ## Decisões de fechamento (v0.1)
 
-- A branch pública é `release/v0.1`.
+- A branch pública é `main`.
 - O histórico publicado não inclui as branches de backup com microdados do INEP.
-- O push é feito apenas da `release/v0.1`, sem `--all` e sem `--tags`.
+- O push publica apenas a `main`; branches antigas permanecem locais.
 
 ## Decisões da interface web (v0.1)
 

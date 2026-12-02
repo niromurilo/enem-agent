@@ -18,6 +18,7 @@ O enem-agent é um projeto de estudo para o ENEM 2027 que combina:
 ```
 enem-agent/
   README.md
+  CHANGELOG.md
   LICENSE
   CONTRIBUTING.md
   SECURITY.md
@@ -60,7 +61,7 @@ enem-agent/
 ### 1. Clone o repositório
 
 ```bash
-git clone <url-do-repositorio>
+git clone https://github.com/niromurilo/enem-agent.git
 cd enem-agent
 ```
 
@@ -269,17 +270,13 @@ ruff check .
 - Questões geradas por IA podem conter erros e exigem revisão humana.
 - O usuário é responsável pelo uso do projeto.
 
-## Publicação
+## Documentação
 
-- Push somente após revisão.
-- Publicar apenas a branch de release (`release/v0.1`).
-- Nunca usar `git push --all` nem `git push --tags` por causa dos microdados antigos nas branches de backup.
-- Configure o remote e publique apenas a branch de release:
-
-```bash
-git remote add origin https://github.com/niromurilo/enem-agent.git
-git push -u origin release/v0.1
-```
+- [Decisões de projeto](docs/DECISOES.md)
+- [Como rodar a avaliação do gerador](evals/COMO_RODAR.md)
+- [Resultados dos benchmarks](evals/resultados.md)
+- [Guia de demonstração](docs/demo.md)
+- [Histórico de versões](CHANGELOG.md)
 
 ## Licença
 
