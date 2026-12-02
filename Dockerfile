@@ -15,7 +15,7 @@ RUN python -m pip install --upgrade pip && \
     python -m pip install -r requirements.txt
 
 COPY . .
-RUN chown -R app:app /app
+RUN mkdir -p /app/data/user && chown -R app:app /app
 
 USER app
 
