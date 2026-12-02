@@ -436,7 +436,7 @@ def test_gerar_com_cliente_falso(cliente, monkeypatch):
         def salvar_historico(self, _resultado):
             return None
 
-    monkeypatch.setattr("src.web.rotas.LLMClient", ClienteFalso)
+    monkeypatch.setattr("src.web.rotas.geracao.LLMClient", ClienteFalso)
     resposta = cliente.post(
         "/gerar",
         data={

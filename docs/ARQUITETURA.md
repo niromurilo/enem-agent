@@ -1,0 +1,94 @@
+# Arquitetura do enem-agent
+
+Documento curto para quem quer entender o fluxo antes de mexer no código.
+
+## Visão geral
+
+```mermaid
+flowchart LR
+    U[Usuário] --> W[Interface web<br>Flask local]
+    U --> C[CLI<br>src/cli.py]
+
+    W --> Q[src.quiz<br>filtros, banco, estatísticas]
+    C --> Q
+    W --> S[Sessões em memória<br>src.web.sessoes]
+    W --> H[Histórico local<br>data/user/historico.jsonl]
+    C --> H
+
+    Q --> P[Dados processados<br>data/processed/]
+    Q --> E[Demo<br>data/exemplo.json]
+    Q --> R[src.report<br>relatório e sugestões]
+    W --> R
+
+    W --> L[src.llm_client]
+    C --> L
+    L --> G[Groq]
+    L --> O[Ollama]
+```
+
+## Camadas
+
+| Camada | Módulos | Responsabilidade |
+|---|---|---|
+| Entrada | `main.py`, `src/cli.py`, `src/web/` | Menu, argumentos, rotas Flask e templates |
+| Domínio | `src/quiz.py`, `src/report.py` | Carregar e filtrar questões, conduzir simulado, calcular desempenho |
+| Dados | `src/schema.py`, `src/data_enem.py`, `src/inep_microdados.py` | Validar questões, baixar da API e ligar microdados do INEP |
+| IA | `src/llm_client.py` | Gerar questões via Groq/Ollama, histórico e fila de revisão |
+| Apoio | `src/config.py`, `src/texto.py`, `src/rotulos.py`, `src/console.py` | Caminhos, sanitização, rótulos e saída UTF-8 |
+
+## Rotas web
+
+O blueprint `rotas` é dividido por área funcional em `src/web/rotas/`:
+
+| Módulo | Rotas |
+|---|---|
+| `comum.py` | Blueprint, constantes, filtros de formulário, helpers e template filters |
+| `simulados.py` | Início, montagem, resposta, classificação de erro e relatório |
+| `painel.py` | Histórico e banco de questões |
+| `geracao.py` | Geração com IA e fila de revisão |
+
+Todos os endpoints continuam com o prefixo `rotas.` para não quebrar os templates.
+
+## Fluxo de um simulado web
+
+```mermaid
+sequenceDiagram
+    participant N as Navegador
+    participant F as Flask
+    participant S as SessaoStore
+    participant Q as quiz.py
+    participant D as data/processed
+
+    N->>F: POST /simulado/novo (filtros)
+    F->>Q: carregar_questoes(filtros)
+    Q->>D: lê questões do ano
+    D-->>Q: lista de questões
+    Q-->>F: questões filtradas
+    F->>S: criar(selecionadas)
+    S-->>F: sessão em memória
+    F-->>N: redirect + cookie HttpOnly
+    N->>F: POST /simulado/<id>/responder
+    F->>S: responder(sessão, alternativa)
+    S-->>F: feedback imediato
+    F-->>N: tela de correção
+    N->>F: POST /simulado/<id>/encerrar
+    F->>S: encerrar(sessão)
+    F->>Q: histórico e relatório
+    F-->>N: relatório por área, nível e habilidade
+```
+
+## Decisões que explicam o código
+
+- **Sessões em memória**: simples, sem banco e sem dados pessoais em disco. O histórico é um JSONL separado.
+- **Histórico compartilhado**: web e terminal leem e gravam o mesmo `historico.jsonl`.
+- **Modo demo isolado**: `data/exemplo.json` é normalizado em memória e o demo não grava histórico.
+- **IA com revisão humana**: questões geradas ficam pendentes até `verificar`; isso reduz o risco de conteúdo ruim no simulado.
+- **Interface local**: o servidor escuta `127.0.0.1`, usa cookie `HttpOnly`, valida `Origin` e aplica CSP.
+
+## Onde contribuir
+
+- Novas rotas ou telas: `src/web/rotas/` e `src/web/templates/`.
+- Regras de simulado e filtros: `src/quiz.py`.
+- Relatório e sugestões: `src/report.py`.
+- IA e prompts: `src/llm_client.py`.
+- Testes: `tests/` (fixtures simuladas, sem depender de Groq ou Ollama).

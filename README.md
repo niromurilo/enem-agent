@@ -1,5 +1,7 @@
 # enem-agent
 
+**Português:** README.md · **English:** [README.en.md](README.en.md)
+
 [![CI](https://github.com/niromurilo/enem-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/niromurilo/enem-agent/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-059669.svg)](LICENSE)
@@ -74,6 +76,7 @@ enem-agent/
     console.py         # Configuração de saída UTF-8
     texto.py           # Normalização, sanitização e redação de segredos
     web/               # Interface web local (Flask)
+      rotas/           # Blueprint dividido: simulados, painel, geração e comum
       templates/       # Páginas HTML (Jinja)
       static/          # CSS, JavaScript e favicon
   data/
@@ -289,11 +292,15 @@ python -m pytest -q
 
 Os testes cobrem schema, conversão de API, dados do ENEM, microdados do INEP, simulado no terminal, gerador de questões e interface web (com fixtures simuladas, sem depender de Ollama ou de chave do Groq).
 
+Atualmente são 130 testes, 76% de cobertura, `mypy` e Ruff no CI, além de Bandit e `pip-audit`.
+
 Testes de desenvolvimento adicionais usam `requirements-dev.txt`:
 
 ```bash
 python -m pip install -r requirements-dev.txt
 ruff check .
+mypy src
+pytest -q --cov=src --cov-report=term-missing
 ```
 
 ## Limitações
@@ -323,11 +330,13 @@ ruff check .
 
 ## Documentação
 
+- [Arquitetura e fluxo de dados](docs/ARQUITETURA.md)
 - [Decisões de projeto](docs/DECISOES.md)
 - [Como rodar a avaliação do gerador](evals/COMO_RODAR.md)
 - [Resultados dos benchmarks](evals/resultados.md)
 - [Guia de demonstração](docs/demo.md)
 - [Histórico de versões](CHANGELOG.md)
+- [English README](README.en.md)
 
 ## Licença
 

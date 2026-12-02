@@ -59,6 +59,15 @@
 - “Não classificado” é tratado como ausência de classificação de dificuldade, não como quarto nível.
 - Filtro de habilidade exige ou infere a área, porque o mesmo código H1–H30 se repete entre áreas.
 - A interface não substitui o terminal: os dois compartilham o mesmo banco e o mesmo histórico.
+- O blueprint `rotas` foi dividido em `src/web/rotas/` por área funcional (comum, simulados, painel e geração), mantendo os endpoints `rotas.*` usados pelos templates.
+
+## Decisões de qualidade (v0.1)
+
+- `main` é a única branch pública e a release é marcada por tag anotada (`v0.1.0`).
+- O CI roda Ruff, mypy, pytest com cobertura mínima de 70% e auditoria de segurança em Python 3.11, 3.12 e 3.13.
+- A cobertura atual é de 76%, com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
+- `mypy` cobre `src/` e é executado antes dos testes; as rotas novas devem manter a tipagem limpa.
+- Documentação pública em português (`README.md`, `docs/`) e visão geral em inglês (`README.en.md`).
 
 ## Estratégia de IA — baixo custo / sem custo
 
