@@ -42,6 +42,10 @@ data/processed/
 data/user/
 data/*.json
 !data/exemplo.json
+data/estado.json
+data/eventos.jsonl
+data/rascunhos/
+data/respostas.jsonl
 .pytest_cache/
 .pytest-tmp/
 
