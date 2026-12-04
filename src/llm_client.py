@@ -1,9 +1,12 @@
-"""Cliente para modelos de linguagem: Groq (nuvem) com fallback Ollama (local).
+"""Cliente para modelos de linguagem com fallback automático entre provedores.
 
-O Groq usa a API compativel com OpenAI (POST /chat/completions) e responde
-rapido sem depender da maquina do usuario. Quando a chave nao esta configurada
-ou a chamada falha, o cliente cai automaticamente para o Ollama local
-(POST /api/chat), preservando o uso offline.
+Ordem de tentativas:
+1. Groq (nuvem) - openai/gpt-oss-120b
+2. OpenRouter (nuvem) - qwen/qwen3-coder:free
+3. Ollama (local) - qwen3:8b, qwen3:4b, qwen3.5:4b
+
+Quando um provedor falha (erro de conexão, rate limit, chave inválida),
+o cliente tenta automaticamente o próximo na lista.
 """
 
 from __future__ import annotations
@@ -36,7 +39,7 @@ def _validar_base_url(url: str) -> str:
     partes = urlparse(url)
     if partes.scheme not in ("http", "https") or not partes.netloc:
         raise ValueError(
-            "GROQ_BASE_URL invalida: informe uma URL completa "
+            "URL do provedor invalida: informe uma URL completa "
             "(ex.: https://api.groq.com/openai/v1)"
         )
     if partes.scheme == "http" and partes.hostname not in (
@@ -45,181 +48,191 @@ def _validar_base_url(url: str) -> str:
         "::1",
     ):
         raise ValueError(
-            "GROQ_BASE_URL deve usar https:// para proteger a chave da API "
+            "URL do provedor deve usar https:// para proteger a chave da API "
             "(http:// so e permitido em localhost)"
         )
     return url
 
 
+class ProvedorIA:
+    """Representa um provedor de IA com suas configuracoes."""
+
+    def __init__(
+        self,
+        nome: str,
+        tipo: str,
+        api_key: str,
+        base_url: str,
+        modelo: str,
+        ativo: bool = True,
+    ):
+        self.nome = nome
+        self.tipo = tipo
+        self.api_key = api_key
+        self.base_url = base_url.rstrip("/")
+        self.modelo = modelo
+        self.ativo = ativo
+        self.erros_consecutivos = 0
+        self.ultimo_erro: str | None = None
+
+
 class LLMClient:
-    """Gera questoes via Groq (nuvem) com fallback para o Ollama local."""
+    """Cliente para modelos de linguagem com fallback automático entre provedores.
 
-    PROVIDERS_VALIDOS = ("auto", "groq", "ollama")
+    Ordem de tentativas:
+    1. Groq (nuvem)
+    2. OpenRouter (nuvem)
+    3. Ollama (local)
 
-    def __init__(self, modelo: str | None = None, provider: str | None = None) -> None:
-        self.provider = (provider or os.getenv("LLM_PROVIDER") or "auto").strip().lower()
-        if self.provider not in self.PROVIDERS_VALIDOS:
+    Quando um provedor falha (erro de conexão, rate limit, chave inválida),
+    o cliente tenta automaticamente o próximo na lista.
+    """
+
+    def __init__(
+        self,
+        modelo: str | None = None,
+        provider: str | None = None,
+    ) -> None:
+        self.provider_override = (provider or os.getenv("LLM_PROVIDER") or "auto").strip().lower()
+        if self.provider_override not in ("auto", "groq", "openrouter", "ollama"):
             raise ValueError(
-                "LLM_PROVIDER invalido: use auto, groq ou ollama "
-                f"(recebido: {self.provider!r})"
+                "LLM_PROVIDER invalido: use auto, groq, openrouter ou ollama "
+                f"(recebido: {self.provider_override!r})"
             )
 
-        self.groq_api_key = os.getenv("GROQ_API_KEY", "").strip()
-        self.groq_base_url = _validar_base_url(
-            os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/")
-        )
-        self.groq_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+        self.provedores: list[ProvedorIA] = []
 
-        self.base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-        self.ollama_model = os.getenv("LLM_MODEL", "qwen3:4b")
-        self.temperature = float(os.getenv("LLM_TEMPERATURE", "0.2"))
-        self.num_predict = int(os.getenv("LLM_NUM_PREDICT", "900"))
+        # 1. Groq
+        groq_key = os.getenv("GROQ_API_KEY", "").strip()
+        groq_url = _validar_base_url(
+            os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
+        )
+        groq_modelo = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+        self.provedores.append(
+            ProvedorIA(
+                nome="groq",
+                tipo="groq",
+                api_key=groq_key,
+                base_url=groq_url,
+                modelo=groq_modelo,
+                ativo=bool(groq_key),
+            )
+        )
+
+        # 2. OpenRouter
+        openrouter_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+        openrouter_url = _validar_base_url(
+            os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+        )
+        openrouter_modelo = os.getenv("OPENROUTER_MODEL", "qwen/qwen3-coder:free")
+        self.provedores.append(
+            ProvedorIA(
+                nome="openrouter",
+                tipo="openrouter",
+                api_key=openrouter_key,
+                base_url=openrouter_url,
+                modelo=openrouter_modelo,
+                ativo=bool(openrouter_key),
+            )
+        )
+
+        # 3. Ollama (local)
+        ollama_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        ollama_modelo = os.getenv("LLM_MODEL", "qwen3:8b")
+        self.provedores.append(
+            ProvedorIA(
+                nome="ollama",
+                tipo="ollama",
+                api_key="",
+                base_url=ollama_url,
+                modelo=ollama_modelo,
+                ativo=True,
+            )
+        )
+
+        self.temperature = float(os.getenv("LLM_TEMPERATURE", "0.1"))
+        self.num_predict = int(os.getenv("LLM_NUM_PREDICT", "1500"))
         self.think = os.getenv("LLM_THINK", "false").lower() == "true"
         self.stream = os.getenv("LLM_STREAM", "false").lower() == "true"
         self.keep_alive = os.getenv("LLM_KEEP_ALIVE", "30m")
         self.timeout = int(os.getenv("LLM_TIMEOUT", "120"))
-        self.fallback_ollama = (
-            os.getenv("LLM_FALLBACK_OLLAMA", "true").lower() == "true"
+
+        self.modelo_override = modelo
+        self.provedor_efetivo: str | None = None
+        self._selecionar_provedor_inicial()
+
+        # --- Propriedades de compatibilidade com a API antiga ---
+        # Alguns testes e codigo externo acessam atributos individuais.
+        # Mantemos propriedades que delegam para a lista de provedores.
+        self._groq_provedor = next(
+            (p for p in self.provedores if p.nome == "groq"), None
+        )
+        self._ollama_provedor = next(
+            (p for p in self.provedores if p.nome == "ollama"), None
         )
 
-        self.provider_efetivo = self._resolver_provider()
-        padrao = (
-            self.groq_model
-            if self.provider_efetivo == "groq"
-            else self.ollama_model
-        )
-        self.modelo = modelo or padrao
+    # --- Propriedades de compatibilidade ---
 
-    def _resolver_provider(self) -> str:
-        """Resolve 'auto' para groq quando ha chave; senao, cai para ollama."""
-        if self.provider != "auto":
-            return self.provider
-        return "groq" if self.groq_api_key else "ollama"
+    @property
+    def provider(self) -> str:
+        """Alias para provider_override (API antiga)."""
+        return self.provider_override
+
+    @property
+    def groq_api_key(self) -> str:
+        """Chave da API do Groq (API antiga)."""
+        return self._groq_provedor.api_key if self._groq_provedor else ""
+
+    @property
+    def groq_base_url(self) -> str:
+        """URL base do Groq (API antiga)."""
+        return self._groq_provedor.base_url if self._groq_provedor else ""
+
+    @property
+    def groq_model(self) -> str:
+        """Modelo do Groq (API antiga)."""
+        return self._groq_provedor.modelo if self._groq_provedor else ""
+
+    @property
+    def ollama_model(self) -> str:
+        """Modelo do Ollama (API antiga)."""
+        return self._ollama_provedor.modelo if self._ollama_provedor else ""
+
+    @property
+    def base_url(self) -> str:
+        """URL base do Ollama (API antiga)."""
+        return self._ollama_provedor.base_url if self._ollama_provedor else ""
+
+    @property
+    def fallback_ollama(self) -> bool:
+        """Sempre True — o Ollama é o fallback final (API antiga)."""
+        return True
+
+    @property
+    def provider_efetivo(self) -> str | None:
+        """Alias para provedor_efetivo (compatibilidade com testes antigos)."""
+        return self.provedor_efetivo
+
+    @property
+    def modelo(self) -> str:
+        """Modelo do provedor efetivo (API antiga)."""
+        if self.modelo_override:
+            return self.modelo_override
+        for p in self.provedores:
+            if p.nome == self.provedor_efetivo:
+                return p.modelo
+        return self.provedores[0].modelo if self.provedores else ""
 
     def _provedores_disponiveis(self) -> list[str]:
-        """Ordem de tentativa: provedor efetivo e, se for o caso, o fallback."""
-        provedores = [self.provider_efetivo]
-        if (
-            self.provider_efetivo == "groq"
-            and self.fallback_ollama
-            and "ollama" not in provedores
-        ):
-            provedores.append("ollama")
-        return provedores
+        """Nomes dos provedores na ordem de tentativa (API antiga)."""
+        return [p.nome for p in self._provedores_ordenados()]
 
-    def _modelo_para(self, provider: str) -> str:
-        """Um modelo explicito vale para o provedor principal; fallback usa o seu."""
-        if provider == self.provider_efetivo:
-            return self.modelo
-        return self.ollama_model
-
-    def ask(
-        self,
-        prompt: str,
-        system_prompt: str | None = None,
-        temperature: float | None = None,
-        num_predict: int | None = None,
-    ) -> str:
-        """Envia o prompt e retorna a resposta do modelo (com fallback)."""
-        messages = []
-        if system_prompt:
-            messages.append({"role": "system", "content": system_prompt})
-        messages.append({"role": "user", "content": prompt})
-
-        ultima_erro = None
-        for provider in self._provedores_disponiveis():
-            try:
-                return self._chamar_provider(
-                    provider,
-                    messages,
-                    timeout=self.timeout,
-                    temperature=temperature,
-                    num_predict=num_predict,
-                    schema=None,
-                )
-            except Exception as exc:
-                ultima_erro = f"{provider}: {exc}"
-        return f"[Erro ao consultar o modelo: {redigir_segredos(ultima_erro)}]"
-
-    def _fazer_chamada(self, payload: dict[str, Any], timeout: int) -> dict[str, Any]:
-        """Executa a requisicao HTTP para o Ollama e retorna os dados JSON."""
-        resp = requests.post(f"{self.base_url}/api/chat", json=payload, timeout=timeout)
-        resp.raise_for_status()
-        return resp.json()
-
-    def _chamar_ollama(
-        self,
-        messages: list[dict[str, str]],
-        timeout: int,
-        temperature: float | None,
-        num_predict: int | None,
-        schema: dict[str, Any] | None,
-    ) -> str:
-        """Chama o Ollama e devolve o conteudo da mensagem."""
-        payload: dict[str, Any] = {
-            "model": self._modelo_para("ollama"),
-            "messages": messages,
-            "stream": self.stream,
-            "think": self.think,
-            "keep_alive": self.keep_alive,
-            "options": {
-                "temperature": (
-                    temperature if temperature is not None else self.temperature
-                ),
-                "num_predict": (
-                    num_predict if num_predict is not None else self.num_predict
-                ),
-            },
-        }
-        if schema is not None:
-            payload["format"] = schema
-        data = self._fazer_chamada(payload, timeout)
-        return data.get("message", {}).get("content", "") or ""
-
-    def _chamar_groq(
-        self,
-        messages: list[dict[str, str]],
-        timeout: int,
-        temperature: float | None,
-        num_predict: int | None,
-        schema: dict[str, Any] | None,
-    ) -> str:
-        """Chama a API compativel com OpenAI do Groq e devolve o conteudo."""
-        if not self.groq_api_key:
-            raise RuntimeError(
-                "GROQ_API_KEY ausente; configure o .env ou use LLM_PROVIDER=ollama"
-            )
-
-        payload: dict[str, Any] = {
-            "model": self._modelo_para("groq"),
-            "messages": messages,
-            "temperature": (
-                temperature if temperature is not None else self.temperature
-            ),
-            "max_tokens": (
-                num_predict if num_predict is not None else self.num_predict
-            ),
-            "stream": False,
-        }
-        if schema is not None:
-            payload["response_format"] = {"type": "json_object"}
-
-        resp = requests.post(
-            f"{self.groq_base_url}/chat/completions",
-            headers={
-                "Authorization": f"Bearer {self.groq_api_key}",
-                "Content-Type": "application/json",
-            },
-            json=payload,
-            timeout=timeout,
-        )
-        if resp.status_code >= 400:
-            raise RuntimeError(
-                f"Groq HTTP {resp.status_code}: "
-                f"{redigir_segredos(resp.text[:300])}"
-            )
-        data = resp.json()
-        return data["choices"][0]["message"]["content"] or ""
+    def _modelo_para_antigo(self, provider: str) -> str:
+        """Retorna o modelo para um provedor pelo nome (API antiga)."""
+        for p in self.provedores:
+            if p.nome == provider:
+                return self._modelo_para(p)
+        raise ValueError(f"Provedor desconhecido: {provider}")
 
     def _chamar_provider(
         self,
@@ -230,14 +243,214 @@ class LLMClient:
         num_predict: int | None = None,
         schema: dict[str, Any] | None = None,
     ) -> str:
-        """Despacha a chamada para o provedor escolhido."""
-        if provider == "groq":
-            return self._chamar_groq(
-                messages, timeout, temperature, num_predict, schema
-            )
-        return self._chamar_ollama(
-            messages, timeout, temperature, num_predict, schema
+        """Despacho por nome de provedor (API antiga)."""
+        for p in self.provedores:
+            if p.nome == provider:
+                return self._chamar_provedor(
+                    p, messages, timeout, temperature, num_predict, schema
+                )
+        raise ValueError(f"Provedor desconhecido: {provider}")
+
+    def _fazer_chamada(self, payload: dict[str, Any], timeout: int) -> dict[str, Any]:
+        """Executa a requisicao HTTP para o Ollama (API antiga, para testes)."""
+        resp = requests.post(f"{self.base_url}/api/chat", json=payload, timeout=timeout)
+        resp.raise_for_status()
+        return resp.json()
+
+    def _selecionar_provedor_inicial(self) -> None:
+        """Seleciona o provedor inicial com base na configuracao."""
+        if self.provider_override != "auto":
+            for p in self.provedores:
+                if p.nome == self.provider_override and p.ativo:
+                    self.provedor_efetivo = p.nome
+                    return
+        for p in self.provedores:
+            if p.ativo:
+                self.provedor_efetivo = p.nome
+                return
+        self.provedor_efetivo = self.provedores[0].nome if self.provedores else None
+
+    def _provedores_ordenados(self) -> list[ProvedorIA]:
+        """Retorna provedores na ordem de tentativa, começando pelo efetivo."""
+        if not self.provedores:
+            return []
+
+        provedores_ativos = [p for p in self.provedores if p.ativo]
+        if not provedores_ativos:
+            provedores_ativos = list(self.provedores)
+
+        # Coloca o provedor efetivo primeiro, depois os outros na ordem original
+        ordenados = []
+        if self.provedor_efetivo:
+            for p in provedores_ativos:
+                if p.nome == self.provedor_efetivo:
+                    ordenados.append(p)
+                    break
+        for p in provedores_ativos:
+            if p.nome != self.provedor_efetivo:
+                ordenados.append(p)
+
+        return ordenados
+
+    def _modelo_para(self, provedor: ProvedorIA) -> str:
+        """Retorna o modelo para o provedor especificado."""
+        if self.modelo_override:
+            return self.modelo_override
+        return provedor.modelo
+
+    def _chamar_provedor(
+        self,
+        provedor: ProvedorIA,
+        messages: list[dict[str, str]],
+        timeout: int,
+        temperature: float | None,
+        num_predict: int | None,
+        schema: dict[str, Any] | None,
+    ) -> str:
+        """Chama um provedor especifico e retorna o conteudo da resposta."""
+        if provedor.tipo == "groq":
+            return self._chamar_groq(provedor, messages, timeout, temperature, num_predict, schema)
+        elif provedor.tipo == "openrouter":
+            return self._chamar_openrouter(provedor, messages, timeout, temperature, num_predict, schema)
+        elif provedor.tipo == "ollama":
+            return self._chamar_ollama(provedor, messages, timeout, temperature, num_predict, schema)
+        else:
+            raise ValueError(f"Provedor desconhecido: {provedor.tipo}")
+
+    def _chamar_groq(
+        self,
+        provedor: ProvedorIA,
+        messages: list[dict[str, str]],
+        timeout: int,
+        temperature: float | None,
+        num_predict: int | None,
+        schema: dict[str, Any] | None,
+    ) -> str:
+        """Chama a API do Groq (compatível com OpenAI)."""
+        if not provedor.api_key:
+            raise RuntimeError("GROQ_API_KEY ausente; configure o .env")
+
+        payload: dict[str, Any] = {
+            "model": self._modelo_para(provedor),
+            "messages": messages,
+            "temperature": temperature if temperature is not None else self.temperature,
+            "max_tokens": num_predict if num_predict is not None else self.num_predict,
+            "stream": False,
+        }
+        if schema is not None:
+            payload["response_format"] = {"type": "json_object"}
+
+        resp = requests.post(
+            f"{provedor.base_url}/chat/completions",
+            headers={
+                "Authorization": f"Bearer {provedor.api_key}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+            timeout=timeout,
         )
+        if resp.status_code >= 400:
+            raise RuntimeError(f"Groq HTTP {resp.status_code}: {redigir_segredos(resp.text[:300])}")
+        data = resp.json()
+        return data["choices"][0]["message"]["content"] or ""
+
+    def _chamar_openrouter(
+        self,
+        provedor: ProvedorIA,
+        messages: list[dict[str, str]],
+        timeout: int,
+        temperature: float | None,
+        num_predict: int | None,
+        schema: dict[str, Any] | None,
+    ) -> str:
+        """Chama a API do OpenRouter (compatível com OpenAI)."""
+        if not provedor.api_key:
+            raise RuntimeError("OPENROUTER_API_KEY ausente; configure o .env")
+
+        payload: dict[str, Any] = {
+            "model": self._modelo_para(provedor),
+            "messages": messages,
+            "temperature": temperature if temperature is not None else self.temperature,
+            "max_tokens": num_predict if num_predict is not None else self.num_predict,
+            "stream": False,
+        }
+        if schema is not None:
+            payload["response_format"] = {"type": "json_object"}
+
+        resp = requests.post(
+            f"{provedor.base_url}/chat/completions",
+            headers={
+                "Authorization": f"Bearer {provedor.api_key}",
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://github.com/niromurilo/enem-agent",
+                "X-Title": "enem-agent",
+            },
+            json=payload,
+            timeout=timeout,
+        )
+        if resp.status_code >= 400:
+            raise RuntimeError(f"OpenRouter HTTP {resp.status_code}: {redigir_segredos(resp.text[:300])}")
+        data = resp.json()
+        return data["choices"][0]["message"]["content"] or ""
+
+    def _chamar_ollama(
+        self,
+        provedor: ProvedorIA,
+        messages: list[dict[str, str]],
+        timeout: int,
+        temperature: float | None,
+        num_predict: int | None,
+        schema: dict[str, Any] | None,
+    ) -> str:
+        """Chama o Ollama local e devolve o conteúdo da mensagem."""
+        payload: dict[str, Any] = {
+            "model": self._modelo_para(provedor),
+            "messages": messages,
+            "stream": self.stream,
+            "think": self.think,
+            "keep_alive": self.keep_alive,
+            "options": {
+                "temperature": temperature if temperature is not None else self.temperature,
+                "num_predict": num_predict if num_predict is not None else self.num_predict,
+            },
+        }
+        if schema is not None:
+            payload["format"] = schema
+
+        data = self._fazer_chamada(payload, timeout)
+        return data.get("message", {}).get("content", "") or ""
+
+    def ask(
+        self,
+        prompt: str,
+        system_prompt: str | None = None,
+        temperature: float | None = None,
+        num_predict: int | None = None,
+    ) -> str:
+        """Envia o prompt e retorna a resposta do modelo (com fallback automático)."""
+        messages = []
+        if system_prompt:
+            messages.append({"role": "system", "content": system_prompt})
+        messages.append({"role": "user", "content": prompt})
+
+        ultima_erro = None
+        for provedor in self._provedores_ordenados():
+            try:
+                return self._chamar_provedor(
+                    provedor,
+                    messages,
+                    self.timeout,
+                    temperature,
+                    num_predict,
+                    schema=None,
+                )
+            except Exception as exc:
+                provedor.erros_consecutivos += 1
+                provedor.ultimo_erro = str(exc)
+                ultima_erro = f"{provedor.nome}: {exc}"
+                continue
+
+        return f"[Erro ao consultar o modelo: {redigir_segredos(ultima_erro or 'nenhum provedor disponível')}]"
 
     def gerar_questao(
         self,
@@ -247,10 +460,10 @@ class LLMClient:
         tentativa_maxima: int = 2,
         timeout: int | None = None,
     ) -> dict[str, Any]:
-        """Gera uma questao a partir de um texto de entrada.
+        """Gera uma questão a partir de um texto de entrada.
 
-        Usa JSON schema no Ollama e response_format json_object no Groq para
-        forcar saida estruturada.
+        Usa JSON schema no Ollama e response_format json_object no Groq/OpenRouter
+        para forçar saída estruturada. Tenta provedores em ordem até obter sucesso.
         """
         timeout = timeout if timeout is not None else self.timeout
         schema = {
@@ -304,19 +517,21 @@ class LLMClient:
         erros: list[str] = []
         tentativas_feitas = 0
 
-        for provider in self._provedores_disponiveis():
-            modelo = self._modelo_para(provider)
+        for provedor in self._provedores_ordenados():
+            modelo = self._modelo_para(provedor)
             for tentativa in range(1, tentativa_maxima + 1):
                 tentativas_feitas += 1
                 try:
-                    texto_bruto = self._chamar_provider(
-                        provider,
+                    texto_bruto = self._chamar_provedor(
+                        provedor,
                         [
                             {"role": "system", "content": sistema},
                             {"role": "user", "content": usuario},
                         ],
                         timeout=timeout,
                         schema=schema,
+                        temperature=self.temperature,
+                        num_predict=self.num_predict,
                     )
                     texto_limpo = self._limpar_resposta(texto_bruto)
                     questao = self._validar_e_montar(texto_limpo, area, assunto)
@@ -329,15 +544,14 @@ class LLMClient:
                             "tempo_total_s": tempo_total,
                             "erro": None,
                             "modelo": modelo,
-                            "provider": provider,
+                            "provider": provedor.nome,
                         }
                     erros.append(
-                        f"{provider}: validacao falhou "
+                        f"{provedor.nome}: validacao falhou "
                         "(campos obrigatorios ausentes ou invalidos)"
                     )
                 except Exception as exc:
-                    erros.append(f"{provider}: {exc}")
-                    # Falha de conexao/API: nao adianta repetir o mesmo provedor.
+                    erros.append(f"{provedor.nome}: {exc}")
                     break
 
         tempo_total = round(time.time() - inicio_total, 2)
@@ -347,23 +561,19 @@ class LLMClient:
             "tentativas_total": tentativas_feitas,
             "tempo_total_s": tempo_total,
             "erro": redigir_segredos(" | ".join(erros)) if erros else None,
-            "modelo": self.modelo,
-            "provider": self.provider_efetivo,
+            "modelo": self.modelo_override or self.provedores[0].modelo,
+            "provider": self.provedor_efetivo or "nenhum",
         }
 
     def _limpar_resposta(self, texto: str) -> str:
-        """Remove blocos think e marcadores de codigo da resposta do modelo.
+        """Remove blocos think e marcadores de código da resposta do modelo."""
+        if not texto:
+            return ""
 
-        Extrai o JSON entre o primeiro { e o ultimo }, ignorando qualquer
-        texto antes ou depois (incluindo tags think e blocos de codigo).
-        """
-        # Primeiro, extrair conteúdo dentro de blocos ```json ... ```
         match_json_bloco = re.search(r"```json\s*(.*?)\s*```", texto, flags=re.DOTALL)
         if match_json_bloco:
             texto = match_json_bloco.group(1)
 
-        # Remover blocos think
-        texto = re.sub(r"<think>.*?</think>", "", texto, flags=re.DOTALL | re.IGNORECASE)
         texto = re.sub(r"```.*?```", "", texto, flags=re.DOTALL)
         texto = re.sub(r"```json\s*", "", texto)
         texto = re.sub(r"```", "", texto)
@@ -377,9 +587,9 @@ class LLMClient:
     def _validar_e_montar(
         self, texto_json: str, _area: str, assunto: str
     ) -> dict[str, Any] | None:
-        """Valida o JSON gerado e monta o dicionario da questao.
+        """Valida o JSON gerado e monta o dicionário da questão.
 
-        Retorna None se a validacao falhar.
+        Retorna None se a validação falhar.
         """
         try:
             dados = json.loads(texto_json)
@@ -457,7 +667,7 @@ class LLMClient:
         return questao
 
     def salvar_historico(self, resultado: dict[str, Any]) -> None:
-        """Registra a geracao em data/user/geracoes.jsonl."""
+        """Registra a geração em data/user/geracoes.jsonl."""
         GERACOES_DIR.mkdir(parents=True, exist_ok=True)
         registro = {
             "data": datetime.now().isoformat(),
@@ -472,20 +682,37 @@ class LLMClient:
         with open(GERACOES_FILE, "a", encoding="utf-8") as arquivo:
             arquivo.write(json.dumps(registro, ensure_ascii=False) + "\n")
 
+    def status_provedores(self) -> list[dict[str, Any]]:
+        """Retorna o status de todos os provedores para diagnóstico."""
+        resultado = []
+        for p in self.provedores:
+            resultado.append(
+                {
+                    "nome": p.nome,
+                    "tipo": p.tipo,
+                    "modelo": p.modelo,
+                    "ativo": p.ativo,
+                    "erros_consecutivos": p.erros_consecutivos,
+                    "ultimo_erro": p.ultimo_erro,
+                    "eh_efetivo": p.nome == self.provedor_efetivo,
+                }
+            )
+        return resultado
+
 
 def listar_questoes_geradas() -> list[dict[str, Any]]:
-    """Retorna as questoes geradas localmente, ou uma lista vazia se nao houver."""
+    """Retorna as questões geradas localmente, ou uma lista vazia se não houver."""
     if not QUESTOES_GERADAS_FILE.exists():
         return []
     with open(QUESTOES_GERADAS_FILE, encoding="utf-8") as arquivo:
         questoes = json.load(arquivo)
     if not isinstance(questoes, list):
-        raise ValueError("questoes_geradas.json deve conter uma lista de questoes")
+        raise ValueError("questoes_geradas.json deve conter uma lista de questões")
     return questoes
 
 
 def salvar_questao_gerada(questao: dict[str, Any]) -> None:
-    """Persiste uma questao pendente de revisao no banco local do usuario."""
+    """Persiste uma questão pendente de revisão no banco local do usuário."""
     questoes = listar_questoes_geradas()
     questoes.append(questao)
     GERACOES_DIR.mkdir(parents=True, exist_ok=True)
@@ -496,7 +723,7 @@ def salvar_questao_gerada(questao: dict[str, Any]) -> None:
 
 
 def verificar_questao_gerada(id_questao: str) -> dict[str, Any] | None:
-    """Marca uma questao gerada como revisada e pronta para o simulado."""
+    """Marca uma questão gerada como revisada e pronta para o simulado."""
     questoes = listar_questoes_geradas()
     questao_encontrada = next(
         (questao for questao in questoes if questao.get("id_questao") == id_questao),
@@ -519,7 +746,7 @@ def gerar_questao_de_arquivo(
     assunto: str,
     modelo: str | None = None,
 ) -> dict[str, Any]:
-    """Le um arquivo de texto e gera uma questao a partir do seu conteúdo."""
+    """Lê um arquivo de texto e gera uma questão a partir do seu conteúdo."""
     with open(caminho_arquivo, encoding="utf-8") as f:
         texto = f.read()
     gerador = LLMClient(modelo=modelo)
@@ -534,7 +761,7 @@ def gerar_questao_de_texto(
     assunto: str,
     modelo: str | None = None,
 ) -> dict[str, Any]:
-    """Gera uma questao a partir de um texto fornecido diretamente."""
+    """Gera uma questão a partir de um texto fornecido diretamente."""
     gerador = LLMClient(modelo=modelo)
     resultado = gerador.gerar_questao(texto, area, assunto)
     gerador.salvar_historico(resultado)
@@ -544,11 +771,11 @@ def gerar_questao_de_texto(
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser(description="Gerador de questoes ENEM")
-    parser.add_argument("--texto", type=str, help="Texto para gerar questao")
+    parser = argparse.ArgumentParser(description="Gerador de questões ENEM")
+    parser.add_argument("--texto", type=str, help="Texto para gerar questão")
     parser.add_argument("--arquivo", type=str, help="Arquivo com o texto")
-    parser.add_argument("--area", type=str, required=True, help="Area do conhecimento")
-    parser.add_argument("--assunto", type=str, required=True, help="Assunto da questao")
+    parser.add_argument("--area", type=str, required=True, help="Área do conhecimento")
+    parser.add_argument("--assunto", type=str, required=True, help="Assunto da questão")
     parser.add_argument("--modelo", type=str, help="Nome do modelo Ollama")
     args = parser.parse_args()
 
@@ -565,11 +792,11 @@ if __name__ == "__main__":
         sys.exit(1)
 
     if resultado["questao"]:
-        print("Questao gerada com sucesso!")
+        print("Questão gerada com sucesso!")
         print(json.dumps(resultado["questao"], ensure_ascii=False, indent=2))
     else:
         print(
-            "Erro ao gerar questao: "
+            "Erro ao gerar questão: "
             + sanitizar_para_terminal(resultado["erro"])
         )
         sys.exit(1)

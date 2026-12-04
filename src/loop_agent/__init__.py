@@ -14,7 +14,10 @@ __version__ = "0.1.0"
 __all__ = [
     "contratos",
     "estado",
+    "fila",
     "llm",
+    "relatorio",
+    "simulado",
     "validador",
     "gerador",
     "orquestrador",
