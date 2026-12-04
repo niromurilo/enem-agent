@@ -385,3 +385,27 @@ def filtro_data_hora(valor):
     if isinstance(valor, datetime):
         return valor.strftime("%d/%m/%Y às %H:%M")
     return formatar_data_hora(valor)
+
+
+@bp.app_template_filter("processar_imagens")
+def filtro_processar_imagens(texto):
+    """Substitui marcadores [IMAGEN:url|alt] por tags img via proxy local."""
+    if not texto:
+        return texto
+    import re
+    from markupsafe import Markup
+
+    padrao = re.compile(r"\[IMAGEN:([^|]+)\|([^\]]*)\]")
+
+    def substituir(achado):
+        url = achado.group(1)
+        alt = achado.group(2)
+        from flask import url_for
+        src = url_for("rotas.imagem_proxy", url=url)
+        return (
+            '<img class="imagem-questao" '
+            f'src="{src}" alt="{alt}" loading="lazy" '
+            'referrerpolicy="no-referrer">'
+        )
+
+    return Markup(padrao.sub(substituir, str(texto)))

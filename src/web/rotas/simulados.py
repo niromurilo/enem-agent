@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import requests
 from flask import (
     abort,
     flash,
@@ -201,6 +202,40 @@ def encerrar(sessao_id: str):
     sessao = _sessao_ou_404(sessao_id)
     _store().encerrar(sessao)
     return redirect(url_for("rotas.relatorio", sessao_id=sessao.id))
+
+
+@bp.get("/imagem-proxy")
+def imagem_proxy():
+    """Serve imagens do enem.dev via proxy para evitar problemas de CORS no navegador."""
+    from urllib.parse import unquote, urlparse
+
+    url = request.args.get("url", "").strip()
+    if not url:
+        return jsonify({"erro": "URL não informada"}), 400
+
+    partes = urlparse(url)
+    if partes.scheme != "https" or not partes.hostname:
+        return jsonify({"erro": "URL inválida"}), 400
+    host = partes.hostname.lower()
+    if host != "enem.dev" and not host.endswith(".enem.dev"):
+        return jsonify({"erro": "Host não permitido"}), 403
+
+    try:
+        resp = requests.get(url, timeout=15)
+        resp.raise_for_status()
+    except Exception as exc:
+        return jsonify({"erro": f"Não foi possível baixar a imagem: {exc}"}), 502
+
+    from flask import Response
+
+    return Response(
+        resp.content,
+        content_type=resp.headers.get("Content-Type", "image/png"),
+        headers={
+            "Cache-Control": "public, max-age=86400",
+            "Referrer-Policy": "no-referrer",
+        },
+    )
 
 
 @bp.get("/simulado/<sessao_id>/relatorio")

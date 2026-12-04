@@ -39,14 +39,14 @@
   </div>
 
   <div class="enunciado">
-    {{ renderizar_texto(questao.enunciado or questao.comando_questao or 'Questão sem enunciado.') }}
+    {{ renderizar_texto(questao.enunciado or questao.comando_questao or 'Questão sem enunciado.')|processar_imagens }}
   </div>
 
   {% if imagens %}
     <div class="questao-imagens">
       {% for imagem in imagens %}
         <figure>
-          <img src="{{ imagem }}" alt="Figura da questão" loading="lazy" referrerpolicy="no-referrer">
+          <img src="{{ url_for('rotas.imagem_proxy', url=imagem) }}" alt="Figura da questão" loading="lazy" referrerpolicy="no-referrer">
         </figure>
       {% endfor %}
     </div>
@@ -60,7 +60,7 @@
           <label class="alternativa" data-letra="{{ alternativa.letra }}">
             <input type="radio" name="alternativa" value="{{ alternativa.letra }}" required>
             <span class="alternativa-letra">{{ alternativa.letra }}</span>
-            <span class="alternativa-texto">{{ renderizar_texto(alternativa.texto) }}</span>
+            <span class="alternativa-texto">{{ renderizar_texto(alternativa.texto)|processar_imagens }}</span>
             <span class="alternativa-marca" aria-hidden="true">{{ icone('check', 18) }}</span>
           </label>
         {% endfor %}
@@ -101,7 +101,7 @@
         {% if questao.explicacao %}
           <details class="explicacao">
             <summary>Ver explicação da questão</summary>
-            <div>{{ renderizar_texto(questao.explicacao) }}</div>
+            <div>{{ renderizar_texto(questao.explicacao)|processar_imagens }}</div>
           </details>
         {% endif %}
       </div>
