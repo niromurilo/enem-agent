@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import requests
 from flask import (
     abort,
     flash,
@@ -17,7 +18,7 @@ from src.llm_client import listar_questoes_geradas
 from src.report import Report
 from src.rotulos import rotulo_habilidade, rotulo_nivel, rotulo_tipo_erro
 from src.web.formatacao import formatar_data_hora
-from src.web.historico import carregar_historico
+from src.web.historico import _numero, carregar_historico, carregar_sessao_historico
 from src.web.rotas.comum import (
     AREAS_INFO,
     _contexto_quiz,
@@ -38,6 +39,7 @@ from src.web.rotas.comum import (
 def index():
     demo = _modo_demo()
     stats = quiz_mod.estatisticas_banco(demo=demo)
+    stats_filtros = quiz_mod.estatisticas_filtros(demo=demo)
     if demo:
         geradas = []
     else:
@@ -46,7 +48,7 @@ def index():
         except (OSError, ValueError):
             geradas = []
     areas = []
-    for area, total in stats["areas"].items():
+    for area, total in stats_filtros["areas"].items():
         info = AREAS_INFO.get(
             area,
             {"sigla": area[:2].upper(), "classe": "outra", "descricao": ""},
@@ -77,7 +79,7 @@ def novo_simulado():
     valores = _valores_form(request.args)
     if _modo_demo() and not request.args:
         valores["quantidade"] = "3"
-    opcoes = _opcoes_form()
+    opcoes = _opcoes_form(com_figuras=valores["com_figuras"])
     return render_template(
         "novo.html",
         valores=valores,
@@ -91,8 +93,8 @@ def novo_simulado():
 def criar_simulado():
     demo = _modo_demo()
     valores = _valores_form(request.form)
-    opcoes = _opcoes_form()
     valores, filtros_busca, erros = _validar_filtros(valores)
+    opcoes = _opcoes_form(com_figuras=valores["com_figuras"])
 
     if not erros:
         questoes = quiz_mod.carregar_questoes(**filtros_busca, demo=demo)
@@ -102,11 +104,20 @@ def criar_simulado():
                 "Tente ampliar a seleção."
             )
         else:
+            quantidade_pedida = int(valores["quantidade"])
             selecionadas = _questoes_para_sessao(
                 questoes,
-                int(valores["quantidade"]),
+                quantidade_pedida,
                 valores["embaralhar"],
             )
+            if len(selecionadas) < quantidade_pedida:
+                flash(
+                    f"Você pediu {quantidade_pedida} questões, mas só há "
+                    f"{len(selecionadas)} disponíveis com esses filtros. "
+                    f"O simulado foi criado com {len(selecionadas)}.",
+                    "aviso",
+                )
+                valores["quantidade"] = str(len(selecionadas))
             sessao = _store().criar(
                 selecionadas,
                 {
@@ -203,6 +214,81 @@ def encerrar(sessao_id: str):
     return redirect(url_for("rotas.relatorio", sessao_id=sessao.id))
 
 
+@bp.get("/imagem-proxy")
+def imagem_proxy():
+    """Serve imagens do enem.dev via proxy para evitar problemas de CORS no navegador."""
+    from urllib.parse import urlparse
+
+    url = request.args.get("url", "").strip()
+    if not url:
+        return jsonify({"erro": "URL não informada"}), 400
+
+    partes = urlparse(url)
+    if partes.scheme != "https" or not partes.hostname:
+        return jsonify({"erro": "URL inválida"}), 400
+    host = partes.hostname.lower()
+    if host != "enem.dev" and not host.endswith(".enem.dev"):
+        return jsonify({"erro": "Host não permitido"}), 403
+
+    try:
+        resp = requests.get(url, timeout=15)
+        resp.raise_for_status()
+    except Exception as exc:
+        return jsonify({"erro": f"Não foi possível baixar a imagem: {exc}"}), 502
+
+    from flask import Response
+
+    return Response(
+        resp.content,
+        content_type=resp.headers.get("Content-Type", "image/png"),
+        headers={
+            "Cache-Control": "public, max-age=86400",
+            "Referrer-Policy": "no-referrer",
+        },
+    )
+
+
+def _dados_relatorio(
+    respostas: list[dict],
+    questoes_por_id: dict[str, dict],
+) -> dict:
+    """Agrega as estatisticas usadas tanto pelo relatorio vivo quanto pelo historico."""
+    report = Report(respostas)
+    por_area = Report.acertos_por_area(respostas, questoes_por_id)
+    por_nivel = Report.acertos_por_nivel(respostas, questoes_por_id)
+    por_habilidade = Report.acertos_por_habilidade_area(respostas, questoes_por_id)
+    tipos_erro = report.tipos_erro_frequentes()
+
+    total_erros = sum(tipos_erro.values())
+    erros = [
+        {
+            "rotulo": rotulo_tipo_erro(tipo),
+            "total": total,
+            "percentual": (total / total_erros * 100) if total_erros else 0,
+        }
+        for tipo, total in sorted(tipos_erro.items(), key=lambda item: -item[1])
+    ]
+
+    return {
+        "total": report.total_questoes(),
+        "acertos": report.total_acertos(),
+        "percentual": report.percentual_acertos(),
+        "tempo_medio": report.tempo_medio(),
+        "areas": _linhas_por_chave(por_area, lambda chave: chave),
+        "niveis": _linhas_por_chave(
+            por_nivel,
+            rotulo_nivel,
+            ordem=["facil", "medio", "dificil", "nao_classificado"],
+        ),
+        "habilidades": _linhas_por_chave(
+            por_habilidade,
+            lambda chave: f"{chave[0]} · {rotulo_habilidade(chave[1])}",
+        ),
+        "erros": erros,
+        "sugestoes": Report.sugerir_revisao(respostas, questoes_por_id),
+    }
+
+
 @bp.get("/simulado/<sessao_id>/relatorio")
 def relatorio(sessao_id: str):
     sessao = _sessao_ou_404(sessao_id)
@@ -215,33 +301,6 @@ def relatorio(sessao_id: str):
     questoes_por_id = {
         questao["id_questao"]: questao for questao in sessao.questoes
     }
-    report = Report(sessao.respostas)
-    por_area = Report.acertos_por_area(sessao.respostas, questoes_por_id)
-    por_nivel = Report.acertos_por_nivel(sessao.respostas, questoes_por_id)
-    por_habilidade = Report.acertos_por_habilidade_area(
-        sessao.respostas, questoes_por_id
-    )
-    tipos_erro = report.tipos_erro_frequentes()
-
-    areas = _linhas_por_chave(por_area, lambda chave: chave)
-    niveis = _linhas_por_chave(
-        por_nivel,
-        rotulo_nivel,
-        ordem=["facil", "medio", "dificil", "nao_classificado"],
-    )
-    habilidades = _linhas_por_chave(
-        por_habilidade,
-        lambda chave: f"{chave[0]} · {rotulo_habilidade(chave[1])}",
-    )
-    total_erros = sum(tipos_erro.values())
-    erros = [
-        {
-            "rotulo": rotulo_tipo_erro(tipo),
-            "total": total,
-            "percentual": (total / total_erros * 100) if total_erros else 0,
-        }
-        for tipo, total in sorted(tipos_erro.items(), key=lambda item: -item[1])
-    ]
     duracao = 0.0
     if sessao.finalizada_em:
         duracao = (sessao.finalizada_em - sessao.criada_em).total_seconds()
@@ -249,17 +308,50 @@ def relatorio(sessao_id: str):
     return render_template(
         "relatorio.html",
         sessao=sessao,
-        total=report.total_questoes(),
-        acertos=report.total_acertos(),
-        percentual=report.percentual_acertos(),
-        tempo_medio=report.tempo_medio(),
-        areas=areas,
-        niveis=niveis,
-        habilidades=habilidades,
-        erros=erros,
-        sugestoes=Report.sugerir_revisao(sessao.respostas, questoes_por_id),
         duracao=duracao,
         data_formatada=formatar_data_hora(
             sessao.finalizada_em.isoformat() if sessao.finalizada_em else None
         ),
+        **_dados_relatorio(sessao.respostas, questoes_por_id),
+    )
+
+
+@bp.get("/historico/<historico_id>")
+def relatorio_historico(historico_id: str):
+    """Reabre um relatorio a partir do historico persistido em JSONL."""
+    grupo = carregar_sessao_historico(historico_id)
+    if grupo is None:
+        abort(404)
+
+    registros = grupo["registros"]
+    respostas = [
+        {
+            "id_questao": str(registro.get("id_questao") or ""),
+            "resposta_usuario": str(registro.get("resposta") or ""),
+            "gabarito": "",
+            "acertou": bool(registro.get("correto")),
+            "tipo_erro": registro.get("tipo_erro"),
+            "tempo_s": registro.get("tempo_s"),
+            "chute": bool(registro.get("chute")),
+        }
+        for registro in registros
+    ]
+    questoes_por_id = {
+        str(registro.get("id_questao")): {
+            "id_questao": str(registro.get("id_questao") or ""),
+            "area": registro.get("area"),
+            "nivel": registro.get("nivel"),
+            "habilidade": registro.get("habilidade"),
+        }
+        for registro in registros
+        if registro.get("id_questao")
+    }
+    duracao = sum(_numero(registro.get("tempo_s")) for registro in registros)
+
+    return render_template(
+        "relatorio.html",
+        sessao={"aviso_historico": None},
+        duracao=duracao,
+        data_formatada=grupo["data_formatada"],
+        **_dados_relatorio(respostas, questoes_por_id),
     )

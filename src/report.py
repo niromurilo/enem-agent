@@ -34,9 +34,16 @@ class Report:
 
     def tempo_medio(self) -> float:
         """Retorna o tempo medio de resposta em segundos."""
-        tempos = [
-            r["tempo_s"] for r in self.respostas if r["tempo_s"] is not None
-        ]
+        tempos: list[float] = []
+        for resposta in self.respostas:
+            valor = resposta.get("tempo_s")
+            if valor is None:
+                continue
+            try:
+                tempos.append(float(valor))
+            except (TypeError, ValueError):
+                # Mesmo criterio do historico: valor invalido conta como 0.
+                tempos.append(0.0)
         if not tempos:
             return 0.0
         return sum(tempos) / len(tempos)

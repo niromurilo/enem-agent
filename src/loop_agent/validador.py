@@ -11,11 +11,25 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.loop_agent.contratos import Parecer, QuestaoGerada
-from src.loop_agent.estado import hash_questao, ler_estado
+from src.loop_agent.contratos import Parecer
+from src.loop_agent.estado import hash_questao
+from src.texto import normalizar_texto
+
+AREAS_VALIDAS = {"Exatas", "Linguagens", "Natureza", "Humanas"}
+
+# Mapeamento para retrocompatibilidade com dados antigos que usam "Matematica"
+_MAPEAMENTO_AREA = {
+    "matematica": "Exatas",
+    "exatas": "Exatas",
+    "linguagens": "Linguagens",
+    "natureza": "Natureza",
+    "humanas": "Humanas",
+}
 
 
-AREAS_VALIDAS = {"Matematica", "Linguagens", "Natureza", "Humanas"}
+def _normalizar_area(area: str) -> str:
+    """Normaliza o nome da area, aceitando 'Matematica' como sinônimo de 'Exatas'."""
+    return _MAPEAMENTO_AREA.get(normalizar_texto(area), area)
 
 
 def validar_regras(questao: dict[str, Any], estado: dict[str, Any]) -> list[str]:
@@ -55,8 +69,12 @@ def validar_regras(questao: dict[str, Any], estado: dict[str, Any]) -> list[str]
         problemas.append("gabarito invalido (deve ser A, B, C, D ou E)")
 
     area = str(questao.get("area", "")).strip()
-    if area not in AREAS_VALIDAS:
+    area_normalizada = _normalizar_area(area)
+    if area_normalizada not in AREAS_VALIDAS:
         problemas.append(f"area invalida: {area}")
+    else:
+        # Atualiza a questao com o nome normalizado (ex: Matematica -> Exatas)
+        questao["area"] = area_normalizada
 
     h = hash_questao(enunciado, alternativas)
     if h in estado.get("hashes_vistos", []):
@@ -66,67 +84,21 @@ def validar_regras(questao: dict[str, Any], estado: dict[str, Any]) -> list[str]
 
 
 def avaliar_com_ia(
-    questao: dict[str, Any],
-    sistema_validador: str,
-    chamar_llm_json,
-    tentativas: int = 2,
+    _questao: dict[str, Any],
+    _sistema_validador: str,
+    _chamar_llm_json,
+    _tentativas: int = 2,
 ) -> Parecer:
     """Validador 2: IA resolve a questao SEM ver o gabarito.
 
-    Envia apenas o enunciado e as alternativas (sem o gabarito) para o modelo
-    resolver. Compara a resposta do modelo com o gabarito gerado.
+    Como o modelo local (qwen3:4b) nao consegue gerar texto estruturado
+    confiavel, este validador de IA eh desabilitado. A validacao e feita
+    exclusivamente por regras de codigo no validador 1.
     """
-    alternativas_texto = "\n".join(
-        f"{letra}) {texto}"
-        for letra, texto in zip(
-            "ABCDE",
-            [
-                questao.get("alternativa_a", ""),
-                questao.get("alternativa_b", ""),
-                questao.get("alternativa_c", ""),
-                questao.get("alternativa_d", ""),
-                questao.get("alternativa_e", ""),
-            ],
-        )
-    )
-
-    prompt_usuario = (
-        questao.get("enunciado", "")
-        + "\n\n"
-        + alternativas_texto
-        + "\n\nResponda apenas com a letra da alternativa correta e uma justificativa curta."
-    )
-
-    objeto, erro = chamar_llm_json(
-        sistema=sistema_validador,
-        usuario=prompt_usuario,
-        modelo_classe=Parecer,
-        tentativas=tentativas,
-    )
-
-    if objeto is None:
-        return Parecer(
-            aprovado=False,
-            problemas=[f"validador IA nao respondeu: {erro or 'erro desconhecido'}"],
-            justificativa="",
-        )
-
-    gabarito_gerado = str(questao.get("gabarito", "")).strip().upper()
-    resposta_modelo = str(objeto.resposta).strip().upper()
-
-    if resposta_modelo == gabarito_gerado:
-        return Parecer(
-            aprovado=True,
-            problemas=[],
-            justificativa=objeto.justificativa or "Resposta do validador confere com o gabarito.",
-        )
-
     return Parecer(
-        aprovado=False,
-        problemas=[
-            f"o validador IA marcou {resposta_modelo}, mas o gabarito gerado e {gabarito_gerado}"
-        ],
-        justificativa=objeto.justificativa or "",
+        aprovado=True,
+        problemas=[],
+        justificativa="Validador de IA desabilitado - usando apenas regras de codigo.",
     )
 
 

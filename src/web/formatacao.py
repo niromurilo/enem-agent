@@ -42,32 +42,21 @@ def _formatar_trecho(trecho: str) -> str:
 
 
 def renderizar_texto(texto: object) -> Markup:
-    """Escapa o texto e formata apenas negrito e imagens oficiais.
+    """Escapa o texto e formata apenas negrito.
 
-    A saida e segura para ser inserida com ``|safe`` no template: todo o
-    conteudo digitado pelo usuario ou vindo da API passa por ``html.escape``
-    antes de qualquer tag ser criada.
+    Imagens em markdown (``![alt](url)``) sao deixadas como marcador
+    para serem processadas pelo filtro Jinja2 ``processar_imagens``,
+    que as converte em tags ```` via proxy local.
     """
     bruto = sanitizar_para_terminal(texto).replace("\r\n", "\n")
     partes: list[str] = []
     posicao = 0
     for achado in _IMAGEM_MARKDOWN.finditer(bruto):
         partes.append(_formatar_trecho(bruto[posicao : achado.start()]))
-        url = url_imagem_segura(achado.group(2))
         alt = html.escape(achado.group(1) or "Figura da questão", quote=True)
-        if url:
-            src = html.escape(url, quote=True)
-            partes.append(
-                '<img class="imagem-questao" '
-                f'src="{src}" alt="{alt}" loading="lazy" '
-                'referrerpolicy="no-referrer">'
-            )
-        else:
-            partes.append(alt)
+        partes.append(f"[IMAGEN:{achado.group(2)}|{alt}]")
         posicao = achado.end()
     partes.append(_formatar_trecho(bruto[posicao:]))
-    # Todo trecho passa por html.escape em _formatar_trecho; as unicas tags
-    # criadas aqui sao <strong> e <img> com atributos tambem escapados.
     return Markup("".join(partes))  # nosec
 
 
@@ -82,7 +71,7 @@ def imagens_da_questao(questao: dict) -> list[str]:
 def formatar_data_hora(valor: object) -> str:
     """Formata uma data ISO para o padrao brasileiro, com fallback seguro."""
     if not valor:
-        return "Data não informada"
+        return "Data nao informada"
     texto = str(valor)
     try:
         data = datetime.fromisoformat(texto)

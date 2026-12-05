@@ -29,6 +29,26 @@ def test_acertos_por_nivel() -> None:
     assert resultado["dificil"] == {"acertos": 0, "total": 1}
 
 
+def test_tempo_medio_tolera_valores_invalidos() -> None:
+    respostas = [
+        {
+            "id_questao": "q1",
+            "acertou": True,
+            "tipo_erro": None,
+            "tempo_s": "invalido",
+        },
+        {
+            "id_questao": "q2",
+            "acertou": False,
+            "tipo_erro": "calculo",
+            "tempo_s": 10.0,
+        },
+        {"id_questao": "q3", "acertou": True, "tipo_erro": None},
+    ]
+
+    assert Report(respostas).tempo_medio() == 5.0
+
+
 def test_acertos_por_habilidade() -> None:
     resultado = Report.acertos_por_habilidade(RESPOSTAS, QUESTOES)
     assert resultado["H1"] == {"acertos": 1, "total": 1}

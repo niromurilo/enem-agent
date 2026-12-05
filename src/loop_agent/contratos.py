@@ -6,9 +6,9 @@ Inspirado no padrao Orchestrator-Workers da Anthropic.
 
 from __future__ import annotations
 
-from typing import Literal, Optional
+from typing import Literal
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field
 
 
 class Tarefa(BaseModel):
@@ -21,8 +21,8 @@ class Tarefa(BaseModel):
     status: Literal["todo", "doing", "review", "done", "blocked"] = "todo"
     responsavel: Literal["opencode", "hermes", "humano"] = "opencode"
     idas_e_vindas: int = 0
-    branch: Optional[str] = None
-    topico: Optional[str] = None
+    branch: str | None = None
+    topico: str | None = None
     meta_aprovadas: int = 1
 
 
@@ -59,7 +59,7 @@ class QuestaoGerada(BaseModel):
     alternativa_e: str
     gabarito: Literal["A", "B", "C", "D", "E"]
     explicacao: str
-    habilidade: Optional[str] = None
+    habilidade: str | None = None
     nivel: str = "nao_classificado"
     origem: Literal["inep", "gerada"] = "gerada"
     verificada: Literal["nao", "sim"] = "nao"

@@ -189,7 +189,9 @@ def test_pagina_novo_simulado_explica_conceitos(cliente):
 def test_criar_simulado_define_cookie(cliente):
     resposta = _criar_simulado(cliente, 2)
     assert resposta.status_code == 302
-    assert "enem_sid" in resposta.headers.get("Set-Cookie", "")
+    cookie = resposta.headers.get("Set-Cookie", "")
+    assert "enem_sid" in cookie
+    assert "Path=/simulado/" in cookie
     local = resposta.headers["Location"]
     pagina = cliente.get(local)
     assert pagina.status_code == 200
@@ -457,3 +459,422 @@ def test_pagina_inexistente(cliente):
     resposta = cliente.get("/nao-existe")
     assert resposta.status_code == 404
     assert "Página não encontrada" in resposta.get_data(as_text=True)
+
+
+# ---------------------------------------------------------------------------
+# Contagens, figuras, quantidade e historico (P1)
+# ---------------------------------------------------------------------------
+
+
+def _escrever_questoes(questoes: list[dict]) -> None:
+    caminho = quiz_mod.PROCESSED_DIR / "questoes_2023.json"
+    caminho.write_text(json.dumps(questoes, ensure_ascii=False), encoding="utf-8")
+
+
+def _questao_com_figura() -> dict:
+    questao = dict(QUESTOES[0])
+    questao["id_questao"] = "com-figura"
+    questao["tem_imagem"] = True
+    questao["imagens"] = ["https://enem.dev/figura.png"]
+    questao["enunciado"] = (
+        "Observe a figura ![gráfico](https://enem.dev/figura.png) "
+        "e responda à pergunta."
+    )
+    return questao
+
+
+def test_contagens_de_filtro_refletem_questoes_carregadas(app, cliente):
+    figura = _questao_com_figura()
+    invalida = dict(QUESTOES[2])
+    invalida["id_questao"] = "sem-alternativas"
+    invalida["alternativa_e"] = ""
+    _escrever_questoes([QUESTOES[0], figura, invalida])
+
+    assert len(quiz_mod.carregar_questoes()) == 1
+    assert len(quiz_mod.carregar_questoes(com_figuras=True)) == 2
+
+    padrao = quiz_mod.estatisticas_filtros()
+    com_figuras = quiz_mod.estatisticas_filtros(com_figuras=True)
+    assert padrao["total"] == 1
+    assert com_figuras["total"] == 2
+    assert padrao["anos"] == {2023: 1}
+    assert com_figuras["anos"] == {2023: 2}
+
+    banco = quiz_mod.estatisticas_banco()
+    assert banco["total"] == 2
+    assert banco["total_bruto"] == 3
+    assert banco["sem_alternativas"] == 1
+
+    habilidades = quiz_mod.listar_habilidades_disponiveis()
+    assert sum(item["total"] for item in habilidades) == 1
+    habilidades_fig = quiz_mod.listar_habilidades_disponiveis(com_figuras=True)
+    assert sum(item["total"] for item in habilidades_fig) == 2
+
+    assert cliente.get("/api/contagem").get_json()["total"] == 1
+    assert cliente.get("/api/contagem?com_figuras=1").get_json()["total"] == 2
+
+
+def test_habilidade_de_questao_invalida_nao_aparece(app):
+    invalida = dict(QUESTOES[1])
+    invalida["id_questao"] = "invalida"
+    invalida["habilidade"] = "99"
+    invalida["alternativa_a"] = ""
+    _escrever_questoes([QUESTOES[0], invalida])
+
+    codigos = {item["codigo"] for item in quiz_mod.listar_habilidades_disponiveis()}
+    assert "1" in codigos
+    assert "99" not in codigos
+
+
+def test_quantidade_pedida_e_limitada_ao_total(app, cliente):
+    resposta = _criar_simulado(cliente, 50)
+    assert resposta.status_code == 302
+    sessao_id = resposta.headers["Location"].rsplit("/", 1)[-1]
+    sessao = app.extensions["enem_sessoes"].obter(sessao_id)
+    assert sessao.total == len(QUESTOES)
+
+    texto = cliente.get(resposta.headers["Location"]).get_data(as_text=True)
+    assert "Você pediu 50 questões" in texto
+    assert f"{len(QUESTOES)} disponíveis" in texto
+
+
+def test_quantidade_acima_do_limite_e_rejeitada(cliente):
+    resposta = _criar_simulado(cliente, 51)
+    assert resposta.status_code == 400
+    assert "entre 1 e 50" in resposta.get_data(as_text=True)
+
+
+def test_sessao_exige_cookie_correspondente(app):
+    criador = app.test_client()
+    resposta = _criar_simulado(criador, 1)
+    local = resposta.headers["Location"]
+    sessao_id = local.rsplit("/", 1)[-1]
+
+    assert criador.get(local).status_code == 200
+
+    outro = app.test_client()
+    assert outro.get(local).status_code == 404
+
+    outro.set_cookie("enem_sid", "cookie-errado")
+    assert outro.get(local).status_code == 404
+
+    outro.set_cookie("enem_sid", sessao_id)
+    assert outro.get(local).status_code == 200
+
+
+def test_dois_simulados_no_mesmo_navegador(cliente):
+    primeiro = _criar_simulado(cliente, 1)
+    segundo = _criar_simulado(cliente, 1)
+
+    assert primeiro.status_code == 302
+    assert segundo.status_code == 302
+    assert primeiro.headers["Location"] != segundo.headers["Location"]
+
+    assert cliente.get(primeiro.headers["Location"]).status_code == 200
+    assert cliente.get(segundo.headers["Location"]).status_code == 200
+
+
+def test_cookie_root_antigo_nao_sombreia_novo(cliente):
+    antigo = _criar_simulado(cliente, 1)
+    cliente.set_cookie("enem_sid", "cookie-antigo", path="/")
+    novo = _criar_simulado(cliente, 1)
+
+    assert cliente.get(antigo.headers["Location"]).status_code == 200
+    assert cliente.get(novo.headers["Location"]).status_code == 200
+
+
+def test_cookie_nao_ascii_nao_quebra(app, cliente):
+    from werkzeug.exceptions import NotFound
+
+    from src.web.rotas.comum import _sessao_ou_404
+
+    resposta = _criar_simulado(cliente, 1)
+    sessao_id = resposta.headers["Location"].rsplit("/", 1)[-1]
+
+    with (
+        app.test_request_context(
+            f"/simulado/{sessao_id}",
+            environ_overrides={"HTTP_COOKIE": "enem_sid=sessão"},
+        ),
+        pytest.raises(NotFound),
+    ):
+        _sessao_ou_404(sessao_id)
+
+
+def test_figura_inline_nao_duplica_no_quiz(cliente):
+    _escrever_questoes([_questao_com_figura()])
+    resposta = _criar_simulado(cliente, 1, com_figuras="1")
+    assert resposta.status_code == 302
+
+    texto = cliente.get(resposta.headers["Location"]).get_data(as_text=True)
+    assert texto.count('class="imagem-questao"') == 1
+    assert 'class="questao-imagens"' not in texto
+    assert "/imagem-proxy?url=https://enem.dev/figura.png" in texto
+
+
+def test_imagem_fora_do_enunciado_usa_bloco_separado(cliente):
+    questao = _questao_com_figura()
+    questao["enunciado"] = "Questão sem imagem no texto."
+    _escrever_questoes([questao])
+
+    resposta = _criar_simulado(cliente, 1, com_figuras="1")
+    texto = cliente.get(resposta.headers["Location"]).get_data(as_text=True)
+    assert 'class="questao-imagens"' in texto
+    assert texto.count('class="imagem-questao"') == 0
+
+
+def test_imagem_na_alternativa_aparece_no_feedback(cliente):
+    questao = dict(QUESTOES[0])
+    questao["id_questao"] = "alt-figura"
+    questao["alternativa_b"] = "![gráfico](https://enem.dev/alternativa.png)"
+    _escrever_questoes([questao])
+
+    resposta = _criar_simulado(cliente, 1)
+    sessao_id = resposta.headers["Location"].rsplit("/", 1)[-1]
+    cliente.post(
+        f"/simulado/{sessao_id}/responder",
+        data={"alternativa": "B"},
+    )
+
+    texto = cliente.get(f"/simulado/{sessao_id}").get_data(as_text=True)
+    assert texto.count('class="imagem-questao"') == 1
+    assert "/imagem-proxy?url=https://enem.dev/alternativa.png" in texto
+    assert 'alt="gráfico"' in texto
+
+
+def test_marcador_de_imagem_com_url_invalida_e_ignorado(cliente):
+    questao = dict(QUESTOES[0])
+    questao["id_questao"] = "img-invalida"
+    questao["enunciado"] = (
+        "Veja [IMAGEN:http://evil.test/x.png|figura] e responda."
+    )
+    _escrever_questoes([questao])
+
+    resposta = _criar_simulado(cliente, 1)
+    texto = cliente.get(resposta.headers["Location"]).get_data(as_text=True)
+    assert "evil.test" not in texto
+    assert 'class="imagem-questao"' not in texto
+
+
+def test_relatorio_do_historico_e_links(app, cliente):
+    resposta = _criar_simulado(cliente, 2)
+    sessao_id = resposta.headers["Location"].rsplit("/", 1)[-1]
+    sessao = app.extensions["enem_sessoes"].obter(sessao_id)
+    primeira = sessao.questoes[0]
+    cliente.post(
+        f"/simulado/{sessao_id}/responder",
+        data={"alternativa": primeira["gabarito"]},
+    )
+    cliente.post(f"/simulado/{sessao_id}/encerrar")
+
+    pagina = cliente.get(f"/historico/{sessao_id}")
+    assert pagina.status_code == 200
+    texto = pagina.get_data(as_text=True)
+    assert "Seu relatório de desempenho" in texto
+    assert "Por habilidade" in texto
+
+    historico = cliente.get("/historico").get_data(as_text=True)
+    assert f"/historico/{sessao_id}" in historico
+
+    inicio = cliente.get("/").get_data(as_text=True)
+    assert f"/historico/{sessao_id}" in inicio
+
+    assert cliente.get("/historico/inexistente").status_code == 404
+
+
+def test_validacao_de_filtros_rejeita_valores_invalidos(cliente):
+    resposta = _criar_simulado(cliente, 0)
+    assert resposta.status_code == 400
+    assert "entre 1 e 50" in resposta.get_data(as_text=True)
+
+    resposta = _criar_simulado(cliente, 1, ano="abc")
+    assert resposta.status_code == 400
+    assert "Ano inválido" in resposta.get_data(as_text=True)
+
+    resposta = _criar_simulado(cliente, 1, ano="20233")
+    assert resposta.status_code == 400
+    assert "Ano inválido" in resposta.get_data(as_text=True)
+
+    resposta = cliente.post(
+        "/simulado/novo",
+        data={"ano": "2023", "quantidade": "abc", "embaralhar": "0"},
+    )
+    assert resposta.status_code == 400
+    assert "Quantidade inválida" in resposta.get_data(as_text=True)
+
+    resposta = _criar_simulado(cliente, 1, habilidade="9" * 21)
+    assert resposta.status_code == 400
+    assert "Habilidade inválida" in resposta.get_data(as_text=True)
+
+    resposta = _criar_simulado(cliente, 1, nivel="impossivel")
+    assert resposta.status_code == 400
+    assert "Nível inválido" in resposta.get_data(as_text=True)
+
+    resposta = _criar_simulado(cliente, 1, area="Inexistente")
+    assert resposta.status_code == 400
+    assert "Área inválida" in resposta.get_data(as_text=True)
+
+
+def test_habilidade_ambigua_exige_area(app):
+    humanas = dict(QUESTOES[2])
+    humanas["habilidade"] = "1"
+    _escrever_questoes([QUESTOES[0], humanas])
+    cliente = app.test_client()
+
+    resposta = _criar_simulado(cliente, 1, habilidade="1")
+    assert resposta.status_code == 400
+    assert "Escolha uma área" in resposta.get_data(as_text=True)
+
+    resposta = _criar_simulado(cliente, 1, habilidade="99")
+    assert resposta.status_code == 400
+    assert "Habilidade indisponível" in resposta.get_data(as_text=True)
+
+    resposta = _criar_simulado(cliente, 1, area="Humanas", habilidade="2")
+    assert resposta.status_code == 400
+    assert "Habilidade indisponível" in resposta.get_data(as_text=True)
+
+
+def test_imagem_proxy_serve_imagem_permitida(cliente, monkeypatch):
+    class Resposta:
+        content = b"conteudo-da-imagem"
+
+        def __init__(self):
+            self.headers = {"Content-Type": "image/png"}
+
+        def raise_for_status(self):
+            return None
+
+    monkeypatch.setattr(
+        "src.web.rotas.simulados.requests.get",
+        lambda *_args, **_kwargs: Resposta(),
+    )
+    resposta = cliente.get("/imagem-proxy?url=https://enem.dev/a.png")
+    assert resposta.status_code == 200
+    assert resposta.data == b"conteudo-da-imagem"
+    assert resposta.headers["Cache-Control"] == "public, max-age=86400"
+
+
+def test_imagem_proxy_rejeita_url_invalida(cliente):
+    assert cliente.get("/imagem-proxy").status_code == 400
+    assert cliente.get("/imagem-proxy?url=http://enem.dev/a.png").status_code == 400
+    assert cliente.get("/imagem-proxy?url=https://evil.test/a.png").status_code == 403
+
+
+def test_imagem_proxy_retorna_502_quando_download_falha(cliente, monkeypatch):
+    def falhar(*_args, **_kwargs):
+        raise RuntimeError("sem rede")
+
+    monkeypatch.setattr("src.web.rotas.simulados.requests.get", falhar)
+    resposta = cliente.get("/imagem-proxy?url=https://enem.dev/a.png")
+    assert resposta.status_code == 502
+    assert "Não foi possível baixar a imagem" in resposta.get_json()["erro"]
+
+
+def test_relatorio_antes_de_finalizar_redireciona(cliente):
+    resposta = _criar_simulado(cliente, 2)
+    local = resposta.headers["Location"]
+    relatorio = cliente.get(f"{local}/relatorio")
+    assert relatorio.status_code == 302
+    assert relatorio.headers["Location"].endswith(local)
+
+
+def test_filtros_de_template_toleram_valores_invalidos(app):
+    from datetime import datetime
+
+    with app.app_context():
+        assert app.jinja_env.filters["numero_br"]("abc") == "abc"
+        assert app.jinja_env.filters["processar_imagens"]("") == ""
+        assert (
+            app.jinja_env.filters["texto_seguro"]("<b>x</b>")
+            == "&lt;b&gt;x&lt;/b&gt;"
+        )
+        assert (
+            app.jinja_env.filters["data_hora"](datetime(2026, 1, 2, 3, 4))
+            == "02/01/2026 às 03:04"
+        )
+        assert app.jinja_env.filters["data_br"]("2026-01-02T03:04:00") == (
+            "02/01/2026 às 03:04"
+        )
+
+
+def test_historico_ignora_linhas_invalidas(app):
+    from src.web.historico import carregar_historico, carregar_sessao_historico
+
+    quiz_mod.HISTORICO_FILE.write_text(
+        "nao e json\n"
+        + json.dumps(
+            {
+                "sessao_id": "s1",
+                "data": "2026-01-01T10:00:00",
+                "correto": True,
+                "tempo_s": "invalido",
+                "area": None,
+            }
+        )
+        + "\n"
+        + json.dumps(
+            {
+                "sessao_id": "s1",
+                "data": "2026-01-01T10:00:00",
+                "correto": False,
+                "tempo_s": 2.5,
+                "tipo_erro": "calculo",
+            }
+        )
+        + "\n"
+        + "[1, 2]\n",
+        encoding="utf-8",
+    )
+
+    sessoes = carregar_historico()
+    assert len(sessoes) == 1
+    sessao = sessoes[0]
+    assert sessao["total"] == 2
+    assert sessao["acertos"] == 1
+    assert sessao["tempo_medio"] == 1.25
+    assert sessao["areas"]["Área não informada"]["total"] == 2
+    assert carregar_sessao_historico("s1") is not None
+    assert carregar_sessao_historico("nao-existe") is None
+
+
+def test_relatorio_historico_tolera_tempo_invalido(cliente):
+    quiz_mod.HISTORICO_FILE.write_text(
+        json.dumps(
+            {
+                "sessao_id": "s1",
+                "id_questao": "q1",
+                "data": "2026-01-01T10:00:00",
+                "correto": True,
+                "tempo_s": "invalido",
+                "area": "Matematica",
+                "nivel": "facil",
+                "habilidade": "1",
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    resposta = cliente.get("/historico/s1")
+    assert resposta.status_code == 200
+    assert "Seu relatório de desempenho" in resposta.get_data(as_text=True)
+
+
+def test_url_de_imagem_segura():
+    from src.web.formatacao import imagens_da_questao, url_imagem_segura
+
+    assert url_imagem_segura("https://enem.dev/a.png") == "https://enem.dev/a.png"
+    assert (
+        url_imagem_segura("https://media.enem.dev/a.png")
+        == "https://media.enem.dev/a.png"
+    )
+    assert url_imagem_segura("http://enem.dev/a.png") is None
+    assert url_imagem_segura("https://evil.test/a.png") is None
+    assert url_imagem_segura("https://user:senha@enem.dev/a.png") is None
+    assert url_imagem_segura(None) is None
+    assert url_imagem_segura("") is None
+
+    assert imagens_da_questao({"imagens": "nao-e-lista"}) == []
+    assert imagens_da_questao(
+        {"imagens": ["https://enem.dev/ok.png", "https://evil.test/x.png"]}
+    ) == ["https://enem.dev/ok.png"]

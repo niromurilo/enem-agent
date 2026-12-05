@@ -40,6 +40,9 @@
               <span>{{ icone('alvo', 16) }} Erro mais comum: {{ sessao.tipos_erro|dictsort(by='value', reverse=true)|first|first }}</span>
             {% endif %}
           </div>
+          <a class="link-seta historico-link" href="{{ url_for('rotas.relatorio_historico', historico_id=sessao.id) }}">
+            Ver relatório {{ icone('seta', 16) }}
+          </a>
         </div>
       </article>
     {% endfor %}
