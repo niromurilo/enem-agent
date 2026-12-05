@@ -43,7 +43,7 @@ O blueprint `rotas` é dividido por área funcional em `src/web/rotas/`:
 | Módulo | Rotas |
 |---|---|
 | `comum.py` | Blueprint, constantes, filtros de formulário, helpers e template filters |
-| `simulados.py` | Início, montagem, resposta, classificação de erro e relatório |
+| `simulados.py` | Início, montagem, resposta, classificação de erro, relatório e relatório histórico |
 | `painel.py` | Histórico e banco de questões |
 | `geracao.py` | Geração com IA e fila de revisão |
 
@@ -66,7 +66,7 @@ sequenceDiagram
     Q-->>F: questões filtradas
     F->>S: criar(selecionadas)
     S-->>F: sessão em memória
-    F-->>N: redirect + cookie HttpOnly
+    F-->>N: redirect + cookie HttpOnly (Path=/simulado/<id>)
     N->>F: POST /simulado/<id>/responder
     F->>S: responder(sessão, alternativa)
     S-->>F: feedback imediato
@@ -80,10 +80,11 @@ sequenceDiagram
 ## Decisões que explicam o código
 
 - **Sessões em memória**: simples, sem banco e sem dados pessoais em disco. O histórico é um JSONL separado.
-- **Histórico compartilhado**: web e terminal leem e gravam o mesmo `historico.jsonl`.
+- **Histórico compartilhado**: web e terminal leem e gravam o mesmo `historico.jsonl`; o relatório histórico reabre esses registros sem exigir cookie.
+- **Cookie por simulado**: o `Path` do cookie inclui o id da sessão, então dois simulados abertos no mesmo navegador não se sobrescrevem.
 - **Modo demo isolado**: `data/exemplo.json` é normalizado em memória e o demo não grava histórico.
 - **IA com revisão humana**: questões geradas ficam pendentes até `verificar`; isso reduz o risco de conteúdo ruim no simulado.
-- **Interface local**: o servidor escuta `127.0.0.1`, usa cookie `HttpOnly`, valida `Origin` e aplica CSP.
+- **Interface local**: o servidor escuta `127.0.0.1`, usa cookie `HttpOnly` com `Path` por simulado, valida `Origin` e aplica CSP.
 
 ## Onde contribuir
 

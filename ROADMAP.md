@@ -13,6 +13,14 @@ podem entrar antes do previsto; issues bem descritas ajudam a priorizar.
 - CI com testes em Python 3.11–3.13, cobertura mínima, Ruff, mypy e auditoria.
 - Release `v0.1.0` com vídeo e capturas.
 
+## Fase 2 — integração simulado + relatório ✅
+
+- [x] Simulado web com correção imediata, classificação de erro e relatório por área, nível e habilidade.
+- [x] Relatório histórico reaberto a partir de `data/user/historico.jsonl`.
+- [x] Suporte a questões com figura no enunciado e nas alternativas.
+- [x] Cookie por simulado e limite de quantidade no cliente e no servidor.
+- [x] Fila de tarefas, comando `aprovar` e ciclo `gerar → validar → aprovar → simular → relatar`.
+
 ## v0.2 — experiência de estudo
 
 - [ ] Atalhos de teclado A–E para responder e Enter para avançar.
