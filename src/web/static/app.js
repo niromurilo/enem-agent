@@ -109,6 +109,8 @@
     const resumoFiltros = $("#resumo-filtros");
     const figuras = formSimulado.querySelector('input[name="com_figuras"][type="checkbox"]');
     const figurasAtivas = () => Boolean(figuras && figuras.checked);
+    // O servidor aceita no maximo 50; o slider nunca deve ultrapassar isso.
+    const limiteQuantidade = Number(quantidade?.max) || 50;
 
     const opcoesOriginais = habilidade
       ? $$("option", habilidade)
@@ -251,10 +253,11 @@
           contagem.textContent = numero.format(total);
           if (quantidade) {
             const pedida = Number(quantidade.value);
-            quantidade.max = String(Math.max(1, total));
-            const excedeu = total > 0 && pedida > total;
+            const maximo = Math.max(1, Math.min(limiteQuantidade, total));
+            quantidade.max = String(maximo);
+            const excedeu = total > 0 && pedida > maximo;
             if (excedeu) {
-              quantidade.value = String(total);
+              quantidade.value = String(maximo);
               if (quantidadeValor) quantidadeValor.textContent = quantidade.value;
               if (quantidadeResumo) quantidadeResumo.textContent = quantidade.value;
               $$(".chip-quantidade").forEach((chip) => {

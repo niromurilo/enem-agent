@@ -189,7 +189,9 @@ def test_pagina_novo_simulado_explica_conceitos(cliente):
 def test_criar_simulado_define_cookie(cliente):
     resposta = _criar_simulado(cliente, 2)
     assert resposta.status_code == 302
-    assert "enem_sid" in resposta.headers.get("Set-Cookie", "")
+    cookie = resposta.headers.get("Set-Cookie", "")
+    assert "enem_sid" in cookie
+    assert "Path=/simulado/" in cookie
     local = resposta.headers["Location"]
     pagina = cliente.get(local)
     assert pagina.status_code == 200
@@ -536,6 +538,12 @@ def test_quantidade_pedida_e_limitada_ao_total(app, cliente):
     assert f"{len(QUESTOES)} disponíveis" in texto
 
 
+def test_quantidade_acima_do_limite_e_rejeitada(cliente):
+    resposta = _criar_simulado(cliente, 51)
+    assert resposta.status_code == 400
+    assert "entre 1 e 50" in resposta.get_data(as_text=True)
+
+
 def test_sessao_exige_cookie_correspondente(app):
     criador = app.test_client()
     resposta = _criar_simulado(criador, 1)
@@ -552,6 +560,45 @@ def test_sessao_exige_cookie_correspondente(app):
 
     outro.set_cookie("enem_sid", sessao_id)
     assert outro.get(local).status_code == 200
+
+
+def test_dois_simulados_no_mesmo_navegador(cliente):
+    primeiro = _criar_simulado(cliente, 1)
+    segundo = _criar_simulado(cliente, 1)
+
+    assert primeiro.status_code == 302
+    assert segundo.status_code == 302
+    assert primeiro.headers["Location"] != segundo.headers["Location"]
+
+    assert cliente.get(primeiro.headers["Location"]).status_code == 200
+    assert cliente.get(segundo.headers["Location"]).status_code == 200
+
+
+def test_cookie_root_antigo_nao_sombreia_novo(cliente):
+    antigo = _criar_simulado(cliente, 1)
+    cliente.set_cookie("enem_sid", "cookie-antigo", path="/")
+    novo = _criar_simulado(cliente, 1)
+
+    assert cliente.get(antigo.headers["Location"]).status_code == 200
+    assert cliente.get(novo.headers["Location"]).status_code == 200
+
+
+def test_cookie_nao_ascii_nao_quebra(app, cliente):
+    from werkzeug.exceptions import NotFound
+
+    from src.web.rotas.comum import _sessao_ou_404
+
+    resposta = _criar_simulado(cliente, 1)
+    sessao_id = resposta.headers["Location"].rsplit("/", 1)[-1]
+
+    with (
+        app.test_request_context(
+            f"/simulado/{sessao_id}",
+            environ_overrides={"HTTP_COOKIE": "enem_sid=sessão"},
+        ),
+        pytest.raises(NotFound),
+    ):
+        _sessao_ou_404(sessao_id)
 
 
 def test_figura_inline_nao_duplica_no_quiz(cliente):
@@ -788,6 +835,29 @@ def test_historico_ignora_linhas_invalidas(app):
     assert sessao["areas"]["Área não informada"]["total"] == 2
     assert carregar_sessao_historico("s1") is not None
     assert carregar_sessao_historico("nao-existe") is None
+
+
+def test_relatorio_historico_tolera_tempo_invalido(cliente):
+    quiz_mod.HISTORICO_FILE.write_text(
+        json.dumps(
+            {
+                "sessao_id": "s1",
+                "id_questao": "q1",
+                "data": "2026-01-01T10:00:00",
+                "correto": True,
+                "tempo_s": "invalido",
+                "area": "Matematica",
+                "nivel": "facil",
+                "habilidade": "1",
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    resposta = cliente.get("/historico/s1")
+    assert resposta.status_code == 200
+    assert "Seu relatório de desempenho" in resposta.get_data(as_text=True)
 
 
 def test_url_de_imagem_segura():

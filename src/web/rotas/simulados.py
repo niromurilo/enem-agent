@@ -18,7 +18,7 @@ from src.llm_client import listar_questoes_geradas
 from src.report import Report
 from src.rotulos import rotulo_habilidade, rotulo_nivel, rotulo_tipo_erro
 from src.web.formatacao import formatar_data_hora
-from src.web.historico import carregar_historico, carregar_sessao_historico
+from src.web.historico import _numero, carregar_historico, carregar_sessao_historico
 from src.web.rotas.comum import (
     AREAS_INFO,
     _contexto_quiz,
@@ -346,7 +346,7 @@ def relatorio_historico(historico_id: str):
         for registro in registros
         if registro.get("id_questao")
     }
-    duracao = sum(float(registro.get("tempo_s") or 0) for registro in registros)
+    duracao = sum(_numero(registro.get("tempo_s")) for registro in registros)
 
     return render_template(
         "relatorio.html",

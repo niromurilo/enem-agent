@@ -98,10 +98,15 @@ def _sessao_ou_404(sessao_id: str) -> SessaoSimulado:
 
     O identificador na URL sozinho nao basta: sem o cookie HttpOnly, um link
     copiado para outro navegador nao consegue abrir nem alterar o simulado.
+    Cada simulado tem seu proprio cookie (com ``Path`` restrito), entao criar
+    um segundo simulado nao invalida o primeiro.
     """
     sessao = _store().obter(sessao_id)
-    cookie = request.cookies.get(COOKIE_SESSAO, "")
-    if sessao is None or not cookie or not secrets.compare_digest(cookie, sessao.id):
+    cookies = request.cookies.getlist(COOKIE_SESSAO)
+    if sessao is None or not any(
+        cookie.isascii() and secrets.compare_digest(cookie, sessao.id)
+        for cookie in cookies
+    ):
         abort(404)
     return sessao
 
@@ -325,6 +330,11 @@ def _questoes_para_sessao(
 
 
 def _definir_cookie(resposta, sessao_id: str):
+    """Grava o cookie da sessao restrito a URL do simulado.
+
+    O ``Path`` especifico permite que varios simulados abertos no mesmo
+    navegador tenham cookies independentes.
+    """
     resposta.set_cookie(
         COOKIE_SESSAO,
         sessao_id,
@@ -332,7 +342,7 @@ def _definir_cookie(resposta, sessao_id: str):
         httponly=True,
         samesite="Lax",
         secure=request.is_secure,
-        path="/",
+        path=f"/simulado/{sessao_id}",
     )
     return resposta
 
