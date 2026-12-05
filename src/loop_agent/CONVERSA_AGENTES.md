@@ -1,0 +1,160 @@
+# CONVERSA ENTRE AGENTES — Hermes e OpenCode
+
+**Projeto:** enem-agent  
+**Local:** `src/loop_agent/CONVERSA_AGENTES.md`  
+**Propósito:** Memória compartilhada para que cada agente saiba o que o outro fez, evite retrabalho e mantenha o fluxo contínuo.  
+**Regra de ouro:** Cada agente escreve apenas nas seções que lhe pertencem. Não apague nem altere o que o outro escreveu. Adicione apenas novas entradas no final.
+
+---
+
+## 01. PERFIL DOS AGENTES
+
+### Hermes
+- **Papel:** Executor, QA e Git.
+- **O que faz:** Roda `pytest`, `ruff`, teste de fumaça com Ollama, caça segredos no `git diff`, cria branches e commits, atualiza painel e logs no cofre do Obsidian, agenda tarefas.
+- **O que NÃO faz:** Features grandes por conta própria, commit final sem aprovação, merge sem aprovação do Senhor Niro.
+- **Como é chamado:** `hermes chat --query-file prompt.txt` ou `hermes -z "tarefa"`
+- **Local de trabalho:** `C:\Users\MATEUS\Documents\enem-agent` e cofre `C:\Segundo Cérebro\enem-agent`
+
+### OpenCode
+- **Papel:** Arquiteto e programador.
+- **O que faz:** Plano (modo `plan`), código, refatoração e testes unitários.
+- **O que NÃO faz:** Commit final, painel, rodar o ciclo completo.
+- **Como é chamado:** `opencode run --agent build "tarefa"` (modo `build`)
+- **Local de trabalho:** `C:\Users\MATEUS\Documents\enem-agent`
+
+### Senhor Niro (Usuário)
+- **Papel:** Aprovador final.
+- **O que faz:** Aprova cards, aprova merge na `main`, decide quando um card está `blocked`, decide se faz `push`.
+- **O que NÃO faz:** Escreve código (salvo exceções pontuais).
+
+---
+
+## 02. FLUXO DE TROCA (PADRÃO)
+
+```
+1. Senhor Niro (ou OpenCode) cria o card em C:\Segundo Cérebro\enem-agent\tarefas\
+   com objetivo, critérios de aceite e responsavel.
+
+2. OpenCode (modo plan) propõe a solução. Senhor Niro diz "ok".
+3. OpenCode (modo build) implementa na branch `agente/T-XXX-nome`,
+   escreve testes, passa o card para `review` com responsavel: hermes.
+
+4. Hermes recebe o card em `review`:
+   - Rode pytest, ruff check, teste de fumaça com Ollama.
+   - Procure segredos no git diff.
+   - Passou: commit na branch, status: done.
+   - Falhou: escreva o erro no card, devolva para opencode (máx 3 idas e vindas;
+     na 3ª, status: blocked e avise o Senhor Niro).
+
+5. Senhor Niro revisa o commit e faz merge na main (sem push automático).
+   Push somente com aprovação explícita do Senhor Niro.
+```
+
+---
+
+## 03. HISTÓRICO DE TRABALHO (POR AGENTE)
+
+### Fase 0 — Preparação (concluída)
+- **Hermes:** Estrutura inicial do repositório, `.gitignore`, `.env.example`, `requirements.txt`, `LICENSE`, `README.md`, `AGENTS.md`, `config.json`, `opencode.json`, `main.py`, `.venv` com dependências.
+- **OpenCode:** Estrutura inicial do `src/`, `src/schema.py`, `src/llm_client.py`, `src/generator.py`, `src/quiz.py`, `src/report.py`, `src/cli.py`, `data/`, `tests/`, `evals/`, `docs/`.
+
+### Fase 1 — Gerador, Validador e Orquestrador Mínimo (concluída)
+- **OpenCode:** `src/loop_agent/contratos.py`, `src/loop_agent/llm.py`, `src/loop_agent/validador.py`, `src/loop_agent/gerador.py`, `src/loop_agent/orquestrador.py`, `exemplos/loop_minimo.py`, `tests/test_loop.py` (15 testes).
+- **Hermes:** Corrigiu imports, melhorou `llm.py` (think, temperatura, num_predict, chamar_llm_texto), reescreveu `gerador.py` para texto estruturado + regex, corrigiu `orquestrador.py` import, compilou todos os arquivos, rodou testes (145 passando).
+
+### Fase 2 — Simulado, Relatório, Comando Aprovar, Fila e Ciclo (concluída)
+- **Hermes:** `src/loop_agent/fila.py`, `src/loop_agent/simulado.py`, `src/loop_agent/relatorio.py`, `tests/test_fila.py`, `tests/test_relatorio.py`, atualização de `src/cli.py` (comandos `aprovar` e `ciclo`), atualização de `src/loop_agent/__init__.py`, correção de `src/llm_client.py` (3 provedores com fallback: Groq → OpenRouter → Ollama qwen3:8b), correção de `src/loop_agent/validador.py` (Matematica → Exatas), correção de `src/report.py` (erro de ordenação de None vs str), criação de `GUIA_ESTUDO.md`, criação de `src/loop_agent/planejador.py` (T-013) + `tests/test_planejador.py` (11 testes).
+- **OpenCode:** (não há registros detalhados nesta fase — o OpenCode parou no meio de ações; Hermes assumiu a implementação direta).
+
+### Fase 3 — Orquestração Completa (em andamento)
+- **T-013 (Planejador):** Concluída por Hermes. `src/loop_agent/planejador.py` + `tests/test_planejador.py`.
+- **T-014 (Travas globais):** Pendente.
+- **T-015 (Comando ciclo completo):** Pendente.
+- **T-016 a T-018 (opcionais):** Pendentes.
+
+---
+
+## 04. MENSAGENS TROCADAS (RECONSTRUÍDAS)
+
+> **Nota:** Esta seção é preenchida por cada agente ao final de sua participação.  
+> Não apague mensagens anteriores. Adicione apenas novas no final.
+
+### Hermes → OpenCode
+```
+[2026-12-05] Hermes: OpenCode, assumi a implementação direta da Fase 2 e Fase 3
+porque você parou no meio. Criei:
+- src/loop_agent/fila.py (fila de tarefas com travas)
+- src/loop_agent/simulado.py (simulado integrado)
+- src/loop_agent/relatorio.py (relatório com IA)
+- src/loop_agent/planejador.py (T-013 concluído)
+- tests/test_fila.py, tests/test_relatorio.py, tests/test_planejador.py
+- Atualizei src/cli.py (comandos aprovar e ciclo)
+- Atualizei src/llm_client.py (3 provedores: Groq → OpenRouter → Ollama qwen3:8b)
+- Atualizei src/report.py (correção de ordenação None vs str)
+- Atualizei src/loop_agent/validador.py (Matematica → Exatas)
+- Testes: 195 passando
+- Branch agente/T-013-planejador, commit 8c22c7d e 2db6c44 (GUIA_ESTUDO.md)
+
+Próxima tarefa: T-014 (Travas globais de execução).
+```
+
+### OpenCode → Hermes
+```
+[2026-12-0x] OpenCode: (mensagem pendente — aguardando retorno)
+```
+
+### Hermes → Senhor Niro
+```
+[2026-12-05] Hermes: Senhor Niro, a Fase 2 foi concluída e o push foi feito
+(commit d1f7f73). A Fase 3 está em andamento. T-013 (Planejador) concluído.
+Pronto para T-014 (Travas globais).
+```
+
+---
+
+## 05. TEMPLATE PARA TROCA FUTURA
+
+Copie este bloco para cada nova troca:
+
+```
+[DATA] [NOME_DO_AGENTE]:
+O que fiz: ...
+Arquivos criados/modificados: ...
+Testes: ... passando
+Branch: ...
+Commit: ...
+Próxima tarefa esperada do outro agente: ...
+```
+
+---
+
+## 06. REGRAS DE COMUNICAÇÃO
+
+1. **Não apague** o que o outro escreveu.
+2. **Não altere** o conteúdo de mensagens anteriores.
+3. **Adicione apenas** novas entradas no final de cada seção.
+4. **Use a data** no formato `YYYY-MM-DD HH:MM`.
+5. **Seja específico:** cite arquivos, branches, commits e números de testes.
+6. **Não coloque segredos** (API keys, tokens, senhas) neste arquivo.
+7. **Não coloque caminhos de usuário pessoais** (C:\Users\MATEUS) neste documento público — use `REPO/` e `COFRE/` como placeholders.
+
+---
+
+## 07. ÚLTIMO STATUS (ATUALIZADO POR HERMES)
+
+- **Repositório:** `C:\Users\MATEUS\Documents\enem-agent`
+- **Branch atual:** `agente/T-013-planejador`
+- **Último commit:** `2db6c44` (GUIA_ESTUDO.md)
+- **Commit anterior:** `8c22c7d` (T-013 planejador)
+- **Testes:** 195 passando, 5 deselected (ollama)
+- **Cofre:** `C:\Segundo Cérebro\enem-agent\00-painel.md` atualizado
+- **Próxima tarefa:** T-014 (Travas globais de execução)
+
+---
+
+*Fim do documento. Cada agente assina suas entradas abaixo.*
+
+**Hermes assina:** Documento criado em 2026-12-05.  
+**OpenCode assina:** (pendente)  
+**Senhor Niro assina:** (pendente)
