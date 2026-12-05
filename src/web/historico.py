@@ -17,11 +17,8 @@ def _numero(valor: Any) -> float:
         return 0.0
 
 
-def carregar_historico(
-    limite: int = 50,
-    caminho: Path | None = None,
-) -> list[dict[str, Any]]:
-    """Agrupa registros de ``historico.jsonl`` por sessao.
+def _carregar_grupos(caminho: Path | None = None) -> dict[str, dict[str, Any]]:
+    """Agrupa os registros de ``historico.jsonl`` por sessao.
 
     Sessoes da interface web possuem ``sessao_id``. Sessoes antigas da CLI
     nao possuem, entao sao agrupadas pelo minuto do registro (a CLI grava
@@ -29,7 +26,7 @@ def carregar_historico(
     """
     arquivo = caminho or quiz_mod.HISTORICO_FILE
     if not arquivo.exists():
-        return []
+        return {}
 
     grupos: dict[str, dict[str, Any]] = {}
     try:
@@ -59,8 +56,10 @@ def carregar_historico(
                         "tempos": 0,
                         "areas": {},
                         "tipos_erro": {},
+                        "registros": [],
                     },
                 )
+                grupo["registros"].append(registro)
                 if data and (not grupo["data"] or data < grupo["data"]):
                     grupo["data"] = data
                 grupo["total"] += 1
@@ -84,20 +83,44 @@ def carregar_historico(
                         grupo["tipos_erro"].get(str(tipo), 0) + 1
                     )
     except OSError:
-        return []
+        return {}
 
-    sessoes: list[dict[str, Any]] = []
-    for grupo in grupos.values():
-        total = grupo["total"]
-        grupo["percentual"] = (grupo["acertos"] / total * 100) if total else 0.0
-        grupo["tempo_medio"] = (
-            grupo["tempo_total"] / grupo["tempos"] if grupo["tempos"] else 0.0
-        )
-        grupo["data_formatada"] = formatar_data_hora(grupo["data"])
-        grupo["areas"] = dict(
-            sorted(grupo["areas"].items(), key=lambda item: item[0].lower())
-        )
-        sessoes.append(grupo)
+    return grupos
 
+
+def _finalizar_grupo(grupo: dict[str, Any]) -> None:
+    """Calcula os campos derivados usados pela interface."""
+    total = grupo["total"]
+    grupo["percentual"] = (grupo["acertos"] / total * 100) if total else 0.0
+    grupo["tempo_medio"] = (
+        grupo["tempo_total"] / grupo["tempos"] if grupo["tempos"] else 0.0
+    )
+    grupo["data_formatada"] = formatar_data_hora(grupo["data"])
+    grupo["areas"] = dict(
+        sorted(grupo["areas"].items(), key=lambda item: item[0].lower())
+    )
+
+
+def carregar_historico(
+    limite: int = 50,
+    caminho: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Retorna as sessoes do historico, mais recentes primeiro."""
+    grupos = _carregar_grupos(caminho)
+    sessoes = list(grupos.values())
+    for grupo in sessoes:
+        _finalizar_grupo(grupo)
     sessoes.sort(key=lambda sessao: sessao["data"], reverse=True)
     return sessoes[:limite]
+
+
+def carregar_sessao_historico(
+    historico_id: str,
+    caminho: Path | None = None,
+) -> dict[str, Any] | None:
+    """Busca uma sessao especifica no historico persistido."""
+    grupo = _carregar_grupos(caminho).get(historico_id)
+    if grupo is None:
+        return None
+    _finalizar_grupo(grupo)
+    return grupo

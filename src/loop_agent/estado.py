@@ -7,14 +7,14 @@ mesmo tempo.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import time
 from pathlib import Path
 from typing import Any
 
-from src.config import BASE_DIR, USER_DIR
-
+from src.config import BASE_DIR
 
 DADOS_DIR = BASE_DIR / "data"
 ESTADO_FILE = DADOS_DIR / "estado.json"
@@ -94,7 +94,9 @@ def hash_questao(enunciado: str, alternativas: list[str]) -> str:
     texto = " ".join(enunciado.lower().split()) + "|" + "|".join(
         a.strip().lower() for a in alternativas
     )
-    return hashlib.sha1(texto.encode("utf-8")).hexdigest()[:16]
+    return hashlib.sha1(
+        texto.encode("utf-8"), usedforsecurity=False
+    ).hexdigest()[:16]
 
 
 def esta_travar() -> bool:
@@ -118,7 +120,5 @@ def criar_trava(agente: str) -> None:
 
 
 def remover_trava() -> None:
-    try:
+    with contextlib.suppress(FileNotFoundError):
         TRAVA_FILE.unlink()
-    except FileNotFoundError:
-        pass

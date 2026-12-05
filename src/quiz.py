@@ -81,6 +81,38 @@ def _conjuntos_processados(demo: bool = False) -> list[tuple[int, list[dict]]]:
     return conjuntos
 
 
+def _questoes_geradas_verificadas() -> list[dict]:
+    """Le as questoes de IA aprovadas que entram no simulado."""
+    if not QUESTOES_GERADAS_FILE.exists():
+        return []
+    with open(QUESTOES_GERADAS_FILE, encoding="utf-8") as arquivo:
+        dados = json.load(arquivo)
+    if not isinstance(dados, list):
+        raise ValueError("questoes_geradas.json deve conter uma lista de questoes")
+    return [questao for questao in dados if questao.get("verificada") == "sim"]
+
+
+def _conjuntos_para_contagem(demo: bool = False) -> list[list[dict]]:
+    """Conjuntos usados por carregar_questoes e pelas contagens da interface.
+
+    Inclui as questoes geradas aprovadas para que os numeros exibidos no
+    formulario sejam os mesmos numeros que o simulado realmente entrega.
+    """
+    conjuntos = [dados for _, dados in _conjuntos_processados(demo)]
+    if not demo:
+        geradas = _questoes_geradas_verificadas()
+        if geradas:
+            conjuntos.append(geradas)
+    return conjuntos
+
+
+def _questao_utilizavel(questao: dict, com_figuras: bool) -> bool:
+    """Indica se a questao pode entrar no simulado com a preferencia atual."""
+    if not all(questao.get(f"alternativa_{letra}") for letra in "abcde"):
+        return False
+    return com_figuras or not questao.get("tem_imagem")
+
+
 def carregar_questoes(
     ano: int | None = None,
     area: str | None = None,
@@ -93,20 +125,7 @@ def carregar_questoes(
     """Carrega questoes oficiais e geradas revisadas com filtros opcionais."""
     questoes: list[dict] = []
 
-    conjuntos_de_questoes: list[list[dict]] = [
-        dados for _, dados in _conjuntos_processados(demo)
-    ]
-
-    if not demo and QUESTOES_GERADAS_FILE.exists():
-        with open(QUESTOES_GERADAS_FILE, encoding="utf-8") as arquivo:
-            questoes_geradas = json.load(arquivo)
-        if not isinstance(questoes_geradas, list):
-            raise ValueError("questoes_geradas.json deve conter uma lista de questoes")
-        conjuntos_de_questoes.append(
-            [questao for questao in questoes_geradas if questao.get("verificada") == "sim"]
-        )
-
-    for conjunto in conjuntos_de_questoes:
+    for conjunto in _conjuntos_para_contagem(demo):
         for questao in conjunto:
             if ano is not None and questao.get("ano") != ano:
                 continue
@@ -123,9 +142,7 @@ def carregar_questoes(
                     continue
             if habilidade is not None and questao.get("habilidade") != habilidade:
                 continue
-            if not com_figuras and questao.get("tem_imagem"):
-                continue
-            if not all(questao.get(f"alternativa_{letra}") for letra in "abcde"):
+            if not _questao_utilizavel(questao, com_figuras):
                 continue
             questoes.append(questao)
 
@@ -164,27 +181,42 @@ def listar_niveis_disponiveis(demo: bool = False) -> list[str]:
     return sorted(niveis)
 
 
+def ordenar_codigo_habilidade(codigo: str) -> tuple[int, int | str]:
+    """Ordena H2 antes de H10 sem quebrar codigos nao numericos."""
+    try:
+        return (0, int(codigo))
+    except (TypeError, ValueError):
+        return (1, str(codigo))
+
+
 def listar_habilidades_disponiveis(
     ano: int | None = None,
     area: str | None = None,
     demo: bool = False,
+    com_figuras: bool = False,
 ) -> list[dict]:
     """Lista habilidades do INEP com area, quantidade e anos de origem.
 
     O codigo da habilidade (H1, H2, ...) se repete entre areas, por isso a
     area faz parte da chave. A interface web usa esses dados para montar o
     filtro sem misturar, por exemplo, Humanas H1 com Natureza H1.
+
+    A contagem considera apenas questoes que o simulado consegue entregar
+    com a preferencia atual de figuras. Assim, o numero exibido no filtro
+    e o mesmo numero retornado ao seleciona-lo.
     """
     habilidades: dict[tuple[str, str], dict] = {}
-    for ano_conjunto, dados in _conjuntos_processados(demo):
-        if ano is not None and ano_conjunto != ano:
-            continue
-        for questao in dados:
+    for conjunto in _conjuntos_para_contagem(demo):
+        for questao in conjunto:
             codigo = questao.get("habilidade")
             if not codigo:
                 continue
+            if ano is not None and questao.get("ano") != ano:
+                continue
             area_questao = str(questao.get("area") or "Área não informada")
             if area is not None and normalizar_texto(area_questao) != normalizar_texto(area):
+                continue
+            if not _questao_utilizavel(questao, com_figuras):
                 continue
             chave = (area_questao, str(codigo))
             item = habilidades.setdefault(
@@ -204,17 +236,24 @@ def listar_habilidades_disponiveis(
         }
         for item in sorted(
             habilidades.values(),
-            key=lambda valor: (valor["area"], int(valor["codigo"])),
+            key=lambda valor: (
+                valor["area"],
+                ordenar_codigo_habilidade(valor["codigo"]),
+            ),
         )
     ]
 
 
-def estatisticas_banco(demo: bool = False) -> dict:
-    """Resume o banco local de questoes para a interface web.
+def estatisticas_filtros(
+    demo: bool = False,
+    com_figuras: bool = False,
+) -> dict:
+    """Conta apenas as questoes disponiveis para o filtro informado.
 
-    Le apenas os arquivos processados (que ficam fora do Git) ou o conjunto
-    de demonstracao. O resultado nao inclui textos de questoes, somente
-    contagens agregadas.
+    Diferente de :func:`estatisticas_banco`, esta funcao aplica as mesmas
+    regras de :func:`carregar_questoes`: alternativas completas e, por
+    padrao, nenhuma questao com figura. E a fonte das contagens exibidas no
+    formulario de novo simulado.
     """
     anos: dict[int, int] = {}
     areas: dict[str, int] = {}
@@ -226,15 +265,88 @@ def estatisticas_banco(demo: bool = False) -> dict:
     }
     habilidades_por_area: dict[str, int] = {}
     total = 0
+
+    for conjunto in _conjuntos_para_contagem(demo):
+        for questao in conjunto:
+            if not _questao_utilizavel(questao, com_figuras):
+                continue
+            total += 1
+
+            ano_questao = questao.get("ano")
+            if ano_questao is not None:
+                try:
+                    ano_int = int(ano_questao)
+                except (TypeError, ValueError):
+                    pass
+                else:
+                    anos[ano_int] = anos.get(ano_int, 0) + 1
+
+            area = str(questao.get("area") or "Área não informada")
+            areas[area] = areas.get(area, 0) + 1
+
+            nivel = questao.get("nivel")
+            if nivel in ("facil", "medio", "dificil"):
+                niveis[nivel] += 1
+            else:
+                niveis["nao_classificado"] += 1
+
+            if questao.get("habilidade"):
+                habilidades_por_area[area] = habilidades_por_area.get(area, 0) + 1
+
+    return {
+        "total": total,
+        "anos": dict(sorted(anos.items())),
+        "areas": dict(sorted(areas.items(), key=lambda item: item[0])),
+        "niveis": niveis,
+        "habilidades_por_area": dict(
+            sorted(habilidades_por_area.items(), key=lambda item: item[0])
+        ),
+    }
+
+
+def estatisticas_banco(demo: bool = False) -> dict:
+    """Resume o banco local de questoes para a interface web.
+
+    Le os mesmos conjuntos de :func:`carregar_questoes` (processados e
+    geradas aprovadas) ou o conjunto de demonstracao. O resultado nao inclui
+    textos de questoes, somente contagens agregadas. ``total`` conta apenas
+    questoes com as cinco alternativas; ``total_bruto`` preserva o numero de
+    registros lidos.
+    """
+    anos: dict[int, int] = {}
+    areas: dict[str, int] = {}
+    niveis: dict[str, int] = {
+        "facil": 0,
+        "medio": 0,
+        "dificil": 0,
+        "nao_classificado": 0,
+    }
+    habilidades_por_area: dict[str, int] = {}
+    total = 0
+    total_bruto = 0
+    sem_alternativas = 0
     com_nivel = 0
     com_habilidade = 0
     com_imagem = 0
 
-    for ano, dados in _conjuntos_processados(demo):
-        anos[ano] = len(dados)
-        total += len(dados)
+    for conjunto in _conjuntos_para_contagem(demo):
+        total_bruto += len(conjunto)
 
-        for questao in dados:
+        for questao in conjunto:
+            if not _questao_utilizavel(questao, com_figuras=True):
+                sem_alternativas += 1
+                continue
+
+            total += 1
+            ano_questao = questao.get("ano")
+            if ano_questao is not None:
+                try:
+                    ano_int = int(ano_questao)
+                except (TypeError, ValueError):
+                    pass
+                else:
+                    anos[ano_int] = anos.get(ano_int, 0) + 1
+
             area = str(questao.get("area") or "Área não informada")
             areas[area] = areas.get(area, 0) + 1
 
@@ -253,6 +365,8 @@ def estatisticas_banco(demo: bool = False) -> dict:
 
     return {
         "total": total,
+        "total_bruto": total_bruto,
+        "sem_alternativas": sem_alternativas,
         "anos": dict(sorted(anos.items())),
         "areas": dict(sorted(areas.items(), key=lambda item: item[0])),
         "niveis": niveis,
@@ -340,6 +454,7 @@ class Quiz:
                     "ano": questao.get("ano"),
                     "area": questao.get("area"),
                     "nivel": questao.get("nivel"),
+                    "habilidade": questao.get("habilidade"),
                     "resposta": resposta["resposta_usuario"],
                     "correto": resposta["acertou"],
                     "tempo_s": resposta["tempo_s"],

@@ -107,36 +107,68 @@
     const contagem = $("#contagem-total");
     const tempo = $("#tempo-estimado");
     const resumoFiltros = $("#resumo-filtros");
+    const figuras = formSimulado.querySelector('input[name="com_figuras"][type="checkbox"]');
+    const figurasAtivas = () => Boolean(figuras && figuras.checked);
 
     const opcoesOriginais = habilidade
       ? $$("option", habilidade)
           .filter((opcao) => opcao.value)
           .map((opcao) => ({
             valor: opcao.value,
-            rotulo: opcao.textContent.trim(),
+            rotulo: opcao.dataset.rotulo || opcao.textContent.trim().split(" · ")[0],
             area: opcao.dataset.area || "",
             anos: (opcao.dataset.anos || "").split(",").filter(Boolean),
+            totalPadrao: Number(opcao.dataset.total || 0),
+            totalFiguras: Number(opcao.dataset.totalFiguras || 0),
           }))
       : [];
 
-    const criarOpcao = (item) => {
+    const criarOpcao = (item, total) => {
       const opcao = document.createElement("option");
       opcao.value = item.valor;
-      opcao.textContent = item.rotulo;
+      opcao.textContent = `${item.rotulo} · ${numero.format(total)} questão(ões)`;
       opcao.dataset.area = item.area;
       opcao.dataset.anos = item.anos.join(",");
+      opcao.dataset.rotulo = item.rotulo;
+      opcao.dataset.total = String(item.totalPadrao);
+      opcao.dataset.totalFiguras = String(item.totalFiguras);
       return opcao;
+    };
+
+    const atualizarOpcoesFixas = () => {
+      const comFiguras = figurasAtivas();
+      [ano, area, nivel].forEach((select) => {
+        if (!select) return;
+        $$("option", select).forEach((opcao) => {
+          if (!opcao.value) return;
+          const total = Number(
+            comFiguras ? opcao.dataset.totalFiguras : opcao.dataset.total
+          );
+          const rotulo = opcao.dataset.rotulo || opcao.textContent.split(" · ")[0];
+          const sufixo = select === nivel ? "" : " questões";
+          opcao.disabled = total === 0;
+          opcao.textContent = `${rotulo} · ${numero.format(total)}${sufixo}`;
+        });
+        if (select.value) {
+          const escolhida = $$("option", select).find(
+            (opcao) => opcao.value === select.value
+          );
+          if (escolhida && escolhida.disabled) select.value = "";
+        }
+      });
     };
 
     const reconstruirHabilidades = () => {
       if (!habilidade) return;
       const anoEscolhido = ano ? ano.value : "";
       const areaEscolhida = area ? area.value : "";
+      const comFiguras = figurasAtivas();
       const selecionada = habilidade.value;
       const disponiveis = opcoesOriginais.filter((item) => {
         const combinaAno = !anoEscolhido || item.anos.includes(anoEscolhido);
         const combinaArea = !areaEscolhida || item.area === areaEscolhida;
-        return combinaAno && combinaArea;
+        const total = comFiguras ? item.totalFiguras : item.totalPadrao;
+        return combinaAno && combinaArea && total > 0;
       });
 
       habilidade.innerHTML = "";
@@ -156,7 +188,8 @@
         const grupo = document.createElement("optgroup");
         grupo.label = nomeArea;
         itens.forEach((item) => {
-          const opcao = criarOpcao(item);
+          const total = comFiguras ? item.totalFiguras : item.totalPadrao;
+          const opcao = criarOpcao(item, total);
           if (item.valor === selecionada && (!areaEscolhida || item.area === areaEscolhida)) {
             opcao.selected = true;
           }
@@ -207,18 +240,42 @@
         if (campo && campo.value) parametros.set(campo.name, campo.value);
       });
       if (quantidade) parametros.set("quantidade", quantidade.value);
-      const figuras = formSimulado.querySelector('input[name="com_figuras"][type="checkbox"]');
-      if (figuras && figuras.checked) parametros.set("com_figuras", "1");
+      if (figurasAtivas()) parametros.set("com_figuras", "1");
 
       fetch(`/api/contagem?${parametros.toString()}`, {
         headers: { Accept: "application/json" },
       })
         .then((resposta) => (resposta.ok ? resposta.json() : Promise.reject(resposta)))
         .then((dados) => {
-          contagem.textContent = numero.format(dados.total || 0);
+          const total = Number(dados.total || 0);
+          contagem.textContent = numero.format(total);
+          if (quantidade) {
+            const pedida = Number(quantidade.value);
+            quantidade.max = String(Math.max(1, total));
+            const excedeu = total > 0 && pedida > total;
+            if (excedeu) {
+              quantidade.value = String(total);
+              if (quantidadeValor) quantidadeValor.textContent = quantidade.value;
+              if (quantidadeResumo) quantidadeResumo.textContent = quantidade.value;
+              $$(".chip-quantidade").forEach((chip) => {
+                chip.classList.toggle(
+                  "ativo",
+                  chip.dataset.quantidade === quantidade.value
+                );
+              });
+              atualizarResumo();
+            }
+            const aviso = $("#quantidade-aviso");
+            if (aviso) {
+              aviso.hidden = !excedeu;
+              aviso.textContent = excedeu
+                ? `Você pediu ${numero.format(pedida)}, mas só há ${numero.format(total)} questão(ões) com estes filtros.`
+                : "";
+            }
+          }
           const qtd = quantidade ? Number(quantidade.value) : 10;
-          const minutos = Math.max(1, Math.round((Math.min(qtd, dados.total || 0) * 2)));
-          if (tempo) tempo.textContent = dados.total ? `~${minutos} min` : "—";
+          const minutos = Math.max(1, Math.round((Math.min(qtd, total) * 2)));
+          if (tempo) tempo.textContent = total ? `~${minutos} min` : "—";
         })
         .catch(() => {
           contagem.textContent = "—";
@@ -271,14 +328,16 @@
       sincronizarQuantidade();
     }
 
-    const figuras = formSimulado.querySelector('input[name="com_figuras"][type="checkbox"]');
     if (figuras) {
       figuras.addEventListener("change", () => {
+        atualizarOpcoesFixas();
+        reconstruirHabilidades();
         atualizarResumo();
         agendar();
       });
     }
 
+    atualizarOpcoesFixas();
     reconstruirHabilidades();
     atualizarResumo();
     atualizarContagem();

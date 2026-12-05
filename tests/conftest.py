@@ -5,7 +5,6 @@ de modo que so o Ollama local esteja ativo durante os testes. Testes que
 precisam de Groq devem usar monkeypatch.setenv("GROQ_API_KEY", ...) explicitamente.
 """
 
-import os
 import pytest
 
 

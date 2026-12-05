@@ -10,9 +10,8 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from src.loop_agent.contratos import QuestaoGerada
+from src.loop_agent.estado import hash_questao, ler_estado, salvar_estado
 from src.loop_agent.llm import chamar_llm_texto
-from src.loop_agent.estado import hash_questao, salvar_estado, ler_estado
 
 SISTEMA_GERADOR = (
     "Voce e um professor de cursinho do ENEM. Crie UMA questao de multipla "
@@ -48,7 +47,7 @@ def gerar_questao_loop(
     topico: str,
     area: str,
     assunto: str,
-    chamar_llm_json_fn,
+    chamar_llm_json_fn,  # noqa: ARG001 - mantido na API para o orquestrador
     estado: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Gera uma questao dentro do loop de agentes.
@@ -154,7 +153,9 @@ def gerar_questao_loop(
             "erro": "enunciado nao encontrado na resposta",
             "questao": None,
         }
-    if not alternativa_a or not alternativa_b or not alternativa_c or not alternativa_d or not alternativa_e:
+    if not all(
+        (alternativa_a, alternativa_b, alternativa_c, alternativa_d, alternativa_e)
+    ):
         return {
             "sucesso": False,
             "erro": "alternativas incompletas na resposta",
@@ -171,10 +172,7 @@ def gerar_questao_loop(
     h = hash_questao(enunciado, alternativas)
 
     # Monta a questao padronizada
-    alternativas = [alternativa_a, alternativa_b, alternativa_c, alternativa_d, alternativa_e]
-    h = hash_questao(enunciado, alternativas)
-
-    questao = {
+    questao: dict[str, Any] = {
         "id_questao": "gerada-" + h[:12],
         "ano": 2027,
         "caderno": None,

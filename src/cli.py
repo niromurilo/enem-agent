@@ -25,21 +25,14 @@ from src.llm_client import (
     verificar_questao_gerada,
 )
 from src.loop_agent.contratos import Resultado
-from src.loop_agent.estado import ler_estado, salvar_estado
-from src.loop_agent.fila import (
-    criar_tarefa,
-    pegar_tarefa,
-    concluir_tarefa,
-    contar_por_status,
-)
 from src.loop_agent.orquestrador import orquestrar
 from src.loop_agent.relatorio import gerar_relatorio_simulado
 from src.loop_agent.simulado import (
-    carregar_questoes_simulado,
-    aplicar_simulado,
+    aplicar_simulado as aplicar_simulado_loop,
 )
+from src.loop_agent.simulado import carregar_questoes_simulado
 from src.quiz import (
-    aplicar_simulado as aplicar_simulado_quiz,
+    aplicar_simulado,
     listar_anos_disponiveis,
     listar_areas_disponiveis,
     listar_niveis_disponiveis,
@@ -313,9 +306,12 @@ def _montar_questoes_simulado(area: str, quantidade: int) -> list[dict]:
 def _executar_simulado_ciclo(questoes: list[dict]) -> dict:
     """Etapa 4 do ciclo: roda o simulado interativo."""
     sessao_id = "ciclo-" + str(int(time.time()))
-    resultado = aplicar_simulado(questoes, sessao_id=sessao_id)
+    resultado = aplicar_simulado_loop(questoes, sessao_id=sessao_id)
     print()
-    print(f"Simulado encerrado: {resultado['acertos']}/{resultado['total']} acertos ({resultado['percentual']}%)")
+    print(
+        f"Simulado encerrado: {resultado['acertos']}/{resultado['total']} acertos "
+        f"({resultado['percentual']}%)"
+    )
     return resultado
 
 
@@ -338,7 +334,7 @@ def _executar_comando_ciclo(args: argparse.Namespace) -> None:
     resultado = _executar_ciclo_geracao(args.topico, args.area, args.assunto, args.meta)
 
     # 2. APROVAR
-    aprovadas = _aprovar_questoes_para_simulado(resultado.questoes_aprovadas)
+    _aprovar_questoes_para_simulado(resultado.questoes_aprovadas)
 
     # 3. MONTAR SIMULADO
     questoes_simulado = _montar_questoes_simulado(args.area, args.questoes_simulado)
@@ -388,12 +384,20 @@ def _criar_parser_comandos() -> argparse.ArgumentParser:
     aprovar = subcomandos.add_parser("aprovar", help="Aprova questao gerada como aprovada_humana")
     aprovar.add_argument("id_questao", help="Identificador da questao gerada")
 
-    ciclo = subcomandos.add_parser("ciclo", help="Roda o ciclo completo: gerar, validar, aprovar, simular, relatar")
+    ciclo = subcomandos.add_parser(
+        "ciclo",
+        help="Roda o ciclo completo: gerar, validar, aprovar, simular, relatar",
+    )
     ciclo.add_argument("topico", help="Topico para gerar questoes")
     ciclo.add_argument("--area", default="Matematica", help="Area do conhecimento")
     ciclo.add_argument("--assunto", default="Geral", help="Assunto da questao")
     ciclo.add_argument("--meta", type=int, default=1, help="Numero de questoes aprovadas alvo")
-    ciclo.add_argument("--questoes-simulado", type=int, default=5, help="Numero de questoes no simulado")
+    ciclo.add_argument(
+        "--questoes-simulado",
+        type=int,
+        default=5,
+        help="Numero de questoes no simulado",
+    )
 
     geradas = subcomandos.add_parser("geradas", help="Listar questoes geradas")
     geradas.add_argument("--pendentes", action="store_true", help="Mostrar apenas pendentes")
@@ -463,7 +467,10 @@ def main() -> None:
             questao["status"] = "aprovada_humana"
             questao["verificada"] = "sim"
             salvar_questao_gerada(questao)
-            print(f"Questao {args.id_questao} aprovada como aprovada_humana e liberada para o simulado.")
+            print(
+                f"Questao {args.id_questao} aprovada como aprovada_humana "
+                "e liberada para o simulado."
+            )
         elif args.comando == "ciclo":
             _executar_comando_ciclo(args)
         elif args.comando == "geradas":

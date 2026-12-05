@@ -9,14 +9,11 @@ Se ambos aprovam, a questao recebe status 'validada_auto'.
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
-from src.loop_agent.contratos import Parecer, QuestaoGerada
-from src.loop_agent.estado import hash_questao, ler_estado
-from src.loop_agent.llm import chamar_llm_texto
+from src.loop_agent.contratos import Parecer
+from src.loop_agent.estado import hash_questao
 from src.texto import normalizar_texto
-
 
 AREAS_VALIDAS = {"Exatas", "Linguagens", "Natureza", "Humanas"}
 
@@ -87,10 +84,10 @@ def validar_regras(questao: dict[str, Any], estado: dict[str, Any]) -> list[str]
 
 
 def avaliar_com_ia(
-    questao: dict[str, Any],
-    sistema_validador: str,
-    chamar_llm_texto_fn,
-    tentativas: int = 2,
+    _questao: dict[str, Any],
+    _sistema_validador: str,
+    _chamar_llm_json,
+    _tentativas: int = 2,
 ) -> Parecer:
     """Validador 2: IA resolve a questao SEM ver o gabarito.
 
@@ -108,7 +105,7 @@ def avaliar_com_ia(
 def validar_questao(
     questao: dict[str, Any],
     estado: dict[str, Any],
-    chamar_llm_texto_fn,
+    chamar_llm_json,
     sistema_validador: str,
 ) -> tuple[bool, list[str], str]:
     """Executa os dois validadores em sequencia.
@@ -121,7 +118,7 @@ def validar_questao(
         return False, problemas_regras, ""
 
     # Validador 2: IA resolvendo sem ver o gabarito
-    parecer = avaliar_com_ia(questao, sistema_validador, chamar_llm_texto_fn)
+    parecer = avaliar_com_ia(questao, sistema_validador, chamar_llm_json)
     if not parecer.aprovado:
         return False, parecer.problemas, parecer.justificativa
 

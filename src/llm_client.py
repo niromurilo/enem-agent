@@ -236,16 +236,20 @@ class LLMClient:
 
     def _chamar_provider(
         self,
-        provider: str,
+        provider: str | None,
         messages: list[dict[str, str]],
         timeout: int,
         temperature: float | None = None,
         num_predict: int | None = None,
         schema: dict[str, Any] | None = None,
     ) -> str:
-        """Despacho por nome de provedor (API antiga)."""
+        """Despacho por nome de provedor (API antiga).
+
+        ``None`` usa o primeiro provedor configurado, o que mantem a chamada
+        segura quando ainda nao ha provedor efetivo definido.
+        """
         for p in self.provedores:
-            if p.nome == provider:
+            if provider is None or p.nome == provider:
                 return self._chamar_provedor(
                     p, messages, timeout, temperature, num_predict, schema
                 )
@@ -309,11 +313,17 @@ class LLMClient:
     ) -> str:
         """Chama um provedor especifico e retorna o conteudo da resposta."""
         if provedor.tipo == "groq":
-            return self._chamar_groq(provedor, messages, timeout, temperature, num_predict, schema)
+            return self._chamar_groq(
+                provedor, messages, timeout, temperature, num_predict, schema
+            )
         elif provedor.tipo == "openrouter":
-            return self._chamar_openrouter(provedor, messages, timeout, temperature, num_predict, schema)
+            return self._chamar_openrouter(
+                provedor, messages, timeout, temperature, num_predict, schema
+            )
         elif provedor.tipo == "ollama":
-            return self._chamar_ollama(provedor, messages, timeout, temperature, num_predict, schema)
+            return self._chamar_ollama(
+                provedor, messages, timeout, temperature, num_predict, schema
+            )
         else:
             raise ValueError(f"Provedor desconhecido: {provedor.tipo}")
 
@@ -389,7 +399,10 @@ class LLMClient:
             timeout=timeout,
         )
         if resp.status_code >= 400:
-            raise RuntimeError(f"OpenRouter HTTP {resp.status_code}: {redigir_segredos(resp.text[:300])}")
+            raise RuntimeError(
+                f"OpenRouter HTTP {resp.status_code}: "
+                f"{redigir_segredos(resp.text[:300])}"
+            )
         data = resp.json()
         return data["choices"][0]["message"]["content"] or ""
 
@@ -450,7 +463,8 @@ class LLMClient:
                 ultima_erro = f"{provedor.nome}: {exc}"
                 continue
 
-        return f"[Erro ao consultar o modelo: {redigir_segredos(ultima_erro or 'nenhum provedor disponível')}]"
+        detalhe = redigir_segredos(ultima_erro or "nenhum provedor disponível")
+        return f"[Erro ao consultar o modelo: {detalhe}]"
 
     def gerar_questao(
         self,

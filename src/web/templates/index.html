@@ -174,6 +174,9 @@
             <span>{{ area }} · {{ dados.acertos }}/{{ dados.total }}</span>
           {% endfor %}
         </div>
+        <a class="link-seta" href="{{ url_for('rotas.relatorio_historico', historico_id=sessao.id) }}">
+          Ver relatório {{ icone('seta', 16) }}
+        </a>
       </article>
     {% endfor %}
   </div>

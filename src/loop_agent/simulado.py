@@ -10,17 +10,19 @@ from __future__ import annotations
 import json
 import time
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 
 from src.config import BASE_DIR, USER_DIR
-from src.loop_agent.estado import ler_estado, salvar_estado, registrar_evento
+from src.loop_agent.estado import ler_estado, registrar_evento, salvar_estado
 
 RESPOSTAS_FILE = USER_DIR / "respostas.jsonl"
 QUESTOES_GERADAS_FILE = USER_DIR / "questoes_geradas.json"
 
 
-def _carregar_questoes_oficiais(area: str | None = None, quantidade: int | None = None) -> list[dict[str, Any]]:
+def _carregar_questoes_oficiais(
+    area: str | None = None,
+    quantidade: int | None = None,
+) -> list[dict[str, Any]]:
     """Carrega questoes oficiais do banco processado (fora do git)."""
     questoes: list[dict[str, Any]] = []
     processed_dir = BASE_DIR / "data" / "processed"
@@ -44,7 +46,10 @@ def _carregar_questoes_oficiais(area: str | None = None, quantidade: int | None 
     return questoes
 
 
-def _carregar_questoes_aprovadas_humana(area: str | None = None, quantidade: int | None = None) -> list[dict[str, Any]]:
+def _carregar_questoes_aprovadas_humana(
+    area: str | None = None,
+    quantidade: int | None = None,
+) -> list[dict[str, Any]]:
     """Carrega questoes geradas aprovadas pelo humano para o simulado."""
     if not QUESTOES_GERADAS_FILE.exists():
         return []
@@ -118,13 +123,11 @@ def aplicar_simulado(
             "erro": "Nenhuma questao encontrada para o simulado.",
         }
 
-    from src.quiz import Quiz, ler_resposta, escolher_tipo_erro, TIPOS_ERRO
+    from src.quiz import Quiz, escolher_tipo_erro, ler_resposta
 
     questoes_por_id = {str(q.get("id_questao", i)): q for i, q in enumerate(questoes)}
     quiz = Quiz(questoes)
     respostas_detalhadas: list[dict[str, Any]] = []
-
-    inicio_sessao = time.time()
 
     while True:
         questao = quiz.proxima_questao()

@@ -15,25 +15,22 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 import time
 from pathlib import Path
 from typing import Any
 
-from src.loop_agent.contratos import Parecer, QuestaoGerada, Resultado, Tarefa
 from src.loop_agent import gerador as _gerador_mod
+from src.loop_agent.contratos import Resultado
 from src.loop_agent.estado import (
     criar_trava,
-    esta_travar,
     hash_questao,
     ler_estado,
-    ler_eventos,
     registrar_evento,
-    salvar_estado,
     remover_trava,
+    salvar_estado,
 )
-from src.loop_agent.validador import validar_questao
 from src.loop_agent.llm import chamar_llm_json
+from src.loop_agent.validador import validar_questao
 
 CONFIG_FILE = Path(__file__).resolve().parent.parent.parent / "config.json"
 VAULT_RELATORIOS = Path(
@@ -179,7 +176,7 @@ def orquestrar(
             ]))
 
             # 2. VALIDADOR (regras + IA sem gabarito)
-            aprovado, problemas, justificativa = validar_questao(
+            aprovado, problemas, _justificativa = validar_questao(
                 questao=questao,
                 estado=estado,
                 chamar_llm_json=chamar_llm_fn or chamar_llm_json,

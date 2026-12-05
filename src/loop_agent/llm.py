@@ -6,7 +6,7 @@ simples e padronizada para os agentes do loop.
 
 from __future__ import annotations
 
-import json
+import contextlib
 import re
 import time
 from typing import Any, TypeVar
@@ -99,7 +99,7 @@ def chamar_llm_json(
 
     # Se esgotou tentativas e houver modelo alternativo, tenta ele
     if modelo_alternativo:
-        try:
+        with contextlib.suppress(Exception):
             cliente_alt = LLMClient(modelo=modelo_alternativo, provider=provider)
             cliente_alt.think = think
             for tentativa_alt in range(1, tentativas + 1):
@@ -116,7 +116,10 @@ def chamar_llm_json(
                         num_predict=num_predict,
                     )
                 except Exception as exc:
-                    erro_ultimo = f"alternativo tentativa {tentativa_alt}: {redigir_segredos(str(exc))}"
+                    erro_ultimo = (
+                        f"alternativo tentativa {tentativa_alt}: "
+                        f"{redigir_segredos(str(exc))}"
+                    )
                     continue
 
                 texto_limpo = _limpar_resposta(resposta_bruta)
@@ -124,9 +127,10 @@ def chamar_llm_json(
                     objeto = modelo_classe.model_validate_json(texto_limpo)
                     return objeto, None
                 except Exception as exc:
-                    erro_ultimo = f"alternativo tentativa {tentativa_alt}: validacao falhou ({exc})"
-        except Exception:
-            pass
+                    erro_ultimo = (
+                        f"alternativo tentativa {tentativa_alt}: "
+                        f"validacao falhou ({exc})"
+                    )
 
     return None, erro_ultimo or "falha desconhecida"
 
@@ -206,7 +210,7 @@ def chamar_llm_texto(
         erro_ultimo = f"tentativa {tentativa}: texto nao contem JSON"
 
     if modelo_alternativo:
-        try:
+        with contextlib.suppress(Exception):
             cliente_alt = LLMClient(modelo=modelo_alternativo, provider=provider)
             cliente_alt.think = think
             for tentativa_alt in range(1, tentativas + 1):
@@ -223,14 +227,15 @@ def chamar_llm_texto(
                         num_predict=num_predict,
                     )
                 except Exception as exc:
-                    erro_ultimo = f"alternativo tentativa {tentativa_alt}: {redigir_segredos(str(exc))}"
+                    erro_ultimo = (
+                        f"alternativo tentativa {tentativa_alt}: "
+                        f"{redigir_segredos(str(exc))}"
+                    )
                     continue
 
                 texto_limpo = _limpar_resposta(resposta_bruta)
                 if "{" in texto_limpo and "}" in texto_limpo:
                     return texto_limpo, None
-        except Exception:
-            pass
 
     return None, erro_ultimo or "falha desconhecida"
 
@@ -258,7 +263,10 @@ def testar_modelo_disponivel(modelo: str = "qwen3:4b") -> dict[str, Any]:
 
     try:
         objeto, erro = chamar_llm_json(
-            sistema="Voce e um assistente. Responda apenas com JSON valido contendo a chave 'resposta' com o valor 'ok'.",
+            sistema=(
+                "Voce e um assistente. Responda apenas com JSON valido contendo "
+                "a chave 'resposta' com o valor 'ok'."
+            ),
             usuario="Diga ok em JSON.",
             modelo_classe=TesteModelo,
             think=True,

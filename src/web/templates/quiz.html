@@ -82,7 +82,7 @@
           {{ 'alternativa-errada' if escolhida and not correta }}
           {{ 'alternativa-apagada' if not correta and not escolhida }}">
           <span class="alternativa-letra">{{ alternativa.letra }}</span>
-          <span class="alternativa-texto">{{ renderizar_texto(alternativa.texto) }}</span>
+          <span class="alternativa-texto">{{ renderizar_texto(alternativa.texto)|processar_imagens }}</span>
           {% if correta %}<span class="alternativa-selo selo-correta">Gabarito</span>{% endif %}
           {% if escolhida and not correta %}<span class="alternativa-selo selo-errada">Sua resposta</span>{% endif %}
         </div>

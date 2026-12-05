@@ -7,13 +7,10 @@ com frontmatter YAML.
 
 from __future__ import annotations
 
-import json
-import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from src.config import BASE_DIR
 from src.loop_agent.llm import chamar_llm_texto
 
 VAULT_RELATORIOS = Path(

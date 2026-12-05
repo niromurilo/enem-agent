@@ -47,7 +47,14 @@
         <select name="ano" id="filtro-ano">
           <option value="">Todos os anos</option>
           {% for ano in opcoes.anos %}
-            <option value="{{ ano.valor }}" {{ 'selected' if valores.ano == ano.valor|string }}>
+            <option
+              value="{{ ano.valor }}"
+              data-rotulo="{{ 'Exemplo' if modo_demo else ano.valor }}"
+              data-total="{{ ano.total_padrao }}"
+              data-total-figuras="{{ ano.total_com_figuras }}"
+              {{ 'selected' if valores.ano == ano.valor|string }}
+              {{ 'disabled' if not ano.total }}
+            >
               {{ 'Exemplo' if modo_demo else ano.valor }} · {{ ano.total|numero_br }} questões
             </option>
           {% endfor %}
@@ -60,7 +67,14 @@
         <select name="area" id="filtro-area">
           <option value="">Todas as áreas</option>
           {% for area in opcoes.areas %}
-            <option value="{{ area.valor }}" {{ 'selected' if valores.area == area.valor }}>
+            <option
+              value="{{ area.valor }}"
+              data-rotulo="{{ area.valor }}"
+              data-total="{{ area.total_padrao }}"
+              data-total-figuras="{{ area.total_com_figuras }}"
+              {{ 'selected' if valores.area == area.valor }}
+              {{ 'disabled' if not area.total }}
+            >
               {{ area.valor }} · {{ area.total|numero_br }} questões
             </option>
           {% endfor %}
@@ -73,7 +87,14 @@
         <select name="nivel" id="filtro-nivel">
           <option value="">Todos os níveis</option>
           {% for nivel in opcoes.niveis %}
-            <option value="{{ nivel.valor }}" {{ 'selected' if valores.nivel == nivel.valor }}>
+            <option
+              value="{{ nivel.valor }}"
+              data-rotulo="{{ nivel.rotulo }}"
+              data-total="{{ nivel.total_padrao }}"
+              data-total-figuras="{{ nivel.total_com_figuras }}"
+              {{ 'selected' if valores.nivel == nivel.valor }}
+              {{ 'disabled' if not nivel.total }}
+            >
               {{ nivel.rotulo }} · {{ nivel.total|numero_br }}
             </option>
           {% endfor %}
@@ -92,7 +113,11 @@
                   value="{{ habilidade.codigo }}"
                   data-area="{{ habilidade.area }}"
                   data-anos="{{ habilidade.anos|join(',') }}"
+                  data-rotulo="{{ rotulo_habilidade(habilidade.codigo) }}"
+                  data-total="{{ habilidade.total_padrao }}"
+                  data-total-figuras="{{ habilidade.total_com_figuras }}"
                   {{ 'selected' if valores.habilidade == habilidade.codigo and (not valores.area or valores.area == habilidade.area) }}
+                  {{ 'disabled' if not habilidade.total }}
                 >
                   {{ rotulo_habilidade(habilidade.codigo) }} · {{ habilidade.total }} questão(ões)
                 </option>
@@ -116,6 +141,7 @@
         {% endfor %}
       </div>
       <small>Entre 1 e 50 questões. Para um simulado completo, use 50.</small>
+      <small class="aviso-quantidade" id="quantidade-aviso" role="status" hidden></small>
     </div>
 
     <div class="opcoes-extras">

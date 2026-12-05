@@ -10,10 +10,6 @@ Testa:
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-from unittest.mock import patch
-
 import pytest
 from pydantic import ValidationError
 
@@ -24,14 +20,13 @@ from src.loop_agent.contratos import (
     Tarefa,
 )
 from src.loop_agent.estado import (
-    ler_estado,
-    salvar_estado,
     hash_questao,
+    ler_estado,
     ler_eventos,
     registrar_evento,
+    salvar_estado,
 )
 from src.loop_agent.validador import validar_regras
-
 
 # ---------------------------------------------------------------------------
 # Testes de contratos (Pydantic)
@@ -220,6 +215,45 @@ def test_validar_regras_area_invalida():
     assert any("area" in p.lower() for p in problemas)
 
 
+def test_validar_questao_usa_regras_e_ia_desabilitada():
+    from src.loop_agent.validador import validar_questao
+
+    questao = {
+        "enunciado": (
+            "Quanto e 2 + 2? Esta e uma questao de teste com tamanho "
+            "suficiente para passar na validacao de tamanho minimo."
+        ),
+        "alternativa_a": "2",
+        "alternativa_b": "3",
+        "alternativa_c": "4",
+        "alternativa_d": "5",
+        "alternativa_e": "6",
+        "gabarito": "C",
+        "area": "Matematica",
+    }
+    aprovado, problemas, justificativa = validar_questao(
+        questao=questao,
+        estado={"hashes_vistos": []},
+        chamar_llm_json=None,
+        sistema_validador="valide",
+    )
+    assert aprovado is True
+    assert problemas == []
+    assert "desabilitado" in justificativa
+
+    reprovada = dict(questao)
+    reprovada["enunciado"] = "curto"
+    aprovado, problemas, justificativa = validar_questao(
+        questao=reprovada,
+        estado={"hashes_vistos": []},
+        chamar_llm_json=None,
+        sistema_validador="valide",
+    )
+    assert aprovado is False
+    assert problemas
+    assert justificativa == ""
+
+
 # ---------------------------------------------------------------------------
 # Testes de orquestrador com modelo falso (prova que o loop para com lixo)
 # ---------------------------------------------------------------------------
@@ -300,9 +334,8 @@ def test_orquestrador_loop_para_com_sucesso():
 
 def test_orquestrador_loop_para_com_falha():
     """Com modelo falso que sempre falha, o loop para apos max_tentativas."""
-    from src.loop_agent.orquestrador import orquestrar
-
     import src.loop_agent.gerador as gerador_mod
+    from src.loop_agent.orquestrador import orquestrar
     original = gerador_mod.gerar_questao_loop
 
     def falso_sempre_falha(topico, area, assunto, chamar_llm_json_fn, estado):

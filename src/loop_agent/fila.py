@@ -6,6 +6,7 @@ usa o mesmo mecanismo de lock do estado compartilhado.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -13,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from src.config import BASE_DIR, USER_DIR
+from src.config import BASE_DIR
 
 FILA_DIR = BASE_DIR / "data" / "fila"
 PENDENTE_DIR = FILA_DIR / "pendente"
@@ -53,7 +54,8 @@ def criar_tarefa(titulo: str, descricao: str, dados: dict[str, Any] | None = Non
 
     dados = dados or {}
     id_tarefa = hashlib.sha1(
-        f"{titulo}|{descricao}|{time.time()}".encode("utf-8")
+        f"{titulo}|{descricao}|{time.time()}".encode(),
+        usedforsecurity=False,
     ).hexdigest()[:12]
 
     tarefa = {
@@ -131,10 +133,8 @@ def concluir_tarefa(id_tarefa: str, resultado: dict[str, Any] | None = None) -> 
         tarefa["resultado"] = resultado
 
     _salvar_json(destino, tarefa)
-    try:
+    with contextlib.suppress(FileNotFoundError):
         origem.unlink()
-    except FileNotFoundError:
-        pass
     return True
 
 
@@ -153,10 +153,8 @@ def falhar_tarefa(id_tarefa: str, erro: str | None = None) -> bool:
         tarefa["erro"] = erro
 
     _salvar_json(destino, tarefa)
-    try:
+    with contextlib.suppress(FileNotFoundError):
         origem.unlink()
-    except FileNotFoundError:
-        pass
     return True
 
 
@@ -183,10 +181,8 @@ def criar_trava(agente: str) -> None:
 
 def remover_trava() -> None:
     """Remove a trava da fila."""
-    try:
+    with contextlib.suppress(FileNotFoundError):
         TRAVA_FILE.unlink()
-    except FileNotFoundError:
-        pass
 
 
 def limpar_em_andamento_antigo(maximo_segundos: int = 30 * 60) -> int:
