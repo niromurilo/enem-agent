@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import time
 from pathlib import Path
 
 from src.config import PROCESSED_DIR
@@ -26,11 +25,7 @@ from src.llm_client import (
 )
 from src.loop_agent.contratos import Resultado
 from src.loop_agent.orquestrador import orquestrar
-from src.loop_agent.relatorio import gerar_relatorio_simulado
-from src.loop_agent.simulado import (
-    aplicar_simulado as aplicar_simulado_loop,
-)
-from src.loop_agent.simulado import carregar_questoes_simulado
+from src.loop_agent.planejador import executar_planejador
 from src.quiz import (
     aplicar_simulado,
     listar_anos_disponiveis,
@@ -247,7 +242,7 @@ def _executar_simulado_por_argumentos(args: argparse.Namespace) -> bool:
 
 
 # ============================================================================
-# Funcoes do ciclo completo (Fase 2)
+# Funcoes do ciclo autonomo (Fase 3)
 # ============================================================================
 
 def _executar_ciclo_geracao(topico: str, area: str, assunto: str, meta: int) -> Resultado:
@@ -266,93 +261,52 @@ def _executar_ciclo_geracao(topico: str, area: str, assunto: str, meta: int) -> 
     print()
 
     if not resultado.sucesso:
-        print("Ciclo interrompido: nao foi possivel atingir a meta de questoes aprovadas.")
+        print(f"Ciclo interrompido (status: {resultado.status}).")
         print("Relatorio parcial gravado no cofre.")
         raise SystemExit(1)
 
     return resultado
 
 
-def _aprovar_questoes_para_simulado(questoes: list[dict]) -> list[dict]:
-    """Etapa 2 do ciclo: marca questoes como aprovada_humana."""
-    aprovadas = []
+def _marcar_aprovada_auto(questoes: list[dict]) -> list[dict]:
+    """Etapa 2 do ciclo: marca validadas como `aprovada_auto`.
+
+    `aprovada_auto` NAO entra no simulado; a aprovacao humana continua
+    obrigatoria para isso.
+    """
+    marcadas = []
     for q in questoes:
-        q["status"] = "aprovada_humana"
-        q["verificada"] = "sim"
+        q["status"] = "aprovada_auto"
+        q["verificada"] = "nao"
         salvar_questao_gerada(q)
-        aprovadas.append(q)
-    print(f"{len(aprovadas)} questao(oes) aprovada(s) para o simulado.")
-    return aprovadas
-
-
-def _montar_questoes_simulado(area: str, quantidade: int) -> list[dict]:
-    """Etapa 3 do ciclo: carrega questoes oficiais e aprovadas para o simulado."""
-    print()
-    print("Montando simulado...")
-    questoes = carregar_questoes_simulado(
-        area=area,
-        quantidade=quantidade,
-        incluir_oficiais=True,
-        incluir_geradas=True,
-    )
-    if not questoes:
-        print("Nenhuma questao disponivel para o simulado.")
-        raise SystemExit(1)
-
-    print(f"{len(questoes)} questoes carregadas para o simulado.")
-    return questoes
-
-
-def _executar_simulado_ciclo(questoes: list[dict]) -> dict:
-    """Etapa 4 do ciclo: roda o simulado interativo."""
-    sessao_id = "ciclo-" + str(int(time.time()))
-    resultado = aplicar_simulado_loop(questoes, sessao_id=sessao_id)
-    print()
+        marcadas.append(q)
     print(
-        f"Simulado encerrado: {resultado['acertos']}/{resultado['total']} acertos "
-        f"({resultado['percentual']}%)"
+        f"{len(marcadas)} questao(oes) marcada(s) como aprovada_auto. "
+        "Elas nao entram no simulado ate a aprovacao humana."
     )
+    return marcadas
+
+
+def _planejar_proximas_tarefas() -> dict:
+    """Etapa 3 do ciclo: usa o planejador para enfileirar as proximas tarefas."""
+    print()
+    print("Planejando proximas tarefas...")
+    resultado = executar_planejador()
+    print(f"Planejador: {resultado.get('total_tarefas', 0)} tarefa(s) criada(s).")
+    if resultado.get("relatorio_usado"):
+        print(f"Relatorio usado: {resultado['relatorio_usado']}")
+    else:
+        print("Sem relatorio de simulado; topicos padrao usados.")
     return resultado
 
 
-def _gerar_relatorio_ciclo(respostas: list[dict], questoes_por_id: dict, sessao_id: str) -> str:
-    """Etapa 5 do ciclo: gera relatorio com recomendacao da IA."""
-    print()
-    print("Gerando relatorio com recomendacao da IA...")
-    caminho = gerar_relatorio_simulado(
-        respostas=respostas,
-        questoes_por_id=questoes_por_id,
-        sessao_id=sessao_id,
-    )
-    print(f"Relatorio gravado em: {caminho}")
-    return caminho
-
-
 def _executar_comando_ciclo(args: argparse.Namespace) -> None:
-    """Executa o ciclo completo: gerar -> aprovar -> simular -> relatar."""
-    # 1. GERAR
+    """Executa o ciclo autonomo: gerar -> validar -> aprovada_auto -> planejar."""
     resultado = _executar_ciclo_geracao(args.topico, args.area, args.assunto, args.meta)
-
-    # 2. APROVAR
-    _aprovar_questoes_para_simulado(resultado.questoes_aprovadas)
-
-    # 3. MONTAR SIMULADO
-    questoes_simulado = _montar_questoes_simulado(args.area, args.questoes_simulado)
-
-    # 4. EXECUTAR SIMULADO
-    resultado_simulado = _executar_simulado_ciclo(questoes_simulado)
-
-    # 5. RELATORIO
-    indice_questoes = {
-        str(q.get("id_questao", i)): q for i, q in enumerate(questoes_simulado)
-    }
-    _gerar_relatorio_ciclo(
-        respostas=resultado_simulado["respostas"],
-        questoes_por_id=indice_questoes,
-        sessao_id=resultado_simulado.get("sessao_id", ""),
-    )
+    _marcar_aprovada_auto(resultado.questoes_aprovadas)
+    _planejar_proximas_tarefas()
     print()
-    print("Ciclo concluido com sucesso.")
+    print("Ciclo concluido: geracao, aprovacao automatica e planejamento.")
 
 
 def _criar_parser_comandos() -> argparse.ArgumentParser:
@@ -386,18 +340,12 @@ def _criar_parser_comandos() -> argparse.ArgumentParser:
 
     ciclo = subcomandos.add_parser(
         "ciclo",
-        help="Roda o ciclo completo: gerar, validar, aprovar, simular, relatar",
+        help="Roda o ciclo autonomo: gerar, validar, aprovar_auto e planejar",
     )
     ciclo.add_argument("topico", help="Topico para gerar questoes")
     ciclo.add_argument("--area", default="Matematica", help="Area do conhecimento")
     ciclo.add_argument("--assunto", default="Geral", help="Assunto da questao")
     ciclo.add_argument("--meta", type=int, default=1, help="Numero de questoes aprovadas alvo")
-    ciclo.add_argument(
-        "--questoes-simulado",
-        type=int,
-        default=5,
-        help="Numero de questoes no simulado",
-    )
 
     geradas = subcomandos.add_parser("geradas", help="Listar questoes geradas")
     geradas.add_argument("--pendentes", action="store_true", help="Mostrar apenas pendentes")

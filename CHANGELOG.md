@@ -24,6 +24,10 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
   (`sem_progresso_limite`) e `parar.flag` com caminho lido de `config.json`.
   `gerar_varios_topicos` passa a respeitar o limite de rodadas e a parar em
   ciclos bloqueados/interrompidos.
+- **Ciclo autônomo (T-015a/b):** o comando `ciclo` gera, valida, marca as
+  questões como `aprovada_auto` (sem liberar para o simulado) e chama o
+  planejador para enfileirar as próximas tarefas. O simulado interativo saiu do
+  ciclo.
 - **Documentação de estudo e de agentes:** `GUIA_ESTUDO.md` e
   `src/loop_agent/CONVERSA_AGENTES.md`.
 - Dockerfile e `docker-compose.yml` com modo demonstração por padrão e volume
@@ -43,6 +47,10 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Corrigido
 
+- O comando `ciclo` não marca mais `aprovada_humana` automaticamente nem abre
+  simulado interativo; a liberação para o simulado continua humana.
+- `salvar_questao_gerada` atualiza a questão pelo `id_questao` em vez de
+  duplicá-la, permitindo a transição `aprovada_auto` → `aprovada_humana`.
 - Contagens de habilidade e de área alinhadas ao que o simulado entrega.
 - Figura duplicada no quiz removida: o enunciado é a única fonte da imagem.
 - Histórico não perde mais o relatório quando a sessão em memória expira.
@@ -53,11 +61,13 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
   de revisão.
 - Caminho do cofre unificado em `ENEM_VAULT`; planejador e relatório deixam de
   apontar para `Documents/Segundo Cérebro`.
+- Planejador ignora relatórios de geração e usa apenas relatórios de simulado
+  (`tipo: relatorio-simulado`), evitando esconder o último desempenho real.
 
 ### Qualidade
 
-- 208 testes automatizados.
-- Cobertura de 73,1%, acima do gate mínimo de 70%.
+- 214 testes automatizados.
+- Cobertura de 74,7%, acima do gate mínimo de 70%.
 - `ruff check .` e `mypy src` verdes.
 
 ## [0.1.0] - 2026-12-01
