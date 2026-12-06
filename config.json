@@ -4,7 +4,8 @@
   "fallback_ollama": true,
   "meta_aprovadas": 2,
   "max_tentativas_por_tarefa": 6,
-  "max_rodadas_por_ciclo": 3,
+  "max_rodadas": 3,
+  "sem_progresso_limite": 3,
   "timeout_s": 180,
   "orcamento_chamadas_dia": 200,
   "parar_flag": "parar.flag"
