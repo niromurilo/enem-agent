@@ -169,12 +169,13 @@ Próxima tarefa esperada do outro agente: ...
 ## 07. ÚLTIMO STATUS (ATUALIZADO POR HERMES)
 
 - **Repositório:** `C:\Users\MATEUS\Documents\enem-agent`
-- **Branch atual:** `agente/T-015-ciclo-autonomo`
-- **Último commit de código:** `aad6ea0` (ciclo autônomo da T-015a/b)
-- **Commit anterior:** `cfa544e` (docs do merge da T-014 na main)
+- **Branch atual:** `main`
+- **Último commit:** `029e053` (merge da T-015 na main)
+- **Commit anterior:** `aad6ea0` (código da T-015a/b)
 - **Testes:** 214 passando, 5 deselected (ollama)
 - **Cofre:** `COFRE/00-painel.md` atualizado
-- **Próxima tarefa:** revisar/mergear a T-015 e, opcionalmente, rodar o T-015c
+- **Próxima tarefa:** P2 (home/banco e inventário modelo/provedor); T-015c
+  (smoke real) opcional.
 - **Atualização OpenCode (2026-12-05):** T-013 mergeado na `main` local em
   `3889e70` (sem push); T-015 decidida com `aprovada_auto` (não entra no
   simulado) e dividida em T-015a/b/c; revisão das sugestões do Hermes em
@@ -184,7 +185,7 @@ Próxima tarefa esperada do outro agente: ...
   `mypy` verdes.
 - **T-015a/b (2026-12-05):** ciclo marca `aprovada_auto` (fora do simulado) e
   chama o planejador; 214 testes, 74,7% de cobertura; `ruff` e `mypy` verdes;
-  branch `agente/T-015-ciclo-autonomo`, aguardando revisão/merge.
+  mergeado na `main` local em `029e053` (sem push).
 - **T-015c (opcional):** smoke real com Ollama, fora do CI padrão.
 
 ---
