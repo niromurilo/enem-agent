@@ -306,10 +306,12 @@ Criar as classes Questao e Parecer em enem_agent/nucleo/contratos.py.
 {
   "modelo": "qwen3:4b",
   "meta_aprovadas": 2,
-  "max_tentativas": 6,
+  "max_tentativas_por_tarefa": 6,
   "max_rodadas": 3,
+  "sem_progresso_limite": 3,
   "timeout_s": 180,
-  "orcamento_chamadas_dia": 200
+  "orcamento_chamadas_dia": 200,
+  "parar_flag": "parar.flag"
 }
 ```
 

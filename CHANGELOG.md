@@ -19,6 +19,11 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 - **Planejador (T-013):** lê o relatório mais recente, escolhe as três
   habilidades com menor taxa de acerto e cria tarefas de geração na fila; sem
   relatório, usa três tópicos padrão.
+- **Travas globais (T-014):** `max_rodadas`, orçamento diário de chamadas
+  persistido em `data/estado.json`, bloqueio por falhas repetidas
+  (`sem_progresso_limite`) e `parar.flag` com caminho lido de `config.json`.
+  `gerar_varios_topicos` passa a respeitar o limite de rodadas e a parar em
+  ciclos bloqueados/interrompidos.
 - **Documentação de estudo e de agentes:** `GUIA_ESTUDO.md` e
   `src/loop_agent/CONVERSA_AGENTES.md`.
 - Dockerfile e `docker-compose.yml` com modo demonstração por padrão e volume
@@ -51,8 +56,8 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Qualidade
 
-- 198 testes automatizados.
-- Cobertura de 72,5%, acima do gate mínimo de 70%.
+- 208 testes automatizados.
+- Cobertura de 73,1%, acima do gate mínimo de 70%.
 - `ruff check .` e `mypy src` verdes.
 
 ## [0.1.0] - 2026-12-01
