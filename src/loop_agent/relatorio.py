@@ -8,14 +8,10 @@ com frontmatter YAML.
 from __future__ import annotations
 
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 
+from src.config import VAULT_RELATORIOS
 from src.loop_agent.llm import chamar_llm_texto
-
-VAULT_RELATORIOS = Path(
-    __file__
-).resolve().parent.parent.parent.parent / "Segundo Cérebro" / "enem-agent" / "relatorios"
 
 
 def _calcular_estatisticas(

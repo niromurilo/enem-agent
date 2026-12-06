@@ -14,11 +14,11 @@ Todas as travas anti-loop vem de config.json.
 from __future__ import annotations
 
 import json
-import os
 import time
 from pathlib import Path
 from typing import Any
 
+from src.config import VAULT_RELATORIOS
 from src.loop_agent import gerador as _gerador_mod
 from src.loop_agent.contratos import Resultado
 from src.loop_agent.estado import (
@@ -33,9 +33,6 @@ from src.loop_agent.llm import chamar_llm_json
 from src.loop_agent.validador import validar_questao
 
 CONFIG_FILE = Path(__file__).resolve().parent.parent.parent / "config.json"
-VAULT_RELATORIOS = Path(
-    os.environ.get("ENEM_VAULT", r"C:\Segundo Cérebro")
-) / "enem-agent" / "relatorios"
 
 SISTEMA_VALIDADOR = (
     "Voce resolve questoes do ENEM. Leia o enunciado e as alternativas "

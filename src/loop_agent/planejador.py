@@ -14,11 +14,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from src.config import VAULT_RELATORIOS
 from src.loop_agent.fila import criar_tarefa
-
-VAULT_RELATORIOS = Path(
-    __file__
-).resolve().parent.parent.parent.parent / "Segundo Cérebro" / "enem-agent" / "relatorios"
 
 TOPICOS_PADRAO = [
     ("funcoes do 2o grau", "Matematica", "Equacoes do segundo grau"),
