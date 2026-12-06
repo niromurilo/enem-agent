@@ -169,15 +169,17 @@ Próxima tarefa esperada do outro agente: ...
 ## 07. ÚLTIMO STATUS (ATUALIZADO POR HERMES)
 
 - **Repositório:** `C:\Users\MATEUS\Documents\enem-agent`
-- **Branch atual:** `agente/T-013-planejador`
-- **Último commit:** `2db6c44` (GUIA_ESTUDO.md)
-- **Commit anterior:** `8c22c7d` (T-013 planejador)
-- **Testes:** 195 passando, 5 deselected (ollama)
+- **Branch atual:** `main`
+- **Último commit:** `3889e70` (merge da T-013 na main)
+- **Commit anterior:** `e15a136` (decisão da T-015)
+- **Testes:** 198 passando, 5 deselected (ollama)
 - **Cofre:** `C:\Segundo Cérebro\enem-agent\00-painel.md` atualizado
 - **Próxima tarefa:** T-014 (Travas globais de execução)
-- **Atualização OpenCode (2026-12-05):** código em `5f1e248` e documentação em
-  `14ee473`; 198 testes, 72,53% de cobertura; T-013 pronto para merge; revisão
-  das sugestões do Hermes em `COFRE/REVISAO-SUGESTOES-HERMES-2026-12-05.md`.
+- **Atualização OpenCode (2026-12-05):** T-013 mergeado na `main` local em
+  `3889e70` (sem push); 198 testes, 72,53% de cobertura; T-015 decidida com
+  `aprovada_auto` (não entra no simulado) e dividida em T-015a/b/c; revisão das
+  sugestões do Hermes em `COFRE/REVISAO-SUGESTOES-HERMES-2026-12-05.md`.
+- **Próxima tarefa:** T-014 (Travas globais de execução).
 
 ---
 
