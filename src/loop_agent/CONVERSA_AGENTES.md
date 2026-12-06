@@ -170,7 +170,7 @@ Próxima tarefa esperada do outro agente: ...
 
 - **Repositório:** `C:\Users\MATEUS\Documents\enem-agent`
 - **Branch atual:** `agente/T-015-ciclo-autonomo`
-- **Último commit:** `aad6ea0` (ciclo autônomo da T-015a/b)
+- **Último commit de código:** `aad6ea0` (ciclo autônomo da T-015a/b)
 - **Commit anterior:** `cfa544e` (docs do merge da T-014 na main)
 - **Testes:** 214 passando, 5 deselected (ollama)
 - **Cofre:** `COFRE/00-painel.md` atualizado
