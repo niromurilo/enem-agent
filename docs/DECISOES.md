@@ -76,7 +76,7 @@
 - São criadas até três tarefas por execução, com `origem: planejador`; o planejador não gera questões diretamente.
 - Se não houver relatório ou dados por habilidade, o planejador usa três tópicos padrão (funções do 2º grau, fotossíntese e Revolução Industrial) para não travar o ciclo.
 - A aprovação humana continua obrigatória: questões geradas só entram no simulado com status `aprovada_humana`.
-- **Pendente de decisão (T-015):** o ciclo autônomo não deve marcar `aprovada_humana` automaticamente. A recomendação é usar um status separado (`aprovada_auto`) que não entra no simulado, ou remover a etapa interativa do ciclo. A decisão precisa ser aprovada pelo Senhor Niro antes da implementação.
+- **Ciclo autônomo (T-015, decidido em 05/12/2026):** o ciclo usa o status separado `aprovada_auto` para questões validadas automaticamente. Esse status **não** entra no simulado; apenas `aprovada_humana` entra. A etapa de simulado interativo sai do ciclo autônomo. A T-015 foi dividida em T-015a (fiação com planejador e travas), T-015b (teste de integração com modelo falso) e T-015c (smoke real opcional).
 
 ## Decisões de qualidade (v0.1)
 
