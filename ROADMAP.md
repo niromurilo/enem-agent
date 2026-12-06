@@ -25,9 +25,8 @@ podem entrar antes do previsto; issues bem descritas ajudam a priorizar.
 
 - [x] T-013 — planejador que lê o relatório mais recente e cria tarefas para as
   três habilidades com menor taxa de acerto.
-- [ ] T-014 — travas globais: `max_rodadas`, orçamento diário, detecção de
-  “sem progresso” e `parar.flag` (implementado na branch
-  `agente/T-014-travas-globais`, aguardando merge).
+- [x] T-014 — travas globais: `max_rodadas`, orçamento diário, detecção de
+  “sem progresso” e `parar.flag`.
 - [ ] T-015 — ciclo completo sem intervenção manual, com teste de integração
   usando modelo falso.
 - [ ] T-016 a T-018 (opcionais) — despachador entre agentes, avaliação de

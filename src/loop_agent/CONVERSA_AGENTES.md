@@ -169,8 +169,8 @@ Próxima tarefa esperada do outro agente: ...
 ## 07. ÚLTIMO STATUS (ATUALIZADO POR HERMES)
 
 - **Repositório:** `C:\Users\MATEUS\Documents\enem-agent`
-- **Branch atual:** `agente/T-014-travas-globais`
-- **Último commit de código:** `bfa1ec0` (travas globais da T-014)
+- **Branch atual:** `main`
+- **Último commit:** `d598773` (merge da T-014 na main)
 - **Commit anterior:** `0e511cc` (merge da T-013 na main)
 - **Testes:** 208 passando, 5 deselected (ollama)
 - **Cofre:** `C:\Segundo Cérebro\enem-agent\00-painel.md` atualizado
@@ -179,10 +179,11 @@ Próxima tarefa esperada do outro agente: ...
   `3889e70` (sem push); T-015 decidida com `aprovada_auto` (não entra no
   simulado) e dividida em T-015a/b/c; revisão das sugestões do Hermes em
   `COFRE/REVISAO-SUGESTOES-HERMES-2026-12-05.md`.
-- **T-014 (2026-12-05):** travas globais implementadas na branch
-  `agente/T-014-travas-globais`; 208 testes, 73,15% de cobertura; `ruff` e
-  `mypy` verdes; aguardando revisão/merge.
-- **Próxima tarefa:** revisar/mergear a T-014 e iniciar a T-015a.
+- **T-014 (2026-12-05):** travas globais implementadas e mergeadas na `main`
+  local em `d598773` (sem push); 208 testes, 73,15% de cobertura; `ruff` e
+  `mypy` verdes.
+- **Próxima tarefa:** T-015a (fiação do ciclo com `aprovada_auto`, planejador e
+  travas) e T-015b (teste de integração com modelo falso).
 
 ---
 
