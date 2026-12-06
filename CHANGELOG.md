@@ -46,10 +46,12 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 - Relatório e histórico toleram registros antigos com `tempo_s` inválido.
 - Ordenação de níveis com valor ausente (`None`) não quebra mais as sugestões
   de revisão.
+- Caminho do cofre unificado em `ENEM_VAULT`; planejador e relatório deixam de
+  apontar para `Documents/Segundo Cérebro`.
 
 ### Qualidade
 
-- 196 testes automatizados.
+- 198 testes automatizados.
 - Cobertura de 72,5%, acima do gate mínimo de 70%.
 - `ruff check .` e `mypy src` verdes.
 

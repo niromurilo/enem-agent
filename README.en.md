@@ -18,7 +18,7 @@ A study agent for Brazil's ENEM exam with a local web interface, a terminal quiz
 - **Terminal quiz** with filters for year, area, difficulty and INEP skill.
 - **Performance report** with review suggestions and a history shared between the web UI and the CLI.
 - **AI question generator** with Groq and Ollama fallback. Generated questions stay in a review queue until a human approves them.
-- **Quality gates**: 196 tests, 72.5% coverage, Ruff, mypy, Bandit and `pip-audit` on Python 3.11, 3.12 and 3.13.
+- **Quality gates**: 198 tests, 72.5% coverage, Ruff, mypy, Bandit and `pip-audit` on Python 3.11, 3.12 and 3.13.
 
 ## Try it in 30 seconds
 

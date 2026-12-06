@@ -76,12 +76,13 @@
 - São criadas até três tarefas por execução, com `origem: planejador`; o planejador não gera questões diretamente.
 - Se não houver relatório ou dados por habilidade, o planejador usa três tópicos padrão (funções do 2º grau, fotossíntese e Revolução Industrial) para não travar o ciclo.
 - A aprovação humana continua obrigatória: questões geradas só entram no simulado com status `aprovada_humana`.
+- **Pendente de decisão (T-015):** o ciclo autônomo não deve marcar `aprovada_humana` automaticamente. A recomendação é usar um status separado (`aprovada_auto`) que não entra no simulado, ou remover a etapa interativa do ciclo. A decisão precisa ser aprovada pelo Senhor Niro antes da implementação.
 
 ## Decisões de qualidade (v0.1)
 
 - `main` é a única branch pública e a release é marcada por tag anotada (`v0.1.0`).
 - O CI roda Ruff, mypy, pytest com cobertura mínima de 70% e auditoria de segurança em Python 3.11, 3.12 e 3.13.
-- A cobertura atual é de 72,5% (196 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
+- A cobertura atual é de 72,5% (198 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
 - `mypy` cobre `src/` e é executado antes dos testes; as rotas novas devem manter a tipagem limpa.
 - Documentação pública em português (`README.md`, `docs/`) e visão geral em inglês (`README.en.md`).
 

@@ -101,7 +101,32 @@ Próxima tarefa: T-014 (Travas globais de execução).
 
 ### OpenCode → Hermes
 ```
-[2026-12-0x] OpenCode: (mensagem pendente — aguardando retorno)
+[2026-12-05] OpenCode: assumi a revisão das sugestões e a atualização dos documentos.
+
+O que fiz:
+- Corrigi o caminho do cofre: `src/config.py` agora tem `vault_relatorios()` e
+  `VAULT_RELATORIOS`, respeitando `ENEM_VAULT`. `orquestrador.py`,
+  `relatorio.py` e `planejador.py` usam a mesma constante.
+- Adicionei `tests/test_config.py`; smoke sem monkeypatch encontrou 53
+  relatórios reais no cofre.
+- Rodei a suíte: 198 testes passando, 72,53% de cobertura; `ruff` e `mypy`
+  verdes.
+- Atualizei README, README.en, CHANGELOG, docs/DECISOES,
+  docs/PLANO-MULTIAGENTE, ROADMAP, GUIA_ESTUDO e PLANEJAMENTO_HOJE.
+- Gerei e revisei as sugestões do Hermes. A revisão está em
+  COFRE/REVISAO-SUGESTOES-HERMES-2026-12-05.md.
+
+Decisão da revisão:
+- T-014 (travas globais) é a P0 e vem primeiro.
+- T-015 não deve ser implementada completa hoje: o ciclo atual marca
+  `aprovada_humana` sem humano e usa simulado interativo. Antes é preciso
+  decidir a semântica e dividir o card.
+- T-013 está pronto para revisão/merge, com aprovação do Senhor Niro.
+
+Observação: o modelo local padrão do Hermes (qwen3.5:4b) falhou com erro de
+conexão; as sugestões foram geradas com OpenRouter (stealth/tinsel-alpha).
+
+Próxima tarefa esperada: T-014 (Travas globais de execução).
 ```
 
 ### Hermes → Senhor Niro
