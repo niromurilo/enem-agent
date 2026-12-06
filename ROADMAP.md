@@ -27,8 +27,10 @@ podem entrar antes do previsto; issues bem descritas ajudam a priorizar.
   três habilidades com menor taxa de acerto.
 - [x] T-014 — travas globais: `max_rodadas`, orçamento diário, detecção de
   “sem progresso” e `parar.flag`.
-- [ ] T-015 — ciclo completo sem intervenção manual, com teste de integração
-  usando modelo falso.
+- [x] T-015 — ciclo completo sem intervenção manual, com teste de integração
+  usando modelo falso. O ciclo marca `aprovada_auto` (não entra no simulado) e
+  chama o planejador; T-015a/b concluídos.
+- [ ] T-015c (opcional) — smoke real do ciclo com Ollama, fora do CI padrão.
 - [ ] T-016 a T-018 (opcionais) — despachador entre agentes, avaliação de
   LangGraph e agendamento noturno.
 

@@ -122,7 +122,7 @@ Flask é um microframework web para Python. Ele permite criar uma interface aces
 
 pytest é a biblioteca de testes automatizados do Python. Ela permite escrever testes que verificam se o código funciona corretamente.
 
-**No projeto:** 208 testes passando. Isso inclui:
+**No projeto:** 214 testes passando. Isso inclui:
 - Testes de validação de esquema (Pydantic)
 - Testes do validador de regras (código puro)
 - Testes do planejador (T-013)
@@ -249,7 +249,7 @@ Interface de linha de comando. Subcomandos:
 - `gerar` — gera questões com IA
 - `verificar` — marca questão como verificada
 - `aprovar` — marca questão como `aprovada_humana` (libera para simulado)
-- `ciclo` — roda o fluxo completo: gerar → aprovar → simular → relatar
+- `ciclo` — roda o fluxo autônomo: gerar → validar → `aprovada_auto` → planejar (sem simulado interativo)
 - `geradas` — lista questões geradas
 - `web` — abre interface Flask
 
@@ -261,7 +261,7 @@ Módulo do loop de agentes (Fase 1 e 2).
 Modelos Pydantic:
 - `QuestaoGerada` — estrutura de uma questão
 - `Parecer` — avaliação do validador (aprovado, problemas, justificativa)
-- `Resultado` — resultado de execução (sucesso, mensagem, artifacts)
+- `Resultado` — resultado de execução (sucesso, status, mensagem, artifacts)
 - `Tarefa` — unidade de trabalho no loop
 
 #### `estado.py`
@@ -292,7 +292,9 @@ Loop principal:
 - `orquestrar(topico, area, assunto, meta_aprovadas, max_tentativas)` — gera até atingir a meta ou estourar o limite
 - Registra eventos em `data/eventos.jsonl`
 - Escreve relatório no cofre do Obsidian
-- Respeita `parar.flag` (arquivo que, se existir, para o ciclo imediatamente)
+- Respeita `max_rodadas`, orçamento diário, `sem_progresso_limite` e `parar.flag`
+- `Resultado.status`: `concluido`, `incompleto`, `bloqueado` ou `interrompido`
+- `gerar_varios_topicos(...)` executa vários tópicos respeitando `max_rodadas`
 
 #### `fila.py` (Fase 2)
 Fila de tarefas com pastas:
@@ -459,7 +461,7 @@ Questões do ENEM são material oficial do INEP. Versioná-las no GitHub públic
 
 ## 9. TESTES AUTOMATIZADOS
 
-O projeto usa `pytest` com 208 testes.
+O projeto usa `pytest` com 214 testes.
 
 ### Como rodar
 ```bash
@@ -527,8 +529,8 @@ def test_geracao_valida_primeira_tentativa():
 4. Modifique o `config.json` para mudar o orçamento diário de chamadas
 
 ### Nível 4 — Especialista
-1. Implemente o T-014 (Travas globais) no `src/loop_agent/travas.py`
-2. Implemente o T-015 (Comando ciclo completo) refinando `src/cli.py`
+1. Rode o T-015c (smoke real do ciclo com Ollama) e registre tempo e falhas
+2. Implemente o T-016 (despachador entre Hermes e OpenCode)
 3. Crie um dashboard web que mostre evolução de acertos ao longo do tempo
 4. Importe questões de 2024 e 2025 do site do INEP
 
@@ -558,9 +560,9 @@ def test_geracao_valida_primeira_tentativa():
 
 Se você quiser continuar evoluindo o projeto:
 
-1. **Merge** a branch `fase-2-integracao-simulado-relatorio` na `main`
-2. **Implemente T-014** (Travas globais) — `src/loop_agent/travas.py`
-3. **Implemente T-015** (Comando ciclo autônomo) — refine `src/cli.py`
+1. **Revise e mergeie a T-015** (ciclo autônomo) na `main`
+2. **Rode o T-015c** (smoke real com Ollama), se quiser validar o ciclo completo
+3. **Implemente o T-016** (despachador entre Hermes e OpenCode)
 4. **Importe questões de 2024/2025** do site do INEP
 5. **Crie um dashboard** que mostre evolução de acertos por área ao longo do tempo
 6. **Publique no GitHub** (apenas com sua aprovação explícita)
@@ -585,8 +587,8 @@ python -m src.cli aprovar <id_questao>
 # Rodar simulado
 python -m src.cli simulado --area Matematica --quantidade 5
 
-# Rodar ciclo completo
-python -m src.cli ciclo "funções do 2º grau" --area Matematica --meta 1 --questoes-simulado 5
+# Rodar ciclo autônomo (gera, valida, marca aprovada_auto e planeja)
+python -m src.cli ciclo "funções do 2º grau" --area Matematica --meta 1
 
 # Abrir interface web
 python -m src.cli web

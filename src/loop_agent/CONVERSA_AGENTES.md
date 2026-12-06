@@ -69,8 +69,8 @@
 
 ### Fase 3 — Orquestração Completa (em andamento)
 - **T-013 (Planejador):** Concluída por Hermes. `src/loop_agent/planejador.py` + `tests/test_planejador.py`.
-- **T-014 (Travas globais):** Pendente.
-- **T-015 (Comando ciclo completo):** Pendente.
+- **T-014 (Travas globais):** Concluída — implementada no `orquestrador.py`, testes em `tests/test_travas.py`.
+- **T-015 (Comando ciclo completo):** T-015a/b concluídos; T-015c (smoke real) opcional e pendente.
 - **T-016 a T-018 (opcionais):** Pendentes.
 
 ---
@@ -169,12 +169,12 @@ Próxima tarefa esperada do outro agente: ...
 ## 07. ÚLTIMO STATUS (ATUALIZADO POR HERMES)
 
 - **Repositório:** `C:\Users\MATEUS\Documents\enem-agent`
-- **Branch atual:** `main`
-- **Último commit:** `d598773` (merge da T-014 na main)
-- **Commit anterior:** `0e511cc` (merge da T-013 na main)
-- **Testes:** 208 passando, 5 deselected (ollama)
-- **Cofre:** `C:\Segundo Cérebro\enem-agent\00-painel.md` atualizado
-- **Próxima tarefa:** T-014 (Travas globais de execução)
+- **Branch atual:** `agente/T-015-ciclo-autonomo`
+- **Último commit:** `aad6ea0` (ciclo autônomo da T-015a/b)
+- **Commit anterior:** `cfa544e` (docs do merge da T-014 na main)
+- **Testes:** 214 passando, 5 deselected (ollama)
+- **Cofre:** `COFRE/00-painel.md` atualizado
+- **Próxima tarefa:** revisar/mergear a T-015 e, opcionalmente, rodar o T-015c
 - **Atualização OpenCode (2026-12-05):** T-013 mergeado na `main` local em
   `3889e70` (sem push); T-015 decidida com `aprovada_auto` (não entra no
   simulado) e dividida em T-015a/b/c; revisão das sugestões do Hermes em
@@ -182,8 +182,10 @@ Próxima tarefa esperada do outro agente: ...
 - **T-014 (2026-12-05):** travas globais implementadas e mergeadas na `main`
   local em `d598773` (sem push); 208 testes, 73,15% de cobertura; `ruff` e
   `mypy` verdes.
-- **Próxima tarefa:** T-015a (fiação do ciclo com `aprovada_auto`, planejador e
-  travas) e T-015b (teste de integração com modelo falso).
+- **T-015a/b (2026-12-05):** ciclo marca `aprovada_auto` (fora do simulado) e
+  chama o planejador; 214 testes, 74,7% de cobertura; `ruff` e `mypy` verdes;
+  branch `agente/T-015-ciclo-autonomo`, aguardando revisão/merge.
+- **T-015c (opcional):** smoke real com Ollama, fora do CI padrão.
 
 ---
 

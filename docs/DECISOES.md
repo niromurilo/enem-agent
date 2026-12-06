@@ -76,7 +76,10 @@
 - São criadas até três tarefas por execução, com `origem: planejador`; o planejador não gera questões diretamente.
 - Se não houver relatório ou dados por habilidade, o planejador usa três tópicos padrão (funções do 2º grau, fotossíntese e Revolução Industrial) para não travar o ciclo.
 - A aprovação humana continua obrigatória: questões geradas só entram no simulado com status `aprovada_humana`.
-- **Ciclo autônomo (T-015, decidido em 05/12/2026):** o ciclo usa o status separado `aprovada_auto` para questões validadas automaticamente. Esse status **não** entra no simulado; apenas `aprovada_humana` entra. A etapa de simulado interativo sai do ciclo autônomo. A T-015 foi dividida em T-015a (fiação com planejador e travas), T-015b (teste de integração com modelo falso) e T-015c (smoke real opcional).
+- **Ciclo autônomo (T-015, decidido e implementado em 05/12/2026):** o ciclo usa o status separado `aprovada_auto` para questões validadas automaticamente. Esse status **não** entra no simulado; apenas `aprovada_humana` entra. A etapa de simulado interativo saiu do ciclo autônomo. A T-015 foi dividida em T-015a (fiação com planejador e travas), T-015b (teste de integração com modelo falso) e T-015c (smoke real opcional); T-015a/b estão implementados e T-015c é opcional.
+- O ciclo chama o planejador ao final para enfileirar as próximas tarefas. Se não houver relatório de simulado, o planejador usa os tópicos padrão.
+- `salvar_questao_gerada` faz upsert por `id_questao`: atualizar uma questão `aprovada_auto` para `aprovada_humana` não cria duplicata.
+- O planejador considera apenas arquivos com `tipo: relatorio-simulado`; relatórios de geração são ignorados.
 
 ## Decisões da Fase 3 (travas globais)
 
@@ -91,7 +94,7 @@
 
 - `main` é a única branch pública e a release é marcada por tag anotada (`v0.1.0`).
 - O CI roda Ruff, mypy, pytest com cobertura mínima de 70% e auditoria de segurança em Python 3.11, 3.12 e 3.13.
-- A cobertura atual é de 73,1% (208 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
+- A cobertura atual é de 74,7% (214 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
 - `mypy` cobre `src/` e é executado antes dos testes; as rotas novas devem manter a tipagem limpa.
 - Documentação pública em português (`README.md`, `docs/`) e visão geral em inglês (`README.en.md`).
 

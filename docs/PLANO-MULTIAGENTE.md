@@ -220,12 +220,12 @@ Objetivo: com 1 comando, gerar 2 questões aprovadas de um tópico.
 ### Fase 3: orquestração completa (fechar o loop)
 
 - **T-013** ✅ Planejador: lê o relatório, escolhe as 3 habilidades mais fracas e cria pedidos para o Gerador. Implementado em `src/loop_agent/planejador.py`, com testes em `tests/test_planejador.py`.
-- **T-014** Travas globais: `max_rodadas`, orçamento diário, “sem progresso” e `parar.flag`.
-- **T-015** Comando único `python -m enem_agent ciclo` (uma rodada completa).
+- **T-014** ✅ Travas globais: `max_rodadas`, orçamento diário, “sem progresso” e `parar.flag`. Implementado no `orquestrador.py`, com testes em `tests/test_travas.py`.
+- **T-015** ✅ Comando único `python -m src.cli ciclo` (uma rodada completa). O ciclo marca `aprovada_auto` (não entra no simulado) e chama o planejador; o simulado interativo saiu do ciclo. T-015a/b concluídos; T-015c (smoke real) é opcional.
 - **T-016** (opcional) `scripts/despachar.py`: lê os cards e chama `opencode run --agent build ...` e `hermes chat --query-file ...`, uma etapa por vez, com limite de 3 idas e vindas e merge aprovado por você.
 - **T-017** (opcional) Migrar o orquestrador para LangGraph, só se o Python puro estiver difícil de manter.
 - **T-018** (opcional) Agendar a geração noturna no Agendador de Tarefas do Windows.
-- **Pronto quando:** `ciclo` roda sozinho, para nos limites, escreve o relatório e obedece ao `parar.flag`.
+- **Pronto quando:** `ciclo` roda sozinho, marca `aprovada_auto`, chama o planejador, para nos limites, escreve o relatório e obedece ao `parar.flag`.
 
 ## 5. Exemplos de código
 
@@ -371,11 +371,11 @@ Confira `opencode --version` e `opencode run --help`: existem a documentação V
 
 **Funciona**
 
-- [ ] `pytest` passa, incluindo o teste com modelo falso que prova que o loop para sozinho.
+- [x] `pytest` passa, incluindo o teste com modelo falso que prova que o loop para sozinho.
 - [ ] `python -m enem_agent gerar "tópico"` gera pelo menos 1 questão `validada_auto` em até `max_tentativas`.
-- [ ] `python -m enem_agent ciclo` roda uma rodada completa e escreve o relatório em `C:\Segundo Cérebro\enem-agent\relatorios\`, legível no Obsidian.
-- [ ] Questão com `origem: ia` só entra no simulado se estiver `aprovada_humana`.
-- [ ] `parar.flag` interrompe o ciclo, e todos os limites vêm do `config.json`.
+- [x] `python -m src.cli ciclo` roda uma rodada completa, marca `aprovada_auto`, chama o planejador e escreve o relatório em `relatorios/`, legível no Obsidian.
+- [x] Questão com `origem: ia` só entra no simulado se estiver `aprovada_humana`.
+- [x] `parar.flag` interrompe o ciclo, e todos os limites vêm do `config.json`.
 
 **Trabalho em equipe**
 
