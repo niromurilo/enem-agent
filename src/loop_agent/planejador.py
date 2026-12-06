@@ -9,15 +9,11 @@ travar o ciclo.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
-import time
 from pathlib import Path
 from typing import Any
 
-from src.config import BASE_DIR, USER_DIR
-from src.loop_agent.estado import ler_estado
 from src.loop_agent.fila import criar_tarefa
 
 VAULT_RELATORIOS = Path(
@@ -89,9 +85,9 @@ def _extrair_por_area(texto: str) -> dict[str, dict[str, int]]:
     return resultado
 
 
-def _extrair_por_habilidade(texto: str) -> dict[str, dict[str, int]]:
+def _extrair_por_habilidade(texto: str) -> dict[str, dict[str, Any]]:
     """Extrai estatísticas por habilidade do corpo do relatório."""
-    resultado: dict[str, dict[str, int]] = {}
+    resultado: dict[str, dict[str, Any]] = {}
     secao = False
     for linha in texto.splitlines():
         if linha.strip() == "## Por Habilidade":
@@ -117,7 +113,7 @@ def _extrair_por_habilidade(texto: str) -> dict[str, dict[str, int]]:
 
 
 def _selecionar_top_3_fracas(
-    por_habilidade: dict[str, dict[str, int]],
+    por_habilidade: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
     """Seleciona as 3 habilidades com menor percentual de acerto."""
     habilidades_com_dados = [
@@ -263,7 +259,9 @@ def executar_planejador() -> dict[str, Any]:
     tarefas_criadas = []
     for habilidade_fraca in top_3:
         # Determina o topico com base na area/habilidade
-        topico = f"Revisao: {habilidade_fraca['habilidade']} ({habilidade_fraca['area']})"
+        topico_revisao = (
+            f"Revisao: {habilidade_fraca['habilidade']} ({habilidade_fraca['area']})"
+        )
         assunto = (
             f"Revisar {habilidade_fraca['habilidade']} - "
             f"taxa de acerto: {habilidade_fraca['taxa_acerto']*100:.0f}%"
@@ -271,13 +269,13 @@ def executar_planejador() -> dict[str, Any]:
         id_tarefa = _criar_tarefa_planejada(
             area=habilidade_fraca["area"],
             habilidade=habilidade_fraca["habilidade"],
-            topico=topico,
+            topico=topico_revisao,
             assunto=assunto,
         )
         tarefas_criadas.append(
             {
                 "id": id_tarefa,
-                "topico": topico,
+                "topico": topico_revisao,
                 "area": habilidade_fraca["area"],
                 "habilidade": habilidade_fraca["habilidade"],
                 "assunto": assunto,
