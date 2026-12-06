@@ -141,8 +141,10 @@ class Report:
         # Niveis com baixo desempenho (exceto sem classificacao, que nao e
         # uma dificuldade real e nao gera acao de estudo)
         por_nivel = Report.acertos_por_nivel(respostas, questoes_por_id)
-        for nivel, dados in sorted(por_nivel.items()):
-            if nivel == "nao_classificado":
+        for nivel, dados in sorted(
+            por_nivel.items(), key=lambda item: str(item[0]) if item[0] is not None else ""
+        ):
+            if nivel is None or nivel == "nao_classificado":
                 continue
             total = dados["total"]
             acertos = dados["acertos"]

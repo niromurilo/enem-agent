@@ -18,7 +18,7 @@ A study agent for Brazil's ENEM exam with a local web interface, a terminal quiz
 - **Terminal quiz** with filters for year, area, difficulty and INEP skill.
 - **Performance report** with review suggestions and a history shared between the web UI and the CLI.
 - **AI question generator** with Groq and Ollama fallback. Generated questions stay in a review queue until a human approves them.
-- **Quality gates**: 130 tests, 76% coverage, Ruff, mypy, Bandit and `pip-audit` on Python 3.11, 3.12 and 3.13.
+- **Quality gates**: 198 tests, 72.5% coverage, Ruff, mypy, Bandit and `pip-audit` on Python 3.11, 3.12 and 3.13.
 
 ## Try it in 30 seconds
 
@@ -100,7 +100,7 @@ Architecture and request flow: [docs/ARQUITETURA.md](docs/ARQUITETURA.md). Roadm
 ## Limitations
 
 - Difficulty and INEP skill metadata are available mainly for 2023.
-- Questions with figures are excluded by default; use `--com-figuras` to include them.
+- Questions with figures are excluded by default; use `--com-figuras` in the terminal or the “Include figure questions” toggle in the web UI.
 - AI-generated questions can be wrong and require human review.
 - Official question data is not distributed in this repository; download it with the provided scripts.
 

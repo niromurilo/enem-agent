@@ -8,6 +8,19 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- **Fase 2 — simulado + relatório:** simulado web com correção imediata,
+  classificação de erro e relatório por área, nível, habilidade e tipo de erro.
+- **Relatório histórico:** os cards do histórico e os “Últimos simulados” reabrem
+  o relatório reconstruído a partir de `data/user/historico.jsonl`.
+- **Questões com figura:** enunciado e alternativas renderizam imagens via proxy
+  restrito a `enem.dev`, sem duplicar a figura.
+- **Fila e ciclo:** fila de tarefas com trava anti-duplicação, comando `aprovar`
+  e ciclo `gerar → validar → aprovar → simular → relatar`.
+- **Planejador (T-013):** lê o relatório mais recente, escolhe as três
+  habilidades com menor taxa de acerto e cria tarefas de geração na fila; sem
+  relatório, usa três tópicos padrão.
+- **Documentação de estudo e de agentes:** `GUIA_ESTUDO.md` e
+  `src/loop_agent/CONVERSA_AGENTES.md`.
 - Dockerfile e `docker-compose.yml` com modo demonstração por padrão e volume
   persistente para o histórico local.
 - Templates de issue e pull request, `ROADMAP.md` e issues `good first issue`.
@@ -18,13 +31,29 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 - Blueprint `rotas` dividido em `src/web/rotas/` (`comum`, `simulados`, `painel`
   e `geracao`), mantendo os endpoints usados pelos templates.
+- Quantidade de questões limitada a 50 no servidor e no cliente, com aviso
+  quando o pedido excede o disponível.
+- Contagens de filtro passam a usar os mesmos critérios do simulado
+  (alternativas completas e figura opcional).
+
+### Corrigido
+
+- Contagens de habilidade e de área alinhadas ao que o simulado entrega.
+- Figura duplicada no quiz removida: o enunciado é a única fonte da imagem.
+- Histórico não perde mais o relatório quando a sessão em memória expira.
+- Cookie `enem_sid` é gravado por simulado (`Path=/simulado/<id>`), `HttpOnly`,
+  `SameSite=Lax` e `Secure` em HTTPS; valores não-ASCII são saneados.
+- Relatório e histórico toleram registros antigos com `tempo_s` inválido.
+- Ordenação de níveis com valor ausente (`None`) não quebra mais as sugestões
+  de revisão.
+- Caminho do cofre unificado em `ENEM_VAULT`; planejador e relatório deixam de
+  apontar para `Documents/Segundo Cérebro`.
 
 ### Qualidade
 
-- Cobertura de testes elevada de 61% para 76%, com testes da CLI e gate mínimo
-  de 70% no CI.
-- `mypy` adicionado ao CI e correções de tipagem em `src/`.
-- 130 testes automatizados.
+- 198 testes automatizados.
+- Cobertura de 72,5%, acima do gate mínimo de 70%.
+- `ruff check .` e `mypy src` verdes.
 
 ## [0.1.0] - 2026-12-01
 

@@ -321,7 +321,7 @@ python -m pytest -q
 
 Os testes cobrem schema, conversão de API, dados do ENEM, microdados do INEP, simulado no terminal, gerador de questões e interface web (com fixtures simuladas, sem depender de Ollama ou de chave do Groq).
 
-Atualmente são 130 testes, 76% de cobertura, `mypy` e Ruff no CI, além de Bandit e `pip-audit`.
+Atualmente são 198 testes, 72,5% de cobertura, `mypy` e Ruff no CI, além de Bandit e `pip-audit`.
 
 Testes de desenvolvimento adicionais usam `requirements-dev.txt`:
 
@@ -336,7 +336,7 @@ pytest -q --cov=src --cov-report=term-missing
 
 - Níveis de dificuldade (fácil/médio/difícil) estão disponíveis apenas para o ano 2023 (único ano com ligação INEP aprovada acima de 98%). Nos demais anos o nível fica sem classificação. “Não classificado” não é um quarto nível: é a ausência do vínculo com os microdados do INEP.
 - O filtro de habilidade usa os códigos H1–H30 da matriz do ENEM e também está disponível principalmente para 2023. Como o mesmo código se repete em áreas diferentes, o filtro considera a área escolhida.
-- Questões com imagem são excluídas do simulado por padrão. Use `--com-figuras` para incluí-las.
+- Questões com imagem são excluídas do simulado por padrão. Use `--com-figuras` no terminal ou o interruptor “Incluir questões com figura” na interface web.
 - O modelo de IA (Groq ou Ollama) pode errar, especialmente em questões de Matemática. Sempre verifique as questões geradas antes de usá-las.
 - Os dados de questões oficiais não são versionados no repositório. Baixe-os usando os scripts em `src/` e `scripts/`.
 - `data/raw/`, `data/processed/` e `data/user/` são locais e protegidos pelo `.gitignore`; não use esses arquivos como parte de um commit.

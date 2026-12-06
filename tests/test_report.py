@@ -77,3 +77,18 @@ def test_tipos_erro_frequentes() -> None:
 def test_sugerir_revisao_inclui_tipo_de_erro() -> None:
     sugestoes = Report.sugerir_revisao(RESPOSTAS, QUESTOES)
     assert any("Tipo de erro mais frequente" in sugestao for sugestao in sugestoes)
+
+
+def test_sugerir_revisao_tolera_nivel_none() -> None:
+    questoes = {
+        "q1": {"area": "Matematica", "nivel": None, "habilidade": "H1"},
+        "q2": {"area": "Matematica", "nivel": "facil", "habilidade": "H2"},
+    }
+    respostas = [
+        {"id_questao": "q1", "acertou": False, "tipo_erro": "conteudo"},
+        {"id_questao": "q2", "acertou": False, "tipo_erro": "conteudo"},
+    ]
+
+    sugestoes = Report.sugerir_revisao(respostas, questoes)
+
+    assert any("Revisar nível Fácil" in sugestao for sugestao in sugestoes)

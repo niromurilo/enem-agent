@@ -219,7 +219,7 @@ Objetivo: com 1 comando, gerar 2 questões aprovadas de um tópico.
 
 ### Fase 3: orquestração completa (fechar o loop)
 
-- **T-013** Planejador: lê o relatório, escolhe as 3 habilidades mais fracas e cria pedidos para o Gerador.
+- **T-013** ✅ Planejador: lê o relatório, escolhe as 3 habilidades mais fracas e cria pedidos para o Gerador. Implementado em `src/loop_agent/planejador.py`, com testes em `tests/test_planejador.py`.
 - **T-014** Travas globais: `max_rodadas`, orçamento diário, “sem progresso” e `parar.flag`.
 - **T-015** Comando único `python -m enem_agent ciclo` (uma rodada completa).
 - **T-016** (opcional) `scripts/despachar.py`: lê os cards e chama `opencode run --agent build ...` e `hermes chat --query-file ...`, uma etapa por vez, com limite de 3 idas e vindas e merge aprovado por você.
