@@ -170,7 +170,7 @@ Próxima tarefa esperada do outro agente: ...
 
 - **Repositório:** `C:\Users\MATEUS\Documents\enem-agent`
 - **Branch atual:** `main`
-- **Último commit:** `029e053` (merge da T-015 na main)
+- **Último commit de código:** `029e053` (merge da T-015 na main)
 - **Commit anterior:** `aad6ea0` (código da T-015a/b)
 - **Testes:** 214 passando, 5 deselected (ollama)
 - **Cofre:** `COFRE/00-painel.md` atualizado
