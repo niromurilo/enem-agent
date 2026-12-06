@@ -25,19 +25,26 @@ TOPICOS_PADRAO = [
 
 
 def _listar_relatorios() -> list[Path]:
-    """Lista arquivos de relatorio de simulado ordenados por data (mais recente primeiro).
+    """Lista relatorios de simulado, do mais recente para o mais antigo.
 
-    Ordena pelo nome do arquivo (formato YYYY-MM-DD_HHMM_...) pois e mais
-    confiavel que st_mtime no Windows.
+    O cofre tambem guarda relatorios de geracao; eles nao tem dados de
+    desempenho e precisam ser ignorados para nao esconder o ultimo simulado.
+    Ordena pelo nome (formato YYYY-MM-DD_HHMM_...), mais confiavel que
+    st_mtime no Windows.
     """
     if not VAULT_RELATORIOS.exists():
         return []
-    arquivos = sorted(
-        VAULT_RELATORIOS.glob("*.md"),
-        key=lambda p: p.name,
-        reverse=True,
-    )
-    return arquivos
+
+    arquivos = []
+    for caminho in VAULT_RELATORIOS.glob("*.md"):
+        try:
+            inicio = caminho.read_text(encoding="utf-8")[:500]
+        except OSError:
+            continue
+        if "tipo: relatorio-simulado" in inicio:
+            arquivos.append(caminho)
+
+    return sorted(arquivos, key=lambda p: p.name, reverse=True)
 
 
 def _ler_relatorio(caminho: Path) -> dict[str, Any]:

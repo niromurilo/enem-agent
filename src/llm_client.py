@@ -726,9 +726,23 @@ def listar_questoes_geradas() -> list[dict[str, Any]]:
 
 
 def salvar_questao_gerada(questao: dict[str, Any]) -> None:
-    """Persiste uma questão pendente de revisão no banco local do usuário."""
+    """Persiste uma questão no banco local do usuário.
+
+    Se já existir uma questão com o mesmo ``id_questao``, ela é atualizada em
+    vez de duplicada — necessário para a transição ``aprovada_auto`` →
+    ``aprovada_humana``.
+    """
     questoes = listar_questoes_geradas()
-    questoes.append(questao)
+    id_questao = questao.get("id_questao")
+    if id_questao:
+        for indice, existente in enumerate(questoes):
+            if existente.get("id_questao") == id_questao:
+                questoes[indice] = questao
+                break
+        else:
+            questoes.append(questao)
+    else:
+        questoes.append(questao)
     GERACOES_DIR.mkdir(parents=True, exist_ok=True)
     arquivo_temporario = QUESTOES_GERADAS_FILE.with_suffix(".tmp")
     with open(arquivo_temporario, "w", encoding="utf-8") as arquivo:

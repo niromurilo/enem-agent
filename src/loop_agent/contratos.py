@@ -66,4 +66,10 @@ class QuestaoGerada(BaseModel):
     nivel: str = "nao_classificado"
     origem: Literal["inep", "gerada"] = "gerada"
     verificada: Literal["nao", "sim"] = "nao"
-    status: Literal["rascunho", "validada_auto", "aprovada_humana", "rejeitada"] = "rascunho"
+    status: Literal[
+        "rascunho",
+        "validada_auto",
+        "aprovada_auto",
+        "aprovada_humana",
+        "rejeitada",
+    ] = "rascunho"
