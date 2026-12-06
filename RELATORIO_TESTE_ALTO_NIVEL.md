@@ -1,5 +1,10 @@
 # Relatório de Teste de Alto Nível — Loop de Agentes (enem-agent)
 
+> **Documento histórico.** Este relatório registra os testes de 02/12/2026,
+> antes da integração da Fase 2 e da troca para `qwen3:8b`. Os resultados abaixo
+> não representam o estado atual. Para o estado vigente, consulte `README.md`,
+> `ROADMAP.md` e `PLANEJAMENTO_HOJE.md`.
+
 **Data:** 02/12/2026  
 **Modelo testado:** qwen3:4b (Ollama local, 4B parâmetros)  
 **Arquitetura:** Orchestrator-Workers + Evaluator-Optimizer + Human-in-the-Loop (baseado na Anthropic)

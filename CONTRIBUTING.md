@@ -32,7 +32,7 @@ mypy src
 python -m pytest -q --cov=src --cov-report=term-missing
 ```
 
-A cobertura mínima do CI é 70% (atualmente em 72%). Os testes com Ollama
+A cobertura mínima do CI é 70% (atualmente em 72,5%). Os testes com Ollama
 (`@pytest.mark.ollama`) são pulados por padrão. Para rodá-los:
 ```bash
 python -m pytest -m ollama

@@ -21,6 +21,17 @@ podem entrar antes do previsto; issues bem descritas ajudam a priorizar.
 - [x] Cookie por simulado e limite de quantidade no cliente e no servidor.
 - [x] Fila de tarefas, comando `aprovar` e ciclo `gerar → validar → aprovar → simular → relatar`.
 
+## Fase 3 — orquestração completa
+
+- [x] T-013 — planejador que lê o relatório mais recente e cria tarefas para as
+  três habilidades com menor taxa de acerto.
+- [ ] T-014 — travas globais: `max_rodadas`, orçamento diário, detecção de
+  “sem progresso” e `parar.flag`.
+- [ ] T-015 — ciclo completo sem intervenção manual, com teste de integração
+  usando modelo falso.
+- [ ] T-016 a T-018 (opcionais) — despachador entre agentes, avaliação de
+  LangGraph e agendamento noturno.
+
 ## v0.2 — experiência de estudo
 
 - [ ] Atalhos de teclado A–E para responder e Enter para avançar.

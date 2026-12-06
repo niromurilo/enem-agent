@@ -122,7 +122,7 @@ Flask é um microframework web para Python. Ele permite criar uma interface aces
 
 pytest é a biblioteca de testes automatizados do Python. Ela permite escrever testes que verificam se o código funciona corretamente.
 
-**No projeto:** 195 testes passando. Isso inclui:
+**No projeto:** 196 testes passando. Isso inclui:
 - Testes de validação de esquema (Pydantic)
 - Testes do validador de regras (código puro)
 - Testes do planejador (T-013)
@@ -459,7 +459,7 @@ Questões do ENEM são material oficial do INEP. Versioná-las no GitHub públic
 
 ## 9. TESTES AUTOMATIZADOS
 
-O projeto usa `pytest` com 195 testes.
+O projeto usa `pytest` com 196 testes.
 
 ### Como rodar
 ```bash

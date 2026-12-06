@@ -70,11 +70,18 @@
 - Questões com figura aparecem no enunciado e nas alternativas, com proxy de imagem restrito a `enem.dev`.
 - O relatório histórico não exige cookie; ele fica acessível a quem já tem acesso à instância local.
 
+## Decisões da Fase 3 (planejador)
+
+- O planejador lê o relatório mais recente em `Segundo Cérebro/enem-agent/relatorios/` e ordena as habilidades pela menor taxa de acerto.
+- São criadas até três tarefas por execução, com `origem: planejador`; o planejador não gera questões diretamente.
+- Se não houver relatório ou dados por habilidade, o planejador usa três tópicos padrão (funções do 2º grau, fotossíntese e Revolução Industrial) para não travar o ciclo.
+- A aprovação humana continua obrigatória: questões geradas só entram no simulado com status `aprovada_humana`.
+
 ## Decisões de qualidade (v0.1)
 
 - `main` é a única branch pública e a release é marcada por tag anotada (`v0.1.0`).
 - O CI roda Ruff, mypy, pytest com cobertura mínima de 70% e auditoria de segurança em Python 3.11, 3.12 e 3.13.
-- A cobertura atual é de 72%, com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
+- A cobertura atual é de 72,5% (196 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
 - `mypy` cobre `src/` e é executado antes dos testes; as rotas novas devem manter a tipagem limpa.
 - Documentação pública em português (`README.md`, `docs/`) e visão geral em inglês (`README.en.md`).
 
