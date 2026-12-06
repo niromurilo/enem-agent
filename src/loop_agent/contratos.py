@@ -40,6 +40,9 @@ class Resultado(BaseModel):
     tarefa_id: str
     sucesso: bool
     mensagem: str
+    status: Literal["concluido", "incompleto", "bloqueado", "interrompido"] = (
+        "incompleto"
+    )
     artifacts: list[str] = Field(default_factory=list)
     questoes_aprovadas: list[dict] = Field(default_factory=list)
 

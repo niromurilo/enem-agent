@@ -51,6 +51,7 @@ def ler_estado() -> dict[str, Any]:
             "total_geradas": 0,
             "total_aprovadas": 0,
             "total_rejeitadas": 0,
+            "orcamento": {"data": None, "chamadas": 0},
             "criado_em": None,
             "atualizado_em": None,
         },

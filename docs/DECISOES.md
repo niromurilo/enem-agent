@@ -78,11 +78,20 @@
 - A aprovação humana continua obrigatória: questões geradas só entram no simulado com status `aprovada_humana`.
 - **Ciclo autônomo (T-015, decidido em 05/12/2026):** o ciclo usa o status separado `aprovada_auto` para questões validadas automaticamente. Esse status **não** entra no simulado; apenas `aprovada_humana` entra. A etapa de simulado interativo sai do ciclo autônomo. A T-015 foi dividida em T-015a (fiação com planejador e travas), T-015b (teste de integração com modelo falso) e T-015c (smoke real opcional).
 
+## Decisões da Fase 3 (travas globais)
+
+- `max_rodadas` é o nome canônico da trava de rodadas; `max_rodadas_por_ciclo` continua aceito como nome legado em `config.json`.
+- O orçamento diário (`orcamento_chamadas_dia`) conta uma unidade por tentativa lógica de geração, persistida em `data/estado.json` com a data; retries internos do provedor não são contados individualmente. O contador zera automaticamente quando o dia muda.
+- `sem_progresso_limite` (padrão 3) bloqueia o ciclo após falhas consecutivas com a mesma assinatura — mesmo erro de geração ou mesmos problemas de validação. Uma aprovação ou um erro diferente reinicia a contagem.
+- `parar_flag` é lido de `config.json`; caminhos relativos são resolvidos a partir da raiz do repositório. A flag é verificada antes de cada tentativa, entre geração e validação e entre rodadas de `gerar_varios_topicos`.
+- `gerar_varios_topicos` respeita `max_rodadas` e para quando um ciclo retorna `bloqueado` ou `interrompido`.
+- `Resultado` passou a expor `status`: `concluido`, `incompleto`, `bloqueado` ou `interrompido`.
+
 ## Decisões de qualidade (v0.1)
 
 - `main` é a única branch pública e a release é marcada por tag anotada (`v0.1.0`).
 - O CI roda Ruff, mypy, pytest com cobertura mínima de 70% e auditoria de segurança em Python 3.11, 3.12 e 3.13.
-- A cobertura atual é de 72,5% (198 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
+- A cobertura atual é de 73,1% (208 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
 - `mypy` cobre `src/` e é executado antes dos testes; as rotas novas devem manter a tipagem limpa.
 - Documentação pública em português (`README.md`, `docs/`) e visão geral em inglês (`README.en.md`).
 
