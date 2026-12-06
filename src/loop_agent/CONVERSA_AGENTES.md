@@ -175,6 +175,9 @@ Próxima tarefa esperada do outro agente: ...
 - **Testes:** 195 passando, 5 deselected (ollama)
 - **Cofre:** `C:\Segundo Cérebro\enem-agent\00-painel.md` atualizado
 - **Próxima tarefa:** T-014 (Travas globais de execução)
+- **Atualização OpenCode (2026-12-05):** código em `5f1e248` e documentação em
+  `14ee473`; 198 testes, 72,53% de cobertura; T-013 pronto para merge; revisão
+  das sugestões do Hermes em `COFRE/REVISAO-SUGESTOES-HERMES-2026-12-05.md`.
 
 ---
 
