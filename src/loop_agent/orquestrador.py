@@ -41,8 +41,8 @@ SISTEMA_VALIDADOR = (
 )
 
 CONFIG_PADRAO: dict[str, Any] = {
-    "modelo": "qwen3:4b",
-    "provedores": ["groq", "ollama"],
+    "modelo": "qwen3:8b",
+    "provedores": ["groq", "openrouter", "ollama"],
     "fallback_ollama": True,
     "meta_aprovadas": 2,
     "max_tentativas_por_tarefa": 6,
@@ -169,8 +169,7 @@ def orquestrar(
 
     Fluxo:
     1. Carrega config e estado.
-    2. Loop: gera -> valida (regras) -> valida (IA sem gabarito) -> aprova ou
-       devolve com feedback.
+    2. Loop: gera -> valida (regras) -> aprova ou devolve com feedback.
     3. Para quando atinge meta_aprovadas, max_tentativas, parar.flag, orcamento
        diario ou falhas iguais consecutivas (sem progresso).
     4. Escreve relatorio no cofre.

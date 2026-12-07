@@ -33,7 +33,7 @@
 ## Decisões da Etapa 4 (gerador IA)
 
 - Gerador usa IA com dois backends: **Groq (nuvem, principal)** e **Ollama (local, fallback)**.
-- Groq `openai/gpt-oss-120b` como padrão; Ollama `qwen3:4b` como fallback offline.
+- Groq `openai/gpt-oss-120b` como padrão; Ollama `qwen3:8b` como fallback offline.
 - Medição real (5 gerações por modelo, `evals/benchmark_geracao.py`):
   - Groq `openai/gpt-oss-120b`: 5/5 JSON válido (100%), 1,66s em média.
   - Groq `openai/gpt-oss-20b`: 5/5 (100%), 0,92s em média.
@@ -42,7 +42,8 @@
 - `LLM_PROVIDER=auto` usa Groq quando `GROQ_API_KEY` existe; se a chamada falhar, cai para o Ollama (`LLM_FALLBACK_OLLAMA=true`).
 - Questões geradas ficam com `nivel = nao_classificado`; o campo `dificuldade` não é mais solicitado ao modelo (removido do schema e do prompt).
 - Groq usa `response_format={"type":"json_object"}`; Ollama usa `format` com JSON schema + `think:false` + `num_predict 900`.
-- `qwen3:4b` permanece como fallback local por já estar configurado.
+- `qwen3:8b` permanece como fallback local padrão; `qwen3:4b` e `qwen3.5:4b`
+  ficam disponíveis para testes pontuais.
 - O gerador é para geração em lote, sem meta de tempo interativa.
 
 ## Decisões de fechamento (v0.1)
@@ -110,10 +111,12 @@
 - **Groq é o backend principal** para geração de questões; o Ollama local é o fallback offline.
 - Provedores gratuitos avaliados (sem cartão ou com crédito gratuito inicial): Groq, OpenRouter, Google AI Studio, SambaNova Cloud, Cerebras, NVIDIA NIM, Cloudflare Workers AI, GitHub Models, Cohere, DeepSeek, xAI.
 - **Regra de escolha**: selecionar o provedor/modelo com base em medição real (velocidade, taxa de JSON válido, custo zero ou quase zero). Documentar medições em `evals/`.
+- **Fallback real (07/12/2026):** `chamar_llm_json` e `chamar_llm_texto` percorrem Groq → OpenRouter → Ollama; antes, o loop chamava apenas o provedor efetivo e não fazia fallback. O teste do OpenRouter com `nvidia/nemotron-3-ultra-550b-a55b:free` gerou uma questão completa em 18,6s, com gabarito coerente com a explicação.
+- **Limite do modelo local:** o `qwen3:8b` sem raciocínio gerou uma questão em ~138s, mas marcou gabarito C enquanto a própria explicação chegava a 5 (alternativa A). Ele permanece como fallback offline e suas questões exigem revisão humana; não é usado como gerador principal.
 
 ## Registro de continuidade
 
 - Pipeline de dados corrigido: deduplicação por `(numero, idioma)`, enunciado com `context` + `alternativesIntroduction`, `area_inep` e `comando_questao`.
 - Dados processados regenerados: 1.251 questões oficiais no total. 2023 ficou com 178 questões e 98,9% de ligação aos itens do INEP nos dois dias.
 - O simulado exclui questões sem todas as alternativas A-E; questões com imagem continuam fora por padrão. Com os filtros padrão, o banco oferece 778 questões para o simulado.
-- Backend Groq implementado com fallback automático para Ollama. Medição: 100% de JSON válido em 5 gerações com `openai/gpt-oss-120b` (1,66s médios).
+- Backend Groq implementado com fallback automático para OpenRouter e Ollama. Medição: 100% de JSON válido em 5 gerações com `openai/gpt-oss-120b` (1,66s médios).

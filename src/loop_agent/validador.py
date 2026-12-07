@@ -2,9 +2,10 @@
 
 Inspirado no padrao Evaluator-Optimizer da Anthropic:
 - Validador 1: regras em codigo puro (sem IA) — valida formato, campos, duplicatas.
-- Validador 2: IA resolve a questao SEM ver o gabarito e compara com o gabarito gerado.
+- Validador 2: IA resolve a questao SEM ver o gabarito e compara com o gabarito
+  gerado. Permanece desabilitado; a validacao efetiva e feita pelas regras.
 
-Se ambos aprovam, a questao recebe status 'validada_auto'.
+Quando as regras aprovam, a questao recebe status 'validada_auto'.
 """
 
 from __future__ import annotations

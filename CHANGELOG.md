@@ -15,7 +15,8 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 - **Questões com figura:** enunciado e alternativas renderizam imagens via proxy
   restrito a `enem.dev`, sem duplicar a figura.
 - **Fila e ciclo:** fila de tarefas com trava anti-duplicação, comando `aprovar`
-  e ciclo `gerar → validar → aprovar → simular → relatar`.
+  e ciclo autônomo `gerar → validar → aprovada_auto → planejar` (o simulado
+  interativo saiu do ciclo na T-015).
 - **Planejador (T-013):** lê o relatório mais recente, escolhe as três
   habilidades com menor taxa de acerto e cria tarefas de geração na fila; sem
   relatório, usa três tópicos padrão.

@@ -66,7 +66,7 @@ Configure Groq (free key at <https://console.groq.com/keys>) and optionally Olla
 
 ```bash
 copy .env.example .env
-ollama pull qwen3:4b
+ollama pull qwen3:8b
 ```
 
 ```bash

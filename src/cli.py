@@ -5,7 +5,7 @@ Este modulo e responsavel por:
 - Oferecer flags de linha de comando para simulado direto
 - Receber respostas e exibir feedback
 - Mostrar relatorio final do simulado
-- Executar o ciclo completo: gerar -> aprovar -> simular -> relatar
+- Executar o ciclo autonomo: gerar -> validar -> aprovada_auto -> planejar
 """
 
 from __future__ import annotations

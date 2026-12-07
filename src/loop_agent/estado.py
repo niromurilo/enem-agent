@@ -101,7 +101,7 @@ def hash_questao(enunciado: str, alternativas: list[str]) -> str:
 
 
 def esta_travar() -> bool:
-    """Verifica se existe trava antiga (mais de 30 min)."""
+    """Verifica se existe trava ativa (criada ha menos de 30 min)."""
     if not TRAVA_FILE.exists():
         return False
     try:

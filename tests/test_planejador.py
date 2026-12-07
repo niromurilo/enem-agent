@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from src.loop_agent import planejador
+from src.loop_agent import fila, planejador
 
 
 @pytest.fixture
@@ -16,6 +16,20 @@ def vault_temp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(planejador, "VAULT_RELATORIOS", vault)
     vault.mkdir(parents=True, exist_ok=True)
     return vault
+
+
+@pytest.fixture(autouse=True)
+def fila_temp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Isola a fila real: testes nunca podem apagar tarefas do usuario."""
+    fila_dir = tmp_path / "data" / "fila"
+    monkeypatch.setattr(fila, "FILA_DIR", fila_dir)
+    monkeypatch.setattr(fila, "PENDENTE_DIR", fila_dir / "pendente")
+    monkeypatch.setattr(fila, "EM_ANDAMENTO_DIR", fila_dir / "em_andamento")
+    monkeypatch.setattr(fila, "CONCLUIDO_DIR", fila_dir / "concluido")
+    monkeypatch.setattr(fila, "FALHOU_DIR", fila_dir / "falhou")
+    monkeypatch.setattr(fila, "TRAVA_FILE", tmp_path / "data" / "fila.lock")
+    fila._inicializar_pastas()
+    return fila_dir
 
 
 def test_listar_relatorios_vazio(vault_temp):
@@ -135,17 +149,8 @@ def test_executar_planejador_sem_relatorio_cria_topicos_padrao(vault_temp):
     assert resultado["total_tarefas"] == 3
     assert len(resultado["tarefas_criadas"]) == 3
 
-    # Verifica que as tarefas foram criadas na fila
-    from src.loop_agent.fila import listar_pendentes
-
-    pendentes = listar_pendentes()
-    assert len(pendentes) == 3
-
-    # Limpa as tarefas criadas para nao afetar outros testes
-    from src.loop_agent.fila import PENDENTE_DIR
-
-    for arquivo in PENDENTE_DIR.glob("*.json"):
-        arquivo.unlink()
+    # Verifica que as tarefas foram criadas na fila isolada
+    assert len(fila.listar_pendentes()) == 3
 
 
 def test_executar_planejador_com_relatorio_sem_habilidade(vault_temp):
@@ -162,11 +167,6 @@ def test_executar_planejador_com_relatorio_sem_habilidade(vault_temp):
     assert resultado["relatorio_usado"] == str(caminho)
     assert resultado["habilidades_fracas"] == []
     assert resultado["total_tarefas"] == 3
-
-    from src.loop_agent.fila import PENDENTE_DIR
-
-    for arquivo in PENDENTE_DIR.glob("*.json"):
-        arquivo.unlink()
 
 
 def test_executar_planejador_com_relatorio_com_habilidade(vault_temp, monkeypatch):
@@ -191,11 +191,6 @@ def test_executar_planejador_com_relatorio_com_habilidade(vault_temp, monkeypatc
     # Deve ter criado 3 tarefas na fila
     assert resultado["total_tarefas"] == 3
 
-    from src.loop_agent.fila import PENDENTE_DIR
-
-    for arquivo in PENDENTE_DIR.glob("*.json"):
-        arquivo.unlink()
-
 
 def test_tarefa_criada_tem_schema_correto(vault_temp):
     """Tarefa criada tem os campos obrigatorios do schema."""
@@ -207,9 +202,7 @@ def test_tarefa_criada_tem_schema_correto(vault_temp):
 
     planejador.executar_planejador()
 
-    from src.loop_agent.fila import listar_pendentes
-
-    pendentes = listar_pendentes()
+    pendentes = fila.listar_pendentes()
     assert len(pendentes) == 1
 
     tarefa = pendentes[0]
@@ -224,8 +217,3 @@ def test_tarefa_criada_tem_schema_correto(vault_temp):
     assert tarefa["dados"]["habilidade"] == "H01"
     assert tarefa["dados"]["origem"] == "planejador"
     assert "meta_aprovadas" in tarefa["dados"]
-
-    from src.loop_agent.fila import PENDENTE_DIR
-
-    for arquivo in PENDENTE_DIR.glob("*.json"):
-        arquivo.unlink()

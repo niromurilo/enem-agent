@@ -37,17 +37,22 @@ def chamar_llm_json(
     sistema: str,
     usuario: str,
     modelo_classe: type[Modelo],
-    think: bool = True,
+    think: bool | None = None,
     num_predict: int = 1500,
     temperatura: float = 0.1,
     tentativas: int = 3,
     provider: str | None = None,
     modelo_alternativo: str | None = None,
+    modelo: str | None = None,
 ) -> tuple[Modelo | None, str | None]:
     """Chama o modelo e tenta extrair um objeto Pydantic valido.
 
     Retorna (objeto_validado, None) em caso de sucesso, ou
     (None, mensagem_de_erro) em caso de falha apos todas as tentativas.
+
+    ``think=None`` respeita ``LLM_THINK``; passe True/False para forcar.
+    ``modelo`` sobrescreve o modelo do provedor (util para testar um modelo
+    especifico do Ollama).
 
     O conserto funciona assim:
     1. Remove tags <think> e blocos de codigo ```json...```
@@ -55,8 +60,9 @@ def chamar_llm_json(
     3. Valida com Pydantic
     4. Se falhar, adiciona aviso ao prompt e tenta novamente
     """
-    cliente = LLMClient(provider=provider)
-    cliente.think = think
+    cliente = LLMClient(modelo=modelo, provider=provider)
+    if think is not None:
+        cliente.think = think
     aviso = ""
     erro_ultimo: str | None = None
     schema = modelo_classe.model_json_schema()
@@ -68,8 +74,7 @@ def chamar_llm_json(
 
     for tentativa in range(1, tentativas + 1):
         try:
-            resposta_bruta = cliente._chamar_provider(
-                cliente.provider_efetivo,
+            resposta_bruta, _ = cliente.chamar_mensagens(
                 [
                     {"role": "system", "content": sistema_com_exemplo},
                     {"role": "user", "content": usuario + aviso},
@@ -101,11 +106,11 @@ def chamar_llm_json(
     if modelo_alternativo:
         with contextlib.suppress(Exception):
             cliente_alt = LLMClient(modelo=modelo_alternativo, provider=provider)
-            cliente_alt.think = think
+            if think is not None:
+                cliente_alt.think = think
             for tentativa_alt in range(1, tentativas + 1):
                 try:
-                    resposta_bruta = cliente_alt._chamar_provider(
-                        cliente_alt.provider_efetivo,
+                    resposta_bruta, _ = cliente_alt.chamar_mensagens(
                         [
                             {"role": "system", "content": sistema_com_exemplo},
                             {"role": "user", "content": usuario + aviso},
@@ -135,18 +140,31 @@ def chamar_llm_json(
     return None, erro_ultimo or "falha desconhecida"
 
 
-def _limpar_resposta(texto: str) -> str:
-    """Remove blocos think, marcadores de codigo e extrai o JSON."""
+def _limpar_resposta(texto: str, *, extrair_json: bool = True) -> str:
+    """Remove blocos think e marcadores de codigo da resposta.
+
+    Quando ``extrair_json`` e True, tambem recorta do primeiro ``{`` ao
+    ultimo ``}`` (necessario para validar o schema Pydantic). No modo texto
+    o conteudo e preservado inteiro: um enunciado pode conter chaves, como
+    em ``{2, 3}``, e nao pode ser confundido com JSON.
+    """
     if not texto:
         return ""
 
-    # Extrair conteudo dentro de blocos ```json ... ```
-    match = re.search(r"```json\s*(.*?)\s*```", texto, flags=re.DOTALL)
-    if match:
-        texto = match.group(1)
+    # Extrair conteudo dentro de blocos ```json ... ``` (apenas modo JSON)
+    if extrair_json:
+        match = re.search(r"```json\s*(.*?)\s*```", texto, flags=re.DOTALL)
+        if match:
+            texto = match.group(1)
 
-    # Remover tags <think>...</think>
-    texto = re.sub(r"<think>.*?</think>", "", texto, flags=re.DOTALL | re.IGNORECASE)
+    # Remover tags <think>...</think>, inclusive variantes com atributos
+    texto = re.sub(
+        r"<think\b[^>]*>.*?</think\s*>",
+        "",
+        texto,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+    texto = re.sub(r"</?think\b[^>]*>", "", texto, flags=re.IGNORECASE)
 
     # Remover blocos de codigo genericos
     texto = re.sub(r"```.*?```", "", texto, flags=re.DOTALL)
@@ -154,6 +172,9 @@ def _limpar_resposta(texto: str) -> str:
     texto = re.sub(r"```", "", texto)
 
     texto = texto.strip()
+
+    if not extrair_json:
+        return texto
 
     # Extrai entre o primeiro { e o ultimo }
     inicio = texto.find("{")
@@ -167,27 +188,30 @@ def _limpar_resposta(texto: str) -> str:
 def chamar_llm_texto(
     sistema: str,
     usuario: str,
-    think: bool = True,
+    think: bool | None = None,
     num_predict: int = 1500,
     temperatura: float = 0.1,
     tentativas: int = 3,
     provider: str | None = None,
     modelo_alternativo: str | None = None,
+    modelo: str | None = None,
 ) -> tuple[str | None, str | None]:
     """Chama o modelo e retorna o texto bruto, sem schema Pydantic.
 
-    Usado quando o schema é muito complexo para o modelo local lidar
-    via format=schema do Ollama. O JSON eh extraído por regex depois.
+    Usado quando o modelo gera texto estruturado (formato ENUNCIADO/A/B/...)
+    ou uma recomendacao livre; nao exige que a resposta seja JSON.
+
+    ``think=None`` respeita ``LLM_THINK``; passe True/False para forcar.
     """
-    cliente = LLMClient(provider=provider)
-    cliente.think = think
+    cliente = LLMClient(modelo=modelo, provider=provider)
+    if think is not None:
+        cliente.think = think
     aviso = ""
     erro_ultimo: str | None = None
 
     for tentativa in range(1, tentativas + 1):
         try:
-            resposta_bruta = cliente._chamar_provider(
-                cliente.provider_efetivo,
+            resposta_bruta, _ = cliente.chamar_mensagens(
                 [
                     {"role": "system", "content": sistema},
                     {"role": "user", "content": usuario + aviso},
@@ -201,22 +225,21 @@ def chamar_llm_texto(
             erro_ultimo = f"tentativa {tentativa}: {redigir_segredos(str(exc))}"
             continue
 
-        texto_limpo = _limpar_resposta(resposta_bruta)
+        texto_limpo = _limpar_resposta(resposta_bruta, extrair_json=False)
 
-        # Verifica se parece conter JSON
-        if "{" in texto_limpo and "}" in texto_limpo:
+        if texto_limpo.strip():
             return texto_limpo, None
 
-        erro_ultimo = f"tentativa {tentativa}: texto nao contem JSON"
+        erro_ultimo = f"tentativa {tentativa}: resposta vazia"
 
     if modelo_alternativo:
         with contextlib.suppress(Exception):
             cliente_alt = LLMClient(modelo=modelo_alternativo, provider=provider)
-            cliente_alt.think = think
+            if think is not None:
+                cliente_alt.think = think
             for tentativa_alt in range(1, tentativas + 1):
                 try:
-                    resposta_bruta = cliente_alt._chamar_provider(
-                        cliente_alt.provider_efetivo,
+                    resposta_bruta, _ = cliente_alt.chamar_mensagens(
                         [
                             {"role": "system", "content": sistema},
                             {"role": "user", "content": usuario + aviso},
@@ -233,8 +256,8 @@ def chamar_llm_texto(
                     )
                     continue
 
-                texto_limpo = _limpar_resposta(resposta_bruta)
-                if "{" in texto_limpo and "}" in texto_limpo:
+                texto_limpo = _limpar_resposta(resposta_bruta, extrair_json=False)
+                if texto_limpo.strip():
                     return texto_limpo, None
 
     return None, erro_ultimo or "falha desconhecida"
@@ -247,7 +270,7 @@ def resumo_erro(erro: str | None) -> str:
     return sanitizar_para_terminal(redigir_segredos(erro))
 
 
-def testar_modelo_disponivel(modelo: str = "qwen3:4b") -> dict[str, Any]:
+def testar_modelo_disponivel(modelo: str = "qwen3:8b") -> dict[str, Any]:
     """Testa se um modelo esta disponivel no Ollama e responde JSON valido.
 
     Retorna dicionario com:
@@ -269,10 +292,12 @@ def testar_modelo_disponivel(modelo: str = "qwen3:4b") -> dict[str, Any]:
             ),
             usuario="Diga ok em JSON.",
             modelo_classe=TesteModelo,
-            think=True,
+            think=False,
             num_predict=200,
             temperatura=0.1,
             tentativas=2,
+            provider="ollama",
+            modelo=modelo,
         )
         tempo = round(time.time() - inicio, 2)
         return {

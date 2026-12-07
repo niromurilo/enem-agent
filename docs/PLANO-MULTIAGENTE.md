@@ -1,6 +1,6 @@
 # PLANO MULTIAGENTE — enem-agent
 
-*Pesquisa de 1º de dezembro de 2026 · 100% gratuito e local · Windows 10, Python 3.14 e Ollama (qwen3:4b)*
+*Pesquisa de 1º de dezembro de 2026 · 100% gratuito e local · Windows 10, Python 3.14 e Ollama (qwen3:8b)*
 
 ## Como usar este documento (leia primeiro)
 
@@ -93,7 +93,7 @@ O guia *Building Effective Agents*, da Anthropic, separa dois jeitos de construi
 
 **Três armadilhas que a pesquisa encontrou:**
 
-1. **Contexto do Ollama.** OpenCode e Hermes precisam de janela de 16k tokens ou mais, e o padrão do Ollama costuma ser pequeno demais: a ferramenta trava ou esquece o que leu. Crie uma variante: `ollama run qwen3:4b`, depois `/set parameter num_ctx 16384`, `/save qwen3-4b-16k` e `/bye`.
+1. **Contexto do Ollama.** OpenCode e Hermes precisam de janela de 16k tokens ou mais, e o padrão do Ollama costuma ser pequeno demais: a ferramenta trava ou esquece o que leu. Crie uma variante: `ollama run qwen3:8b`, depois `/set parameter num_ctx 16384`, `/save qwen3-8b-16k` e `/bye`.
 2. **O JSON do Ollama pode ser ignorado.** Há relatos no GitHub do Ollama de que o formato estruturado (`format`) é ignorado quando o raciocínio é desligado (`think=False`) nos modelos qwen3.5 e, em algumas versões, também no qwen3. Um comentário diz que a 0.31.2 corrigiu. Por isso: atualize o Ollama, **sempre valide o JSON** com pydantic e tente consertar uma vez (o `loop_minimo.py` já faz isso). Teste `think` ligado e desligado e meça o tempo.
 3. **Python 3.14 é novo.** Se algum pacote não instalar, crie o ambiente com o 3.13 (`py -3.13 -m venv .venv`; instale o 3.13 pelo python.org, se precisar).
 
@@ -134,8 +134,8 @@ CAMADA B (desenvolvimento)
 | Agente | Tipo | O que faz | Único dono de |
 | --- | --- | --- | --- |
 | Orquestrador | código | Decide a ordem, aplica os limites, registra eventos | `data/eventos.jsonl` |
-| Gerador | IA (qwen3:4b) | Cria 1 questão por chamada, em JSON; corrige usando o feedback do validador | `data/rascunhos/` |
-| Validador | regras + IA | (1) regras em código: 5 alternativas, sem repetição, tamanho, duplicata; (2) a IA resolve **sem ver o gabarito** e compara | o campo `status` da questão |
+| Gerador | IA (qwen3:8b) | Cria 1 questão por chamada, em texto estruturado; corrige usando o feedback do validador | `data/rascunhos/` |
+| Validador | regras | (1) regras em código: 5 alternativas, sem repetição, tamanho, duplicata; o validador por IA está desabilitado | o campo `status` da questão |
 | Simulado | código | Sorteia questões (INEP + aprovadas), controla o tempo e corrige | `data/respostas.jsonl` |
 | Relatório | código + IA | O código calcula acertos por área e habilidade; a IA escreve 5 a 8 linhas de recomendação | `cofre/relatorios/*.md` |
 | Planejador (Fase 3) | código + IA | Transforma os pontos fracos em pedidos para o Gerador, fechando o loop | `fila/` |
@@ -304,7 +304,7 @@ Criar as classes Questao e Parecer em enem_agent/nucleo/contratos.py.
 
 ```json
 {
-  "modelo": "qwen3:4b",
+  "modelo": "qwen3:8b",
   "meta_aprovadas": 2,
   "max_tentativas_por_tarefa": 6,
   "max_rodadas": 3,

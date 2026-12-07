@@ -89,10 +89,10 @@ Ollama é um programa que roda **modelos de IA locais** no seu computador. Você
 
 ### 2.4 Groq e OpenRouter (provedores de nuvem gratuitos)
 
-Quando o Ollama não consegue gerar uma resposta boa, o sistema tenta provedores gratuitos na nuvem:
+Quando o provedor principal não consegue gerar uma resposta, o sistema tenta os seguintes na ordem:
 
 - **Groq:** API rápida, compatível com OpenAI. Modelo: `openai/gpt-oss-120b`
-- **OpenRouter:** Gateway que acessa vários modelos gratuitos. Modelo: `qwen/qwen3-coder:free`
+- **OpenRouter:** Gateway que acessa vários modelos gratuitos. Modelo: `nvidia/nemotron-3-ultra-550b-a55b:free`
 
 **Ordem de tentativa (fallback):**
 1. Groq (nuvem, rápido)
@@ -477,7 +477,7 @@ Muitos testes usam `unittest.mock.patch` para simular a resposta da IA. Isso per
 ### Exemplo de teste
 ```python
 def test_geracao_valida_primeira_tentativa():
-    gerador = LLMClient(modelo="qwen3:4b", provider="ollama")
+    gerador = LLMClient(modelo="qwen3:8b", provider="ollama")
     fake_json = {"message": {"content": JSON_VALIDO}}
     with patch.object(gerador.__class__, "_fazer_chamada", return_value=fake_json):
         resultado = gerador.gerar_questao("texto", "Matematica", "Geometria", tentativa_maxima=1)

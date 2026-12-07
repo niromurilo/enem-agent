@@ -159,7 +159,7 @@ def falhar_tarefa(id_tarefa: str, erro: str | None = None) -> bool:
 
 
 def esta_travar() -> bool:
-    """Verifica se existe trava antiga na fila."""
+    """Verifica se existe trava ativa na fila (criada ha menos de 30 min)."""
     if not TRAVA_FILE.exists():
         return False
     try:

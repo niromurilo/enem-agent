@@ -2,8 +2,8 @@
 
 Ordem de tentativas:
 1. Groq (nuvem) - openai/gpt-oss-120b
-2. OpenRouter (nuvem) - qwen/qwen3-coder:free
-3. Ollama (local) - qwen3:8b, qwen3:4b, qwen3.5:4b
+2. OpenRouter (nuvem) - nvidia/nemotron-3-ultra-550b-a55b:free
+3. Ollama (local) - modelo definido em LLM_MODEL (padrao: qwen3:8b)
 
 Quando um provedor falha (erro de conexão, rate limit, chave inválida),
 o cliente tenta automaticamente o próximo na lista.
@@ -124,7 +124,9 @@ class LLMClient:
         openrouter_url = _validar_base_url(
             os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
         )
-        openrouter_modelo = os.getenv("OPENROUTER_MODEL", "qwen/qwen3-coder:free")
+        openrouter_modelo = os.getenv(
+            "OPENROUTER_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free"
+        )
         self.provedores.append(
             ProvedorIA(
                 nome="openrouter",
@@ -155,7 +157,7 @@ class LLMClient:
         self.think = os.getenv("LLM_THINK", "false").lower() == "true"
         self.stream = os.getenv("LLM_STREAM", "false").lower() == "true"
         self.keep_alive = os.getenv("LLM_KEEP_ALIVE", "30m")
-        self.timeout = int(os.getenv("LLM_TIMEOUT", "120"))
+        self.timeout = int(os.getenv("LLM_TIMEOUT", "300"))
 
         self.modelo_override = modelo
         self.provedor_efetivo: str | None = None
@@ -264,8 +266,9 @@ class LLMClient:
     def _selecionar_provedor_inicial(self) -> None:
         """Seleciona o provedor inicial com base na configuracao."""
         if self.provider_override != "auto":
+            # Escolha explicita: nao troca de provedor nem cai para a nuvem.
             for p in self.provedores:
-                if p.nome == self.provider_override and p.ativo:
+                if p.nome == self.provider_override:
                     self.provedor_efetivo = p.nome
                     return
         for p in self.provedores:
@@ -275,9 +278,24 @@ class LLMClient:
         self.provedor_efetivo = self.provedores[0].nome if self.provedores else None
 
     def _provedores_ordenados(self) -> list[ProvedorIA]:
-        """Retorna provedores na ordem de tentativa, começando pelo efetivo."""
+        """Retorna provedores na ordem de tentativa.
+
+        Em ``auto``, tenta o provedor efetivo e depois os demais ativos. Com
+        um provedor explicito (por exemplo, ``ollama``), retorna apenas ele:
+        isso evita enviar prompts locais para a nuvem sem o usuario pedir.
+        """
         if not self.provedores:
             return []
+
+        if self.provider_override != "auto":
+            escolhidos = [
+                p for p in self.provedores if p.nome == self.provider_override
+            ]
+            if self.provider_override != "ollama":
+                # Provedor de nuvem explicito ainda pode cair para o Ollama,
+                # mas nunca envia um prompt local para a nuvem.
+                escolhidos += [p for p in self.provedores if p.nome == "ollama"]
+            return escolhidos
 
         provedores_ativos = [p for p in self.provedores if p.ativo]
         if not provedores_ativos:
@@ -433,6 +451,44 @@ class LLMClient:
         data = self._fazer_chamada(payload, timeout)
         return data.get("message", {}).get("content", "") or ""
 
+    def chamar_mensagens(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        timeout: int | None = None,
+        schema: dict[str, Any] | None = None,
+        temperature: float | None = None,
+        num_predict: int | None = None,
+    ) -> tuple[str, str]:
+        """Chama os provedores na ordem, com fallback, e devolve (texto, provedor).
+
+        Diferente de ``_chamar_provider``, esta funcao tenta Groq, OpenRouter e
+        Ollama em sequencia. Ela levanta ``RuntimeError`` quando todos falham,
+        para que o chamador decida se tenta novamente.
+        """
+        erros: list[str] = []
+        for provedor in self._provedores_ordenados():
+            try:
+                conteudo = self._chamar_provedor(
+                    provedor,
+                    messages,
+                    timeout if timeout is not None else self.timeout,
+                    temperature,
+                    num_predict,
+                    schema,
+                )
+                if not conteudo.strip():
+                    raise RuntimeError("resposta vazia")
+                self.provedor_efetivo = provedor.nome
+                return conteudo, provedor.nome
+            except Exception as exc:
+                provedor.erros_consecutivos += 1
+                provedor.ultimo_erro = str(exc)
+                erros.append(f"{provedor.nome}: {redigir_segredos(str(exc))}")
+        raise RuntimeError(
+            "todos os provedores falharam: " + (" | ".join(erros) or "nenhum ativo")
+        )
+
     def ask(
         self,
         prompt: str,
@@ -583,6 +639,14 @@ class LLMClient:
         """Remove blocos think e marcadores de código da resposta do modelo."""
         if not texto:
             return ""
+
+        texto = re.sub(
+            r"<think\b[^>]*>.*?</think\s*>",
+            "",
+            texto,
+            flags=re.DOTALL | re.IGNORECASE,
+        )
+        texto = re.sub(r"</?think\b[^>]*>", "", texto, flags=re.IGNORECASE)
 
         match_json_bloco = re.search(r"```json\s*(.*?)\s*```", texto, flags=re.DOTALL)
         if match_json_bloco:

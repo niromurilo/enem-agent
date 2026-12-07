@@ -130,10 +130,10 @@ Com `LLM_PROVIDER=auto`, o Groq é usado quando há chave; sem chave (ou se a ch
 O fallback offline requer o Ollama instalado (https://ollama.com):
 
 ```bash
-ollama pull qwen3:4b
+ollama pull qwen3:8b
 ```
 
-O modelo local padrão é `qwen3:4b` e pode ser trocado via `LLM_MODEL`.
+O modelo local padrão é `qwen3:8b` e pode ser trocado via `LLM_MODEL`.
 
 ### 4. Execute da raiz do repositório
 

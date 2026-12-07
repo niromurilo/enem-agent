@@ -1,7 +1,7 @@
 """Relatorio de desempenho do simulado com recomendacao escrita por IA.
 
-O codigo calcula acertos por area, nivel e tipo de erro; a IA escreve
-5 a 8 linhas de recomendacao em portugues. Gravado no cofre do Obsidian
+O codigo calcula acertos por area e os tipos de erro mais frequentes; a IA
+escreve 5 a 8 linhas de recomendacao em portugues. Gravado no cofre do Obsidian
 com frontmatter YAML.
 """
 
@@ -110,7 +110,6 @@ def gerar_relatorio_simulado(
     recomendacao_texto, erro = chamar_llm_texto(
         sistema=sistema,
         usuario=prompt,
-        think=True,
         num_predict=600,
         temperatura=0.2,
         tentativas=2,

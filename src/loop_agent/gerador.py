@@ -68,7 +68,6 @@ def gerar_questao_loop(
     texto_bruto, erro = chamar_llm_texto(
         sistema=SISTEMA_GERADOR,
         usuario=usuario,
-        think=True,
         num_predict=1500,
         temperatura=0.1,
         tentativas=3,
@@ -84,29 +83,46 @@ def gerar_questao_loop(
     # Extrai campos por regex do texto estruturado (formato flexível)
     import re as _re
 
-    texto = texto_bruto
+    texto = texto_bruto.replace("\r\n", "\n")
+    texto = _re.sub(r"\*\*|__", "", texto)
+    texto = _re.sub(r"(?m)^\s*#+\s*", "", texto)
 
-    def _extrair_campo(nome: str) -> str:
-        padrao = rf"{nome}:\s*(.+)"
-        m = _re.search(padrao, texto, flags=_re.IGNORECASE | _re.MULTILINE)
-        if m:
-            return m.group(1).strip()
-        return ""
+    def _extrair_bloco(nome: str, parada: str) -> str:
+        padrao = (
+            rf"(?is)(?:^|\n)\s*(?:{nome})\s*:\s*(.*?)"
+            rf"(?=\n\s*(?:{parada})|\Z)"
+        )
+        m = _re.search(padrao, texto)
+        return m.group(1).strip() if m else ""
+
+    def _limpar_trecho(valor: str) -> str:
+        valor = _re.sub(r"\*\*(.*?)\*\*", r"\1", valor)
+        valor = _re.sub(r"\*(.*?)\*", r"\1", valor)
+        valor = valor.replace("\\(", "").replace("\\)", "")
+        valor = valor.replace("\\[", "").replace("\\]", "")
+        return valor.strip()
 
     # Extrai o enunciado: tudo antes da primeira alternativa (A) ou 1.)
-    enunciado = ""
-    match_enunciado = _re.search(
-        r"^(.*?)\n\s*[A-E]\)\s", texto, flags=_re.DOTALL | _re.IGNORECASE
+    enunciado = _extrair_bloco(
+        "ENUNCIADO",
+        r"\(?[A-E]\)|(?:GABARITO|EXPLICACAO|EXPLICAÇÃO|ASSUNTO)\b",
     )
-    if match_enunciado:
-        enunciado = match_enunciado.group(1).strip()
-    else:
-        # Tenta encontrar o enunciado como texto antes da primeira alternativa numerada
-        match_enunciado2 = _re.search(
-            r"^(.*?)\n\s*\d+\)\s", texto, flags=_re.DOTALL
+    if not enunciado:
+        match_enunciado = _re.search(
+            r"(?is)^(.*?)(?=\n\s*(?:Alternativa\s*)?\(?[A-E][\).\-:]\s)",
+            texto,
         )
-        if match_enunciado2:
-            enunciado = match_enunciado2.group(1).strip()
+        if match_enunciado:
+            enunciado = match_enunciado.group(1).strip()
+        else:
+            enunciado = _re.split(
+                r"(?i)\s+(?:Alternativa\s*)?\(?[A-E]\)\s+",
+                texto,
+                maxsplit=1,
+            )[0].strip()
+    enunciado = _re.sub(
+        r"^\s*ENUNCIADO\s*:\s*", "", enunciado, flags=_re.IGNORECASE
+    )
 
     # Limpa o enunciado: remove marcadores markdown e LaTeX soltos
     enunciado = _re.sub(r"\*\*(.*?)\*\*", r"\1", enunciado)  # remove **negrito**
@@ -116,35 +132,55 @@ def gerar_questao_loop(
     enunciado = enunciado.strip()
 
     # Extrai alternativas: A) texto, B) texto, etc.
-    alternativas_raw = []
-    for letra in "ABCDE":
-        padrao = rf"{letra}\)\s*(.+?)(?=\s*[A-E]\)\s|GABARITO:|$)"
-        m = _re.search(padrao, texto, flags=_re.IGNORECASE | _re.DOTALL)
-        if m:
-            alt = m.group(1).strip()
-            alt = _re.sub(r"\*\*(.*?)\*\*", r"\1", alt)  # remove **negrito**
-            alt = _re.sub(r"\*(.*?)\*", r"\1", alt)  # remove *itálico*
-            alternativas_raw.append(alt)
+    alternativas_extraidas: dict[str, str] = {}
+    padrao_alt = _re.compile(
+        r"(?ms)^\s*(?:Alternativa\s*)?\(?([A-E])[\).\-:]\s*"
+        r"(.*?)(?=^\s*(?:Alternativa\s*)?\(?[A-E][\).\-:]\s|\n\s*GABARITO\b|\Z)"
+    )
+    for match_alt in padrao_alt.finditer(texto):
+        alternativas_extraidas[match_alt.group(1).upper()] = _limpar_trecho(
+            match_alt.group(2)
+        )
 
-    alternativa_a = alternativas_raw[0] if len(alternativas_raw) > 0 else ""
-    alternativa_b = alternativas_raw[1] if len(alternativas_raw) > 1 else ""
-    alternativa_c = alternativas_raw[2] if len(alternativas_raw) > 2 else ""
-    alternativa_d = alternativas_raw[3] if len(alternativas_raw) > 3 else ""
-    alternativa_e = alternativas_raw[4] if len(alternativas_raw) > 4 else ""
+    # Fallback para alternativas escritas na mesma linha.
+    if len(alternativas_extraidas) < 5:
+        for letra in "ABCDE":
+            if letra in alternativas_extraidas:
+                continue
+            padrao = (
+                rf"(?is)(?<![A-Z]){letra}\)\s*(.+?)"
+                rf"(?=\s*[A-E]\)\s|\s*(?:GABARITO|EXPLICACAO|ASSUNTO)\s*:|\Z)"
+            )
+            match_linha = _re.search(padrao, texto)
+            if match_linha:
+                alternativas_extraidas[letra] = _limpar_trecho(
+                    match_linha.group(1)
+                )
 
-    # Extrai gabarito
+    alternativa_a = alternativas_extraidas.get("A", "")
+    alternativa_b = alternativas_extraidas.get("B", "")
+    alternativa_c = alternativas_extraidas.get("C", "")
+    alternativa_d = alternativas_extraidas.get("D", "")
+    alternativa_e = alternativas_extraidas.get("E", "")
+
+    # Extrai gabarito (aceita GABARITO: A, GABARITO: (A), RESPOSTA: A)
     gabarito_match = _re.search(
-        r"GABARITO:\s*\*\*?([A-E])\*\*?", texto, flags=_re.IGNORECASE
+        r"(?i)\b(?:GABARITO|RESPOSTA)\s*:\s*\(?\s*([A-E])\b", texto
     )
     gabarito = gabarito_match.group(1).upper() if gabarito_match else ""
 
-    # Extrai explicacao
-    explicacao = _extrair_campo("EXPLICACAO")
-    explicacao = _re.sub(r"\*\*(.*?)\*\*", r"\1", explicacao)
-    explicacao = _re.sub(r"\*(.*?)\*", r"\1", explicacao)
+    # Extrai explicacao (pode ocupar mais de uma linha)
+    explicacao = _limpar_trecho(
+        _extrair_bloco(r"EXPLICACAO|EXPLICAÇÃO", r"ASSUNTO\b")
+    )
 
     # Extrai assunto
-    assunto_extraido = _extrair_campo("ASSUNTO")
+    assunto_match = _re.search(
+        r"(?is)(?:^|\n)\s*ASSUNTO\s*:\s*(.+)", texto
+    )
+    assunto_extraido = (
+        _limpar_trecho(assunto_match.group(1)) if assunto_match else ""
+    )
 
     # Valida campos obrigatorios
     if not enunciado:

@@ -44,6 +44,7 @@ data/*.json
 !data/exemplo.json
 data/estado.json
 data/eventos.jsonl
+data/fila/
 data/rascunhos/
 data/respostas.jsonl
 .pytest_cache/
@@ -63,6 +64,10 @@ htmlcov/
 # Logs e progresso de avaliacao
 evals/*.log
 evals/progresso.json
+
+# Travas e flags locais do loop
+data/*.lock
+parar.flag
 
 # Relatorios internos de desenvolvimento (nao publicar)
 docs/relatorios/
