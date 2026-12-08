@@ -315,6 +315,25 @@ python evals/benchmark_geracao.py --provider ollama --quantidade 5
 
 Os resultados brutos ficam em `evals/benchmark_<provider>_<modelo>.json` e o resumo consolidado em `evals/resultados.md`.
 
+## Avaliação de acerto de gabarito
+
+O benchmark acima mede JSON válido e latência, não se o modelo acerta a
+questão. Para medir qualidade de verdade, use as questões oficiais sem imagem
+do banco local:
+
+```bash
+# 20 questões, 5 por área, mesma amostra para comparar modelos
+python evals/avaliar_acerto.py --provider ollama --modelo qwen3:8b --quantidade 20 --seed 42
+
+# Mesma amostra com as alternativas embaralhadas (teste de memorização)
+python evals/avaliar_acerto.py --provider ollama --modelo qwen3:8b --quantidade 20 --seed 42 --embaralhar
+```
+
+O relatório em `evals/acerto/` traz acertos, intervalo de confiança de 95%,
+desempenho por área/ano, latência e a lista de erros. A análise dos modelos
+locais que fazem sentido neste hardware está em
+[docs/MODELOS.md](docs/MODELOS.md).
+
 ## Testes
 
 ```bash
@@ -365,6 +384,7 @@ pytest -q --cov=src --cov-report=term-missing
 - [Roadmap](ROADMAP.md)
 - [Decisões de projeto](docs/DECISOES.md)
 - [Como rodar a avaliação do gerador](evals/COMO_RODAR.md)
+- [Modelos locais e hardware](docs/MODELOS.md)
 - [Resultados dos benchmarks](evals/resultados.md)
 - [Guia de demonstração](docs/demo.md)
 - [Histórico de versões](CHANGELOG.md)

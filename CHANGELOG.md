@@ -8,6 +8,13 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- **Avaliação de acerto de gabarito:** `evals/avaliar_acerto.py` mede quantas
+  questões oficiais o modelo acerta de fato (não apenas se o JSON é válido),
+  com amostra balanceada por área, intervalo de confiança de 95%, latência,
+  recortes por área/ano e teste de memorização com alternativas embaralhadas.
+- **Catálogo de modelos locais:** `docs/MODELOS.md` verifica nomes e tamanhos
+  no catálogo do Ollama e registra o que faz sentido neste hardware (8B é o
+  limite prático; 12B–14B não são recomendados).
 - **Fase 2 — simulado + relatório:** simulado web com correção imediata,
   classificação de erro e relatório por área, nível, habilidade e tipo de erro.
 - **Relatório histórico:** os cards do histórico e os “Últimos simulados” reabrem

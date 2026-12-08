@@ -8,10 +8,10 @@ Este documento reúne os comandos para reproduzir a avaliação do gerador.
    ```bash
    ollama serve
    ```
-2. Modelo instalado (um dos seguintes):
+2. Modelo instalado (o mesmo que será avaliado):
    ```bash
-   ollama pull qwen3:4b
-   ollama pull qwen3.5:4b
+   ollama pull qwen3:8b    # baseline local
+   ollama pull qwen3.5:4b  # alternativa de velocidade
    ```
 3. Ambiente virtual ativado (ou use o Python do sistema com as dependências instaladas)
 4. Para medir o Groq, preencha `GROQ_API_KEY` e `GROQ_MODEL` no `.env`.
@@ -28,6 +28,24 @@ python evals/benchmark_geracao.py --provider ollama --quantidade 5
 
 Os resultados brutos ficam em `evals/benchmark_<provider>_<modelo>.json` e o
 resumo consolidado em `evals/resultados.md`.
+
+## Acerto de gabarito (qualidade)
+
+O benchmark acima mede JSON válido e latência. Para medir se o modelo acerta a
+questão, use `avaliar_acerto.py`:
+
+```bash
+# 20 questões oficiais sem imagem, balanceadas por área
+python evals/avaliar_acerto.py --provider ollama --modelo qwen3:8b --quantidade 20 --seed 42
+
+# Mesma amostra, alternativas embaralhadas (teste de memorização)
+python evals/avaliar_acerto.py --provider ollama --modelo qwen3:8b --quantidade 20 --seed 42 --embaralhar
+```
+
+O relatório fica em `evals/acerto/` e mostra acertos com IC95, acerto por
+área/ano, latência e erros. O JSONL é gravado a cada questão; o mesmo comando
+retoma de onde parou. Use `--refazer` para começar de novo. A análise dos
+modelos locais está em `docs/MODELOS.md`.
 
 ## Comando da avaliação
 

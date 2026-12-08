@@ -121,11 +121,41 @@
   (não versionado); em `auto`, o cliente passa a usar OpenRouter e Ollama. Uma
   chave nova pode ser preenchida em `GROQ_API_KEY` quando estiver válida.
 
+## Decisões da avaliação de acerto (08/12/2026)
+
+- A métrica de qualidade dos modelos é **acerto de gabarito** em questões
+  oficiais, não apenas JSON válido ou latência. O benchmark de geração continua
+  útil para formato, mas não decide a promoção de um modelo.
+- A amostra padrão usa as 778 questões oficiais sem imagem, com as cinco
+  alternativas e gabarito, balanceada por área e determinística por seed. O
+  relatório traz IC95 de Wilson, acerto por área/ano e os erros individuais.
+- **`qwen3:8b` é o baseline local.** `qwen3.5:4b` é a alternativa de velocidade.
+  Nenhum modelo novo entra como padrão sem superar o baseline por pelo menos
+  5 p.p. na mesma amostra, com comparação pareada em pelo menos 100 questões e
+  sem queda relevante em alguma área. Com 20 questões o resultado é piloto:
+  o IC95 é largo demais para promover modelo.
+- **Piloto inicial (08/12/2026, seed 42, n=20):** `qwen3:8b` acertou 13/20
+  (65,0%, IC95 43,3–81,9), com 16,4 s por questão e nenhuma falha técnica.
+  Por área: Linguagens 5/5, Humanas 4/5, Matemática 2/5, Natureza 2/5. No modo
+  embaralhado, acertou 14/20 (70,0%, IC95 48,1–85,5); não houve queda, então
+  esta amostra não mostra memorização do gabarito. Os relatórios ficam em
+  `evals/acerto/`; o resultado é ponto de partida, não veredito.
+- Neste hardware (i5-1135G7, 20 GB de RAM, Iris Xe integrada), 8B é o limite
+  prático. `gemma4:12b`, `ministral-3:14b` e `phi3:14b` cabem na memória, mas
+  não são recomendados para uso interativo. A tabela do Gemini é de modelos
+  locais, não de provedores novos; Groq, OpenRouter e Ollama continuam sendo
+  os provedores.
+- Correções de nomes: o catálogo tem `ministral-3:8b` e `ministral-3:14b`
+  (não `ministral` nem “Ministral 12B”); `gemma4:12b` e `qwen3.5:9b` existem.
+- Para separar resolução de memorização, a mesma amostra deve ser rodada com
+  `--embaralhar`; uma queda grande de acerto indica contaminação pelo gabarito
+  público. A decisão final deve usar uma amostra não usada no ajuste do prompt.
+
 ## Decisões de qualidade (v0.1)
 
 - `main` é a única branch pública e a release é marcada por tag anotada (`v0.1.0`).
 - O CI roda Ruff, mypy, pytest com cobertura mínima de 70% e auditoria de segurança em Python 3.11, 3.12 e 3.13.
-- A cobertura atual é de 76,38% (239 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
+- A cobertura atual é de 76,38% (263 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
 - `mypy` cobre `src/` e é executado antes dos testes; as rotas novas devem manter a tipagem limpa.
 - Documentação pública em português (`README.md`, `docs/`) e visão geral em inglês (`README.en.md`).
 
