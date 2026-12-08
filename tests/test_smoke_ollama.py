@@ -7,6 +7,7 @@ Separado dos testes com fixtures (tests/test_generator.py).
 from __future__ import annotations
 
 import json
+import os
 import re
 import urllib.error
 import urllib.request
@@ -14,7 +15,7 @@ import urllib.request
 import pytest
 
 OLLAMA_URL = "http://localhost:11434"
-MODELO = "qwen3:4b"
+MODELO = os.getenv("OLLAMA_SMOKE_MODEL", "qwen3:8b")
 
 
 def _ollama_rodando() -> bool:
@@ -155,7 +156,7 @@ class TestSmokeOllama:
             "stream": False,
             "think": False,
             "keep_alive": "30m",
-            "options": {"temperature": 0.0, "num_predict": 5},
+            "options": {"temperature": 0.0, "num_predict": 16},
         }
         dados = _chamar(payload)
         conteudo = dados.get("message", {}).get("content", "") or ""

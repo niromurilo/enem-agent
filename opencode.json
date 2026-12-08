@@ -9,9 +9,9 @@
         "apiKey": "***"
       },
       "models": {
-        "qwen3-4b-16k": { "name": "qwen3 4b 16k" }
+        "qwen3:8b": { "name": "qwen3 8b" }
       }
     }
   },
-  "model": "ollama/qwen3-4b-16k"
+  "model": "ollama/qwen3:8b"
 }

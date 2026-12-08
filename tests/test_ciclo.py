@@ -75,7 +75,7 @@ def ambiente(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace
 
 
 def _gerador_falso():
-    def fn(topico, area, assunto, chamar_llm_json_fn, estado):
+    def fn(topico, area, assunto, chamar_llm_texto_fn, estado):
         return {
             "sucesso": True,
             "erro": None,

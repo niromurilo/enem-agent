@@ -75,14 +75,38 @@ def test_parecer_valido():
     assert p.aprovado is True
 
 
+def test_parecer_aprovado_nao_pode_ter_problemas():
+    with pytest.raises(ValidationError):
+        Parecer(aprovado=True, problemas=["algo errado"], justificativa="Confere.")
+
+
+def test_parecer_reprovado_precisa_de_problemas():
+    with pytest.raises(ValidationError):
+        Parecer(aprovado=False, problemas=[], justificativa="Nao confere.")
+
+
 def test_resultado_valido():
     r = Resultado(
         tarefa_id="T-001",
         sucesso=True,
+        status="concluido",
         mensagem="OK",
         artifacts=["relatorio.md"],
     )
     assert r.sucesso is True
+
+
+def test_resultado_sucesso_exige_status_concluido():
+    with pytest.raises(ValidationError):
+        Resultado(tarefa_id="T-001", sucesso=True, mensagem="OK")
+
+    with pytest.raises(ValidationError):
+        Resultado(
+            tarefa_id="T-001",
+            sucesso=False,
+            status="concluido",
+            mensagem="OK",
+        )
 
 
 def test_tarefa_valida():
@@ -340,27 +364,6 @@ def test_validar_questao_usa_regras_e_ia_desabilitada():
 # Testes de orquestrador com modelo falso (prova que o loop para com lixo)
 # ---------------------------------------------------------------------------
 
-def _gerador_falso_sucesso():
-    """Retorna uma questao valida na primeira tentativa."""
-
-    def fn(sistema, usuario, modelo_classe, **kwargs):
-        if modelo_classe.__name__ == "_QuestaoSaida":
-            from src.loop_agent.gerador import _QuestaoSaida
-            return _QuestaoSaida(
-                enunciado="Quanto e 2 + 2? Tamanho suficiente para validacao.",
-                alternativa_a="2",
-                alternativa_b="3",
-                alternativa_c="4",
-                alternativa_d="5",
-                alternativa_e="6",
-                gabarito="C",
-                explicacao="2 + 2 = 4.",
-                assunto="Aritmetica",
-            ), None
-        return None, "erro"
-    return fn
-
-
 def test_orquestrador_loop_para_com_sucesso():
     """Com modelo falso que sempre retorna valido, o loop aprova na primeira tentativa."""
     import src.loop_agent.orquestrador as ork_mod
@@ -370,7 +373,7 @@ def test_orquestrador_loop_para_com_sucesso():
     original_gerar = ork_mod._gerador_mod.gerar_questao_loop
     original_validar = ork_mod.validar_questao
 
-    def falso_gerar(topico, area, assunto, chamar_llm_json_fn, estado):
+    def falso_gerar(topico, area, assunto, chamar_llm_texto_fn, estado):
         return {
             "sucesso": True,
             "erro": None,
@@ -420,7 +423,7 @@ def test_orquestrador_loop_para_com_falha():
     from src.loop_agent.orquestrador import orquestrar
     original = gerador_mod.gerar_questao_loop
 
-    def falso_sempre_falha(topico, area, assunto, chamar_llm_json_fn, estado):
+    def falso_sempre_falha(topico, area, assunto, chamar_llm_texto_fn, estado):
         return {"sucesso": False, "erro": "sempre falha", "questao": None}
 
     gerador_mod.gerar_questao_loop = falso_sempre_falha

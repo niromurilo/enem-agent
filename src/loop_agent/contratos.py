@@ -6,13 +6,19 @@ Inspirado no padrao Orchestrator-Workers da Anthropic.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class Tarefa(BaseModel):
-    """Uma unidade de trabalho no loop de agentes."""
+    """Uma unidade de trabalho no loop de agentes.
+
+    Este e o ciclo de vida do planejamento (todo/doing/review/done/blocked).
+    A fila de arquivos em ``fila.py`` usa um vocabulario proprio
+    (pendente/em_andamento/concluido/falhou), pois representa o transporte
+    fisico da tarefa, nao o seu estado de revisao.
+    """
 
     id: str
     titulo: str
@@ -31,7 +37,15 @@ class Parecer(BaseModel):
 
     aprovado: bool
     problemas: list[str] = Field(default_factory=list)
-    justificativa: str
+    justificativa: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _validar_coerencia(self) -> Self:
+        if self.aprovado and self.problemas:
+            raise ValueError("parecer aprovado nao pode conter problemas")
+        if not self.aprovado and not self.problemas:
+            raise ValueError("parecer reprovado precisa listar ao menos um problema")
+        return self
 
 
 class Resultado(BaseModel):
@@ -45,6 +59,14 @@ class Resultado(BaseModel):
     )
     artifacts: list[str] = Field(default_factory=list)
     questoes_aprovadas: list[dict] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _validar_status(self) -> Self:
+        if self.sucesso != (self.status == "concluido"):
+            raise ValueError(
+                "sucesso deve ser True se e somente se status for 'concluido'"
+            )
+        return self
 
 
 class QuestaoGerada(BaseModel):

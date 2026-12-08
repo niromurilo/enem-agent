@@ -45,6 +45,14 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
   quando o pedido excede o disponível.
 - Contagens de filtro passam a usar os mesmos critérios do simulado
   (alternativas completas e figura opcional).
+- O contrato `QuestaoGerada` passou a validar a saída real do gerador; o schema
+  intermediário morto `_QuestaoSaida` foi removido.
+- A fila explicita seu próprio vocabulário de status (`StatusFila`) e o separa
+  do ciclo de planejamento de `Tarefa`.
+- A injeção do gerador usa `chamar_llm_texto_fn` de verdade; o parâmetro antigo
+  `chamar_llm_json_fn` era ignorado.
+- `opencode.json` alinhado para `ollama/qwen3:8b`, o mesmo modelo de
+  `config.json` e `.env`.
 
 ### Corrigido
 
@@ -64,11 +72,20 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
   apontar para `Documents/Segundo Cérebro`.
 - Planejador ignora relatórios de geração e usa apenas relatórios de simulado
   (`tipo: relatorio-simulado`), evitando esconder o último desempenho real.
+- `Parecer` rejeita estados incoerentes (aprovado com problemas ou reprovado
+  sem problemas); `Resultado.sucesso` exige `status == "concluido"`.
+- Rotas Flask dispensam `assert` após `abort(404)`: o mypy já reconhece
+  `abort` como `NoReturn`, e o Bandit não sinaliza mais B101.
+- `pydantic` foi declarado no `requirements.txt`; a ausência da dependência
+  quebrava a coleta dos testes no CI antes mesmo de o pytest executar.
+- O smoke do Ollama usa `qwen3:8b` por padrão (`OLLAMA_SMOKE_MODEL` permite
+  trocar); `qwen3:4b` entra em modo de raciocínio no caminho de texto e estoura
+  o limite de tokens antes de responder a letra.
 
 ### Qualidade
 
-- 214 testes automatizados.
-- Cobertura de 74,7%, acima do gate mínimo de 70%.
+- 239 testes automatizados.
+- Cobertura de 76,38%, acima do gate mínimo de 70%.
 - `ruff check .` e `mypy src` verdes.
 
 ## [0.1.0] - 2026-12-01

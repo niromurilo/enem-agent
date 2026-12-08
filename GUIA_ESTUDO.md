@@ -98,9 +98,9 @@ Quando o provedor principal não consegue gerar uma resposta, o sistema tenta os
 - **OpenRouter:** Gateway que acessa vários modelos gratuitos. Modelo: `nvidia/nemotron-3-ultra-550b-a55b:free`
 
 **Ordem de tentativa (fallback):**
-1. Groq (nuvem, rápido)
+1. Groq (nuvem, rápido; só entra se `GROQ_API_KEY` estiver preenchida)
 2. OpenRouter (nuvem, gratuito)
-3. Ollama (local, sempre disponível)
+3. Ollama (local, quando o serviço está rodando em `localhost:11434`)
 
 Se um falhar (erro de chave, rate limit, sem internet), o sistema pula automaticamente para o próximo. Isso é chamado de **fallback** ou **degraça sob falha**.
 
@@ -282,7 +282,7 @@ Interface simplificada para o loop:
 
 #### `gerador.py`
 Gera questões via loop:
-- `gerar_questao_loop(topico, area, assunto, estado, chamar_llm_json_fn)` — gera, valida, retorna sucesso/falha
+- `gerar_questao_loop(topico, area, assunto, chamar_llm_texto_fn, estado)` — gera, valida pelo contrato `QuestaoGerada` e retorna sucesso/falha
 
 #### `validador.py`
 Validador em duas camadas:

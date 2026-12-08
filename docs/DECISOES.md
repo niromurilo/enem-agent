@@ -91,11 +91,41 @@
 - `gerar_varios_topicos` respeita `max_rodadas` e para quando um ciclo retorna `bloqueado` ou `interrompido`.
 - `Resultado` passou a expor `status`: `concluido`, `incompleto`, `bloqueado` ou `interrompido`.
 
+## Decisões da revisão da Fase 3 (08/12/2026)
+
+- `QuestaoGerada` deixou de ser um contrato apenas de teste: o gerador valida a
+  questão montada com `QuestaoGerada.model_validate(...)` antes de devolvê-la.
+  O dicionário persistido continua sendo o formato de armazenamento; o contrato
+  é a barreira de entrada. O schema intermediário morto `_QuestaoSaida` foi
+  removido.
+- `Parecer` exige coerência: aprovado não pode listar problemas, reprovado
+  precisa listar ao menos um, e a justificativa não pode ser vazia.
+- `Resultado.sucesso` é `True` se e somente se `status == "concluido"`;
+  `incompleto`, `bloqueado` e `interrompido` implicam `sucesso=False`.
+- A fila tem um ciclo de vida próprio (`StatusFila`: `pendente`,
+  `em_andamento`, `concluido`, `falhou`), separado do ciclo de planejamento de
+  `Tarefa` (`todo`, `doing`, `review`, `done`, `blocked`). As constantes de
+  `fila.py` são a fonte única do vocabulário da fila.
+- A injeção de modelo no gerador usa `chamar_llm_texto_fn` e é realmente
+  aplicada; o orquestrador passa `chamar_llm_texto` ou o fake recebido.
+- `opencode.json` foi alinhado para `ollama/qwen3:8b`, o mesmo modelo padrão de
+  `config.json` e `.env`; `qwen3-4b-16k` não existe nos manifests locais.
+- Rotas Flask não usam `assert` após `abort(404)`: o mypy já reconhece `abort`
+  como `NoReturn`, e o Bandit reprova `assert` em código de produção (B101).
+- `pydantic` é dependência de runtime declarada no `requirements.txt`; o CI
+  instala apenas os requirements e a ausência dela quebrava a coleta dos testes.
+- O smoke do Ollama usa `qwen3:8b` por padrão. `qwen3:4b` responde em modo de
+  raciocínio no caminho de texto (sem `format`) e não serve para o teste de
+  resolução com poucos tokens; `OLLAMA_SMOKE_MODEL` permite trocar o modelo.
+- A chave Groq local retornou HTTP 401 em 08/12/2026 e foi esvaziada no `.env`
+  (não versionado); em `auto`, o cliente passa a usar OpenRouter e Ollama. Uma
+  chave nova pode ser preenchida em `GROQ_API_KEY` quando estiver válida.
+
 ## Decisões de qualidade (v0.1)
 
 - `main` é a única branch pública e a release é marcada por tag anotada (`v0.1.0`).
 - O CI roda Ruff, mypy, pytest com cobertura mínima de 70% e auditoria de segurança em Python 3.11, 3.12 e 3.13.
-- A cobertura atual é de 74,7% (214 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
+- A cobertura atual é de 76,38% (239 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
 - `mypy` cobre `src/` e é executado antes dos testes; as rotas novas devem manter a tipagem limpa.
 - Documentação pública em português (`README.md`, `docs/`) e visão geral em inglês (`README.en.md`).
 

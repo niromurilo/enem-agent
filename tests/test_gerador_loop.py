@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import src.loop_agent.gerador as gerador
+from src.loop_agent.contratos import QuestaoGerada
 
 RESPOSTA_QWEN = r"""ENUNCIADO: A função quadrática $ f(x) = -2x^2 + 8x - 3 $ representa o lucro de uma empresa. Qual é o valor máximo do lucro?
 
@@ -65,3 +66,55 @@ def test_parse_markdown_com_negrito_e_alternativas_entre_parenteses(monkeypatch)
     assert questao["alternativa_b"] == "5"
     assert questao["gabarito"] == "B"
     assert questao["explicacao"] == "2 + 3 = 5."
+
+
+def test_gerador_usa_funcao_de_texto_injetada(monkeypatch):
+    """A funcao injetada precisa ser a chamada, e nao o cliente real."""
+    chamadas: list[str] = []
+
+    def texto_falso(**_kwargs):
+        chamadas.append("injetada")
+        return RESPOSTA_QWEN, None
+
+    def texto_real(**_kwargs):
+        raise AssertionError("o gerador nao deveria chamar chamar_llm_texto")
+
+    monkeypatch.setattr(gerador, "chamar_llm_texto", texto_real)
+
+    resultado = gerador.gerar_questao_loop(
+        "funcoes do 2o grau",
+        "Matematica",
+        "Equacoes do segundo grau",
+        texto_falso,
+        estado={},
+    )
+
+    assert chamadas == ["injetada"]
+    assert resultado["sucesso"] is True
+
+
+def test_gerador_valida_saida_com_o_contrato(monkeypatch):
+    """O contrato QuestaoGerada e aplicado de verdade ao resultado."""
+    validados: list[dict] = []
+
+    class ContratoEspiao:
+        @staticmethod
+        def model_validate(dados):
+            validados.append(dados)
+            return QuestaoGerada.model_validate(dados)
+
+    monkeypatch.setattr(gerador, "QuestaoGerada", ContratoEspiao)
+    monkeypatch.setattr(
+        gerador, "chamar_llm_texto", lambda **_: (RESPOSTA_QWEN, None)
+    )
+
+    resultado = gerador.gerar_questao_loop(
+        "funcoes do 2o grau",
+        "Matematica",
+        "Equacoes do segundo grau",
+        estado={},
+    )
+
+    assert resultado["sucesso"] is True
+    assert len(validados) == 1
+    assert validados[0]["topico"] == "funcoes do 2o grau"

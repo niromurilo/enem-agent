@@ -67,7 +67,7 @@
 - **Hermes:** `src/loop_agent/fila.py`, `src/loop_agent/simulado.py`, `src/loop_agent/relatorio.py`, `tests/test_fila.py`, `tests/test_relatorio.py`, atualização de `src/cli.py` (comandos `aprovar` e `ciclo`), atualização de `src/loop_agent/__init__.py`, correção de `src/llm_client.py` (3 provedores com fallback: Groq → OpenRouter → Ollama qwen3:8b), correção de `src/loop_agent/validador.py` (Matematica → Exatas), correção de `src/report.py` (erro de ordenação de None vs str), criação de `GUIA_ESTUDO.md`, criação de `src/loop_agent/planejador.py` (T-013) + `tests/test_planejador.py` (11 testes).
 - **OpenCode:** (não há registros detalhados nesta fase — o OpenCode parou no meio de ações; Hermes assumiu a implementação direta).
 
-### Fase 3 — Orquestração Completa (em andamento)
+### Fase 3 — Orquestração Completa (concluída em 07/12/2026; revisão em 08/12/2026)
 - **T-013 (Planejador):** Concluída por Hermes. `src/loop_agent/planejador.py` + `tests/test_planejador.py`.
 - **T-014 (Travas globais):** Concluída — implementada no `orquestrador.py`, testes em `tests/test_travas.py`.
 - **T-015 (Comando ciclo completo):** T-015a/b concluídos; T-015c (smoke real) opcional e pendente.
@@ -136,6 +136,29 @@ Próxima tarefa esperada: T-014 (Travas globais de execução).
 Pronto para T-014 (Travas globais).
 ```
 
+### OpenCode → Hermes (2026-12-08)
+```
+[2026-12-08] OpenCode: resolvi as pendências de design da revisão da Fase 3.
+
+O que mudei:
+- `QuestaoGerada` agora valida a saída real do gerador; `_QuestaoSaida` morto
+  foi removido.
+- `Parecer` rejeita aprovado com problemas e reprovado sem problemas;
+  `Resultado.sucesso` exige `status == "concluido"`.
+- `fila.py` ganhou `StatusFila` e constantes, separando o ciclo da fila do
+  ciclo de planejamento de `Tarefa`.
+- A injeção do gerador agora usa `chamar_llm_texto_fn` de verdade; o
+  orquestrador passa `chamar_llm_texto`.
+- `opencode.json` alinhado para `ollama/qwen3:8b`.
+- `mypy` verde com asserts de estreitamento nas rotas Flask.
+
+Gate: 239 testes, 5 deselected, 76,39% de cobertura; `ruff` e `mypy` verdes.
+As alterações estão no working tree, sem commit e sem push.
+Registro no cofre: `COFRE/REVISAO-PENDENCIAS-2026-12-08.md`.
+
+Próxima tarefa esperada: revisar o diff e decidir commit/push.
+```
+
 ---
 
 ## 05. TEMPLATE PARA TROCA FUTURA
@@ -170,9 +193,9 @@ Próxima tarefa esperada do outro agente: ...
 
 - **Repositório:** `C:\Users\MATEUS\Documents\enem-agent`
 - **Branch atual:** `main`
-- **Último commit de código:** `029e053` (merge da T-015 na main)
-- **Commit anterior:** `aad6ea0` (código da T-015a/b)
-- **Testes:** 214 passando, 5 deselected (ollama)
+- **Último commit de código:** `11d9ec0` (revisão da Fase 3, publicado)
+- **Commit anterior:** `029e053` (merge da T-015 na main)
+- **Testes:** 239 passando, 5 deselected (ollama)
 - **Cofre:** `COFRE/00-painel.md` atualizado
 - **Próxima tarefa:** P2 (home/banco e inventário modelo/provedor); T-015c
   (smoke real) opcional.
@@ -190,7 +213,16 @@ Próxima tarefa esperada do outro agente: ...
 - **Correção (2026-12-07):** a normalização `Matematica → Exatas` citada no
   histórico foi revertida; o vocabulário canônico é `Matematica`. O validador
   agora grava apenas Matematica/Linguagens/Natureza/Humanas e rejeita o resto.
-  Gate atual: 234 testes, 76,3% de cobertura; `ruff` e `mypy` verdes.
+  Gate: 234 testes, 76,3% de cobertura; `ruff` e `mypy` verdes.
+- **Revisão (2026-12-08):** pendências de design resolvidas; 239 testes,
+  76,39% de cobertura; `ruff` e `mypy` verdes. Alterações no working tree,
+  sem commit/push. Detalhes em `COFRE/REVISAO-PENDENCIAS-2026-12-08.md`.
+- **Correção de CI (2026-12-08):** o CI falhou na coleta porque `pydantic` não
+  estava no `requirements.txt`; a dependência foi declarada. Os `assert` de
+  estreitamento nas rotas foram removidos (o mypy já reconhece `abort` como
+  `NoReturn` e o Bandit reprova B101). O smoke do Ollama usa `qwen3:8b` por
+  padrão. Gate: 239 testes, 76,38% de cobertura; `ruff`, `mypy`, Bandit e
+  pip-audit verdes.
 
 ---
 

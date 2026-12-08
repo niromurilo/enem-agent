@@ -1,7 +1,10 @@
 """Fila de tarefas com travas para evitar processamento duplicado.
 
-Operacoes sao atomicas (arquivo temporario + os.replace) e o travar/desTravar
+Operacoes sao atomicas (arquivo temporario + os.replace) e o travar/destravar
 usa o mesmo mecanismo de lock do estado compartilhado.
+
+A fila tem um ciclo de vida proprio (``StatusFila``), separado do status de
+planejamento em ``contratos.Tarefa`` (todo/doing/review/done/blocked).
 """
 
 from __future__ import annotations
@@ -12,9 +15,16 @@ import os
 import shutil
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Final, Literal
 
 from src.config import BASE_DIR
+
+StatusFila = Literal["pendente", "em_andamento", "concluido", "falhou"]
+
+STATUS_PENDENTE: Final[StatusFila] = "pendente"
+STATUS_EM_ANDAMENTO: Final[StatusFila] = "em_andamento"
+STATUS_CONCLUIDO: Final[StatusFila] = "concluido"
+STATUS_FALHOU: Final[StatusFila] = "falhou"
 
 FILA_DIR = BASE_DIR / "data" / "fila"
 PENDENTE_DIR = FILA_DIR / "pendente"
@@ -71,7 +81,7 @@ def criar_tarefa(titulo: str, descricao: str, dados: dict[str, Any] | None = Non
         "id": id_tarefa,
         "titulo": titulo,
         "descricao": descricao,
-        "status": "pendente",
+        "status": STATUS_PENDENTE,
         "criado_em": time.time(),
         "iniciado_em": None,
         "concluido_em": None,
@@ -121,7 +131,7 @@ def pegar_tarefa() -> dict[str, Any] | None:
     except FileNotFoundError:
         return None
 
-    tarefa["status"] = "em_andamento"
+    tarefa["status"] = STATUS_EM_ANDAMENTO
     tarefa["iniciado_em"] = time.time()
     _salvar_json(destino, tarefa)
     return tarefa
@@ -138,7 +148,7 @@ def concluir_tarefa(id_tarefa: str, resultado: dict[str, Any] | None = None) -> 
     tarefa = _ler_json(origem, {})
     if not _tarefa_valida(tarefa):
         return False
-    tarefa["status"] = "concluido"
+    tarefa["status"] = STATUS_CONCLUIDO
     tarefa["concluido_em"] = time.time()
     if resultado:
         tarefa["resultado"] = resultado
@@ -160,7 +170,7 @@ def falhar_tarefa(id_tarefa: str, erro: str | None = None) -> bool:
     tarefa = _ler_json(origem, {})
     if not _tarefa_valida(tarefa):
         return False
-    tarefa["status"] = "falhou"
+    tarefa["status"] = STATUS_FALHOU
     tarefa["concluido_em"] = time.time()
     if erro:
         tarefa["erro"] = erro
@@ -212,7 +222,7 @@ def limpar_em_andamento_antigo(maximo_segundos: int = 30 * 60) -> int:
         if iniciado_em is not None and (agora - iniciado_em) > maximo_segundos:
             destino = PENDENTE_DIR / caminho.name
             shutil.move(str(caminho), str(destino))
-            tarefa["status"] = "pendente"
+            tarefa["status"] = STATUS_PENDENTE
             tarefa["iniciado_em"] = None
             _salvar_json(destino, tarefa)
             reenfileiradas += 1
@@ -223,8 +233,8 @@ def contar_por_status() -> dict[str, int]:
     """Retorna contagem de tarefas por status."""
     _inicializar_pastas()
     return {
-        "pendente": len(list(PENDENTE_DIR.glob("*.json"))),
-        "em_andamento": len(list(EM_ANDAMENTO_DIR.glob("*.json"))),
-        "concluido": len(list(CONCLUIDO_DIR.glob("*.json"))),
-        "falhou": len(list(FALHOU_DIR.glob("*.json"))),
+        STATUS_PENDENTE: len(list(PENDENTE_DIR.glob("*.json"))),
+        STATUS_EM_ANDAMENTO: len(list(EM_ANDAMENTO_DIR.glob("*.json"))),
+        STATUS_CONCLUIDO: len(list(CONCLUIDO_DIR.glob("*.json"))),
+        STATUS_FALHOU: len(list(FALHOU_DIR.glob("*.json"))),
     }

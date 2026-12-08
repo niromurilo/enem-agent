@@ -29,7 +29,7 @@ from src.loop_agent.estado import (
     remover_trava,
     salvar_estado,
 )
-from src.loop_agent.llm import chamar_llm_json
+from src.loop_agent.llm import chamar_llm_json, chamar_llm_texto
 from src.loop_agent.validador import validar_questao
 
 CONFIG_FILE = Path(__file__).resolve().parent.parent.parent / "config.json"
@@ -251,7 +251,7 @@ def orquestrar(
                 topico=topico,
                 area=area,
                 assunto=assunto,
-                chamar_llm_json_fn=chamar_llm_fn or chamar_llm_json,
+                chamar_llm_texto_fn=chamar_llm_fn or chamar_llm_texto,
                 estado=estado,
             )
 

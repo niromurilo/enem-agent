@@ -69,7 +69,7 @@ def _questao(topico: str) -> dict:
 
 
 def _gerador_falha(chamadas: list[str], erro: str = "mesmo erro"):
-    def fn(topico, area, assunto, chamar_llm_json_fn, estado):
+    def fn(topico, area, assunto, chamar_llm_texto_fn, estado):
         chamadas.append(topico)
         return {"sucesso": False, "erro": erro, "questao": None}
 
@@ -77,7 +77,7 @@ def _gerador_falha(chamadas: list[str], erro: str = "mesmo erro"):
 
 
 def _gerador_sucesso(chamadas: list[str] | None = None, ao_gerar=None):
-    def fn(topico, area, assunto, chamar_llm_json_fn, estado):
+    def fn(topico, area, assunto, chamar_llm_texto_fn, estado):
         if chamadas is not None:
             chamadas.append(topico)
         if ao_gerar is not None:
@@ -253,7 +253,7 @@ def test_erros_diferentes_nao_bloqueiam(ambiente, monkeypatch: pytest.MonkeyPatc
     )
     chamadas: list[str] = []
 
-    def alterna_erros(topico, area, assunto, chamar_llm_json_fn, estado):
+    def alterna_erros(topico, area, assunto, chamar_llm_texto_fn, estado):
         chamadas.append(topico)
         erro = "erro A" if len(chamadas) % 2 else "erro B"
         return {"sucesso": False, "erro": erro, "questao": None}

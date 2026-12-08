@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import ValidationError
 
+from src.loop_agent.contratos import QuestaoGerada
 from src.loop_agent.estado import hash_questao, ler_estado, salvar_estado
 from src.loop_agent.llm import chamar_llm_texto
 
@@ -30,33 +31,26 @@ SISTEMA_GERADOR = (
     "ASSUNTO: <assunto da questao>"
 )
 
-# Schema intermediario para validacao DEPOIS da geracao (nao usado no prompt)
-class _QuestaoSaida(BaseModel):
-    enunciado: str
-    alternativa_a: str
-    alternativa_b: str
-    alternativa_c: str
-    alternativa_d: str
-    alternativa_e: str
-    gabarito: str
-    explicacao: str
-    assunto: str
-
-
 def gerar_questao_loop(
     topico: str,
     area: str,
     assunto: str,
-    chamar_llm_json_fn,  # noqa: ARG001 - mantido na API para o orquestrador
+    chamar_llm_texto_fn=None,
     estado: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Gera uma questao dentro do loop de agentes.
+
+    ``chamar_llm_texto_fn`` permite injetar um modelo falso nos testes; quando
+    omitido, usa ``chamar_llm_texto``. O resultado e validado pelo contrato
+    ``QuestaoGerada`` antes de ser devolvido.
 
     Retorna um dicionario pronto para ser inserido no banco de questoes
     geradas, com campos padronizados (id_questao, origem, verificada, status).
     """
     if estado is None:
         estado = ler_estado()
+
+    chamar_texto = chamar_llm_texto_fn or chamar_llm_texto
 
     usuario = (
         f"Topico: {topico}\n"
@@ -65,7 +59,7 @@ def gerar_questao_loop(
         "Gere uma questao completa seguindo o schema pedido."
     )
 
-    texto_bruto, erro = chamar_llm_texto(
+    texto_bruto, erro = chamar_texto(
         sistema=SISTEMA_GERADOR,
         usuario=usuario,
         num_predict=1500,
@@ -210,6 +204,7 @@ def gerar_questao_loop(
     # Monta a questao padronizada
     questao: dict[str, Any] = {
         "id_questao": "gerada-" + h[:12],
+        "topico": topico,
         "ano": 2027,
         "caderno": None,
         "numero": None,
@@ -242,6 +237,20 @@ def gerar_questao_loop(
         "status": "rascunho",
         "_hash": h,
     }
+
+    # O contrato e a ultima barreira antes de o orquestrador ver a questao.
+    try:
+        QuestaoGerada.model_validate(questao)
+    except ValidationError as exc:
+        primeiro_erro = exc.errors()[0]
+        return {
+            "sucesso": False,
+            "erro": (
+                "questao fora do contrato "
+                f"({primeiro_erro['loc']}: {primeiro_erro['msg']})"
+            ),
+            "questao": None,
+        }
 
     # Verifica duplicata antes de retornar
     if h in estado.get("hashes_vistos", []):
