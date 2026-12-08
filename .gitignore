@@ -64,6 +64,8 @@ htmlcov/
 # Logs e progresso de avaliacao
 evals/*.log
 evals/progresso.json
+# Progresso bruto da avaliacao de acerto (JSONL retomavel, local)
+evals/acerto/*.jsonl
 
 # Travas e flags locais do loop
 data/*.lock
