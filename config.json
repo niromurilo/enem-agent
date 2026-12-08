@@ -1,7 +1,6 @@
 {
   "modelo": "qwen3:8b",
   "provedores": ["groq", "openrouter", "ollama"],
-  "fallback_ollama": true,
   "meta_aprovadas": 2,
   "max_tentativas_por_tarefa": 6,
   "max_rodadas": 3,

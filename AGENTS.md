@@ -2,7 +2,8 @@
 
 ## Missão
 Transformar o enem-agent em um sistema multiagente simples e seguro, que
-gera, valida e usa questoes do ENEM 2027, tudo local e gratuito.
+gera, valida e usa questoes do ENEM 2027, com execucao local por padrao e
+provedores gratuitos opcionais na nuvem.
 
 ## Onde pode escrever
 - So no repositorio (C:\Users\MATEUS\Documents\enem-agent) e no cofre
@@ -12,10 +13,10 @@ gera, valida e usa questoes do ENEM 2027, tudo local e gratuito.
 - Nenhuma chave, token ou senha no codigo, nos logs, nas notas ou no git.
 - Configuracao sensivel so em .env, que fica no .gitignore.
 
-## So local e gratis
-- Use apenas o Ollama em http://localhost:11434.
-- Nada de API paga ou na nuvem (a menos que voce configure GROQ_API_KEY
-  no .env por conta propria).
+## Local por padrao, gratis
+- O padrao e usar o Ollama em http://localhost:11434.
+- Groq e OpenRouter sao opcionais e gratuitos; so use se a chave estiver
+  no .env e o usuario tiver configurado. Nada de API paga.
 
 ## Python 3.14 no Windows
 - Use pathlib e encoding="utf-8" em todo open, read_text e write_text.

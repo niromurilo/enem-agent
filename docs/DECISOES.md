@@ -32,16 +32,16 @@
 
 ## Decisões da Etapa 4 (gerador IA)
 
-- Gerador usa IA com dois backends: **Groq (nuvem, principal)** e **Ollama (local, fallback)**.
+- Gerador usa IA com três provedores: **Groq (nuvem, principal)**, **OpenRouter (nuvem, fallback)** e **Ollama (local, fallback)**.
 - Groq `openai/gpt-oss-120b` como padrão; Ollama `qwen3:8b` como fallback offline.
 - Medição real (5 gerações por modelo, `evals/benchmark_geracao.py`):
   - Groq `openai/gpt-oss-120b`: 5/5 JSON válido (100%), 1,66s em média.
   - Groq `openai/gpt-oss-20b`: 5/5 (100%), 0,92s em média.
   - Ollama `qwen3:4b`: 5/5 (100%), 74,6s em média.
   - Groq `qwen/qwen3.8-27b`: 2/5 (40%); as 3 falhas foram HTTP 429 (limite de 1.000 tokens de saída/min). Não usar em lote.
-- `LLM_PROVIDER=auto` usa Groq quando `GROQ_API_KEY` existe; se a chamada falhar, cai para o Ollama (`LLM_FALLBACK_OLLAMA=true`).
+- `LLM_PROVIDER=auto` tenta Groq quando `GROQ_API_KEY` existe; se a chamada falhar, tenta OpenRouter (se houver chave) e depois o Ollama local. Um provedor explícito não envia prompts locais para a nuvem.
 - Questões geradas ficam com `nivel = nao_classificado`; o campo `dificuldade` não é mais solicitado ao modelo (removido do schema e do prompt).
-- Groq usa `response_format={"type":"json_object"}`; Ollama usa `format` com JSON schema + `think:false` + `num_predict 900`.
+- Groq usa `response_format={"type":"json_object"}`; Ollama usa `format` com JSON schema + `think:false` + `num_predict 1500`.
 - `qwen3:8b` permanece como fallback local padrão; `qwen3:4b` e `qwen3.5:4b`
   ficam disponíveis para testes pontuais.
 - O gerador é para geração em lote, sem meta de tempo interativa.
@@ -108,7 +108,7 @@
 
 ## Estratégia de IA — baixo custo / sem custo
 
-- **Groq é o backend principal** para geração de questões; o Ollama local é o fallback offline.
+- **Groq é o backend principal** para geração de questões; OpenRouter (nuvem) e Ollama (local) são os fallbacks.
 - Provedores gratuitos avaliados (sem cartão ou com crédito gratuito inicial): Groq, OpenRouter, Google AI Studio, SambaNova Cloud, Cerebras, NVIDIA NIM, Cloudflare Workers AI, GitHub Models, Cohere, DeepSeek, xAI.
 - **Regra de escolha**: selecionar o provedor/modelo com base em medição real (velocidade, taxa de JSON válido, custo zero ou quase zero). Documentar medições em `evals/`.
 - **Fallback real (07/12/2026):** `chamar_llm_json` e `chamar_llm_texto` percorrem Groq → OpenRouter → Ollama; antes, o loop chamava apenas o provedor efetivo e não fazia fallback. O teste do OpenRouter com `nvidia/nemotron-3-ultra-550b-a55b:free` gerou uma questão completa em 18,6s, com gabarito coerente com a explicação.

@@ -2,7 +2,7 @@
 
 Modulos:
 - schema.py: formato e validacao da questao.
-- llm_client.py: geracao com Groq (nuvem) e fallback Ollama (local).
+- llm_client.py: geracao com Groq/OpenRouter (nuvem) e fallback Ollama (local).
 - data_enem.py: download e conversao das questoes da API publica.
 - inep_microdados.py: ligacao com os microdados oficiais do INEP.
 - quiz.py: aplica o simulado e registra as respostas.

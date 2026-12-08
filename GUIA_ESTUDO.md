@@ -58,7 +58,10 @@ class QuestaoGerada(BaseModel):
     area: str  # deve ser "Matematica", "Linguagens", "Natureza" ou "Humanas"
     gabarito: Literal["A", "B", "C", "D", "E"]  # só aceita essas letras
     verificada: Literal["nao", "sim"] = "nao"
-    status: Literal["rascunho", "validada_auto", "aprovada_humana", "rejeitada"] = "rascunho"
+    status: Literal[
+        "rascunho", "validada_auto", "aprovada_auto",
+        "aprovada_humana", "rejeitada",
+    ] = "rascunho"
 ```
 
 Se você tentar criar uma `QuestaoGerada` com `gabarito: "Z"`, o Pydantic lança um erro imediatamente. Isso evita bugs difíceis de encontrar depois.
@@ -75,7 +78,7 @@ Se você tentar criar uma `QuestaoGerada` com `gabarito: "Z"`, o Pydantic lança
 Ollama é um programa que roda **modelos de IA locais** no seu computador. Você não precisa enviar dados para a nuvem; tudo processa localmente.
 
 **Modelos usados:**
-- `qwen3:8b` — modelo de 8 bilhões de parâmetros (bom para gerar e validar questões)
+- `qwen3:8b` — modelo local padrão, de 8 bilhões de parâmetros; gera texto estruturado, mas ainda pode errar o gabarito
 - `qwen3:4b` — modelo menor (4B), usado anteriormente, mas não gerava JSON confiável
 
 **Como o projeto usa o Ollama:**
@@ -160,7 +163,7 @@ Nunca misture as duas camadas no mesmo código.
 | Agente | Tipo | O que faz |
 |--------|------|-----------|
 | Orquestrador | Código Python | Decide a ordem, aplica limites, registra eventos |
-| Gerador | IA (Ollama/Groq) | Cria 1 questão por chamada em JSON |
+| Gerador | IA (Groq/OpenRouter/Ollama) | Cria 1 questão por chamada em texto estruturado |
 | Validador | Regras + IA | Regras em código (5 alternativas, gabarito, duplicata) + IA resolve sem ver o gabarito |
 | Simulado | Código | Sorteia questões, controla tempo, corrige, grava respostas |
 | Relatório | Código + IA | Calcula estatísticas, IA escreve recomendação de estudo |
@@ -284,7 +287,7 @@ Gera questões via loop:
 #### `validador.py`
 Validador em duas camadas:
 - `validar_regras(questao, estado)` — código puro: 5 alternativas, gabarito A–E, tamanho do enunciado, área válida, não-duplicata
-- `avaliar_com_ia(...)` — IA resolve sem ver o gabarito (desabilitado no qwen3:4b por falta de confiança)
+- `avaliar_com_ia(...)` — IA resolve sem ver o gabarito; hoje está desabilitada por decisão, então a validação usa apenas regras de código
 - `validar_questao(...)` — executa os dois em sequência
 
 #### `orquestrador.py`

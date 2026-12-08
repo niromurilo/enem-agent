@@ -43,7 +43,6 @@ SISTEMA_VALIDADOR = (
 CONFIG_PADRAO: dict[str, Any] = {
     "modelo": "qwen3:8b",
     "provedores": ["groq", "openrouter", "ollama"],
-    "fallback_ollama": True,
     "meta_aprovadas": 2,
     "max_tentativas_por_tarefa": 6,
     "max_rodadas": 3,
@@ -83,6 +82,14 @@ def _esta_parado(config: dict[str, Any]) -> bool:
 
 def _hoje() -> str:
     return time.strftime("%Y-%m-%d")
+
+
+def _inteiro_config(valor: Any, padrao: int, minimo: int = 0) -> int:
+    """Converte um valor de config em inteiro, ignorando null e tipos invalidos."""
+    try:
+        return max(minimo, int(valor))
+    except (TypeError, ValueError):
+        return padrao
 
 
 def _normalizar_orcamento(estado: dict[str, Any]) -> dict[str, Any]:
@@ -176,10 +183,18 @@ def orquestrar(
     5. Retorna Resultado com status.
     """
     config = _carregar_config()
-    meta = meta_aprovadas or config.get("meta_aprovadas", 2)
-    limite = max_tentativas or config.get("max_tentativas_por_tarefa", 6)
-    limite_sem_progresso = max(1, int(config.get("sem_progresso_limite", 3)))
-    limite_orcamento = max(0, int(config.get("orcamento_chamadas_dia", 200)))
+    meta = _inteiro_config(
+        meta_aprovadas if meta_aprovadas is not None else config.get("meta_aprovadas"),
+        2,
+    )
+    limite = _inteiro_config(
+        max_tentativas
+        if max_tentativas is not None
+        else config.get("max_tentativas_por_tarefa"),
+        6,
+    )
+    limite_sem_progresso = _inteiro_config(config.get("sem_progresso_limite"), 3, 1)
+    limite_orcamento = _inteiro_config(config.get("orcamento_chamadas_dia"), 200)
 
     estado = ler_estado()
     orcamento = _normalizar_orcamento(estado)

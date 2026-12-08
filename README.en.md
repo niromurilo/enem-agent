@@ -6,7 +6,7 @@
 
 **Português:** [README.md](README.md) · **English:** README.en.md
 
-A study agent for Brazil's ENEM exam with a local web interface, a terminal quiz, AI-generated questions (Groq in the cloud, Ollama as an offline fallback) and a performance report.
+A study agent for Brazil's ENEM exam with a local web interface, a terminal quiz, AI-generated questions (Groq and OpenRouter in the cloud, Ollama as an offline fallback) and a performance report.
 
 ![enem-agent web interface in demo mode](docs/assets/home.png)
 
@@ -17,8 +17,8 @@ A study agent for Brazil's ENEM exam with a local web interface, a terminal quiz
 - **Demo mode** with three hand-written questions: `python main.py web --demo`, no official database required.
 - **Terminal quiz** with filters for year, area, difficulty and INEP skill.
 - **Performance report** with review suggestions and a history shared between the web UI and the CLI.
-- **AI question generator** with Groq and Ollama fallback. Generated questions stay in a review queue until a human approves them.
-- **Quality gates**: 214 tests, 74.7% coverage, Ruff, mypy, Bandit and `pip-audit` on Python 3.11, 3.12 and 3.13.
+- **AI question generator** with Groq, OpenRouter and local Ollama fallback. Generated questions stay in a review queue until a human approves them.
+- **Quality gates**: 234 tests, 76.3% coverage, Ruff, mypy, Bandit and `pip-audit` on Python 3.11, 3.12 and 3.13.
 
 ## Try it in 30 seconds
 
@@ -62,7 +62,7 @@ Sessions live in memory and are lost when the server stops. History is written t
 
 ## AI generation
 
-Configure Groq (free key at <https://console.groq.com/keys>) and optionally Ollama for offline use:
+Configure Groq (free key at <https://console.groq.com/keys>), OpenRouter (free key at <https://openrouter.ai/keys>) and optionally Ollama for offline use:
 
 ```bash
 copy .env.example .env
@@ -78,7 +78,7 @@ python -m src.cli geradas --pendentes
 python -m src.cli verificar gerada-abc123
 ```
 
-With `LLM_PROVIDER=auto`, Groq is used when a key is available; if the call fails, the client falls back to local Ollama. Generated questions only enter practice exams after `verificar` marks them as reviewed.
+With `LLM_PROVIDER=auto`, the client tries Groq first, then OpenRouter when configured, and finally local Ollama. An explicit `LLM_PROVIDER=ollama` keeps everything on your machine. Generated questions only enter practice exams after `verificar` marks them as reviewed.
 
 ## Development
 
@@ -106,6 +106,6 @@ Architecture and request flow: [docs/ARQUITETURA.md](docs/ARQUITETURA.md). Roadm
 
 ## Privacy and license
 
-The web server listens on `127.0.0.1`, keeps sessions in memory and has no telemetry. Groq receives the source text sent for generation; Ollama keeps everything local. Do not paste personal or sensitive data into the generator.
+The web server listens on `127.0.0.1`, keeps sessions in memory and has no telemetry. Groq and OpenRouter receive the source text sent for generation; Ollama keeps everything local. Do not paste personal or sensitive data into the generator.
 
 Independent project, not affiliated with INEP/MEC. MIT License.

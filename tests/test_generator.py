@@ -266,6 +266,28 @@ class TestGeradorQuestao:
         resultado = gerador._validar_e_montar(json.dumps(dados), "Matematica", "Geometria")
         assert resultado is None
 
+    def test_validacao_rejeita_campo_nulo_ou_nao_texto(self):
+        """null, numero ou lista nao podem virar texto 'None' e passar."""
+        gerador = LLMClient(modelo="teste", provider="ollama")
+
+        for campo, valor in (
+            ("enunciado", None),
+            ("alternativa_a", 42),
+            ("explicacao", ["texto"]),
+        ):
+            dados = dict(QUESTAO_VALIDA)
+            dados[campo] = valor
+            resultado = gerador._validar_e_montar(
+                json.dumps(dados), "Matematica", "Geometria"
+            )
+            assert resultado is None, campo
+
+    def test_validacao_rejeita_json_que_nao_e_objeto(self):
+        """Uma lista JSON nao pode ser aceita como questao."""
+        gerador = LLMClient(modelo="teste", provider="ollama")
+
+        assert gerador._validar_e_montar("[]", "Matematica", "Geometria") is None
+
     def test_salvar_historico_cria_arquivo(self, tmp_path):
         """Deve criar o arquivo geracoes.jsonl ao salvar."""
         import src.llm_client as lc

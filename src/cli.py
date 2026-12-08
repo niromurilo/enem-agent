@@ -317,19 +317,21 @@ def _criar_parser_comandos() -> argparse.ArgumentParser:
     simulado = subcomandos.add_parser("simulado", help="Aplicar um simulado")
     _adicionar_argumentos_simulado(simulado)
 
-    gerar = subcomandos.add_parser("gerar", help="Gerar questoes com IA (Groq/Ollama)")
+    gerar = subcomandos.add_parser(
+        "gerar", help="Gerar questoes com IA (Groq/OpenRouter/Ollama)"
+    )
     gerar.add_argument("--area", required=True, help="Area de conhecimento")
     gerar.add_argument("--assunto", required=True, help="Assunto da questao")
     fonte = gerar.add_mutually_exclusive_group(required=True)
     fonte.add_argument("--texto", help="Texto-base da geracao")
     fonte.add_argument("--arquivo", help="Arquivo de texto-base")
     gerar.add_argument("--quantidade", type=int, default=1, help="Quantidade a gerar")
-    gerar.add_argument("--modelo", help="Modelo a usar (Groq ou Ollama)")
+    gerar.add_argument("--modelo", help="Modelo a usar no provedor escolhido")
     gerar.add_argument(
         "--provider",
-        choices=("auto", "groq", "ollama"),
+        choices=("auto", "groq", "openrouter", "ollama"),
         default=None,
-        help="Provedor de IA (padrao: auto, Groq se houver chave)",
+        help="Provedor de IA (padrao: auto, com fallback entre provedores)",
     )
 
     verificar = subcomandos.add_parser("verificar", help="Aprovar questao para o simulado")

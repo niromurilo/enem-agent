@@ -2,7 +2,7 @@
 
 Camadas:
 - Orquestrador (código Python): decide a ordem, aplica limites, registra eventos.
-- Gerador (IA via Ollama/Groq): cria questoes em texto estruturado e as
+- Gerador (IA via Groq/OpenRouter/Ollama): cria questoes em texto estruturado e as
   converte em dicionario.
 - Validador (regras em codigo puro): valida formato, campos e duplicatas.
   O validador por IA permanece desabilitado.

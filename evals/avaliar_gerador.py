@@ -325,8 +325,6 @@ def salvar_resultados(resultado: dict[str, Any]) -> None:
 
 def main() -> None:
     gerador = LLMClient(provider=os.getenv("LLM_PROVIDER", "auto"))
-    # Em avaliacao, nao misturar provedores: o fallback mascararia falhas.
-    gerador.fallback_ollama = False
     progresso = carregar_progresso()
 
     # Rodada curta primeiro: 5 geracoes e 5 resolucoes para estimar o tempo

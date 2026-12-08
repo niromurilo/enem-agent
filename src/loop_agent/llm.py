@@ -1,7 +1,8 @@
-"""Chamada ao modelo local (Ollama) com JSON schema e conserto de resposta.
+"""Chamada de IA com JSON schema, fallback entre provedores e conserto de resposta.
 
 Envolve o LLMClient existente (src/llm_client.py) para fornecer uma interface
-simples e padronizada para os agentes do loop.
+simples e padronizada para os agentes do loop. Em ``auto``, a chamada percorre
+Groq, OpenRouter e Ollama; um provedor explicito restringe a tentativa.
 """
 
 from __future__ import annotations

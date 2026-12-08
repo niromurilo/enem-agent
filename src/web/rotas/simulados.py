@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from urllib.parse import urljoin, urlparse
+
 import requests
 from flask import (
     abort,
+    current_app,
     flash,
     jsonify,
     redirect,
@@ -214,11 +217,53 @@ def encerrar(sessao_id: str):
     return redirect(url_for("rotas.relatorio", sessao_id=sessao.id))
 
 
+MAX_IMAGEM_BYTES = 10 * 1024 * 1024
+MAX_REDIRECIONAMENTOS = 3
+TIPOS_IMAGEM_PERMITIDOS = {
+    "image/png",
+    "image/jpeg",
+    "image/jpg",
+    "image/gif",
+    "image/webp",
+    "image/bmp",
+    "image/avif",
+}
+
+
+def _host_imagem_permitido(host: str | None) -> bool:
+    """Aceita apenas o dominio oficial e seus subdominios."""
+    if not host:
+        return False
+    host = host.lower()
+    return host == "enem.dev" or host.endswith(".enem.dev")
+
+
+def _baixar_imagem(url: str):
+    """Baixa a imagem validando cada redirecionamento contra o host oficial.
+
+    Seguir redirecionamentos sem revalidar o destino permitiria SSRF: um link
+    em enem.dev poderia apontar para a rede interna ou para outro host.
+    """
+    atual = url
+    for _ in range(MAX_REDIRECIONAMENTOS + 1):
+        partes = urlparse(atual)
+        if partes.scheme != "https" or not _host_imagem_permitido(partes.hostname):
+            raise ValueError("URL nao permitida")
+        resposta = requests.get(atual, timeout=15, allow_redirects=False)
+        if getattr(resposta, "status_code", 200) in (301, 302, 303, 307, 308):
+            destino = resposta.headers.get("Location")
+            if not destino:
+                raise ValueError("redirecionamento sem destino")
+            atual = urljoin(atual, destino)
+            continue
+        resposta.raise_for_status()
+        return resposta
+    raise ValueError("redirecionamentos demais")
+
+
 @bp.get("/imagem-proxy")
 def imagem_proxy():
     """Serve imagens do enem.dev via proxy para evitar problemas de CORS no navegador."""
-    from urllib.parse import urlparse
-
     url = request.args.get("url", "").strip()
     if not url:
         return jsonify({"erro": "URL não informada"}), 400
@@ -226,24 +271,31 @@ def imagem_proxy():
     partes = urlparse(url)
     if partes.scheme != "https" or not partes.hostname:
         return jsonify({"erro": "URL inválida"}), 400
-    host = partes.hostname.lower()
-    if host != "enem.dev" and not host.endswith(".enem.dev"):
+    if not _host_imagem_permitido(partes.hostname):
         return jsonify({"erro": "Host não permitido"}), 403
 
     try:
-        resp = requests.get(url, timeout=15)
-        resp.raise_for_status()
+        resp = _baixar_imagem(url)
+        if len(resp.content) > MAX_IMAGEM_BYTES:
+            raise ValueError("imagem grande demais")
     except Exception as exc:
-        return jsonify({"erro": f"Não foi possível baixar a imagem: {exc}"}), 502
+        current_app.logger.warning("Proxy de imagem falhou: %s", exc)
+        return jsonify({"erro": "Não foi possível baixar a imagem."}), 502
 
     from flask import Response
 
+    tipo = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+    if tipo not in TIPOS_IMAGEM_PERMITIDOS:
+        # Nunca devolve HTML/JS/SVG na origem do app; o navegador baixa o arquivo.
+        tipo = "application/octet-stream"
+
     return Response(
         resp.content,
-        content_type=resp.headers.get("Content-Type", "image/png"),
+        content_type=tipo,
         headers={
             "Cache-Control": "public, max-age=86400",
             "Referrer-Policy": "no-referrer",
+            "X-Content-Type-Options": "nosniff",
         },
     )
 

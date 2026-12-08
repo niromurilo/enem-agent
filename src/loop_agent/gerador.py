@@ -1,4 +1,4 @@
-"""Gerador de questoes usando IA (Ollama/Groq) dentro do loop de agentes.
+"""Gerador de questoes usando IA (Groq/OpenRouter/Ollama) no loop de agentes.
 
 Inspirado no padrao Orchestrator-Workers da Anthropic: o orquestrador decide o
 topico, o gerador executa a criacao da questao.

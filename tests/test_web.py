@@ -760,6 +760,56 @@ def test_imagem_proxy_rejeita_url_invalida(cliente):
     assert cliente.get("/imagem-proxy?url=https://evil.test/a.png").status_code == 403
 
 
+def test_imagem_proxy_rejeita_redirecionamento_para_fora_do_host(cliente, monkeypatch):
+    chamadas: list[str] = []
+
+    class Redirecionamento:
+        status_code = 302
+        content = b""
+
+        def __init__(self):
+            self.headers = {"Location": "https://evil.test/a.png"}
+
+    def baixar(url, **_kwargs):
+        chamadas.append(url)
+        return Redirecionamento()
+
+    monkeypatch.setattr("src.web.rotas.simulados.requests.get", baixar)
+
+    resposta = cliente.get("/imagem-proxy?url=https://enem.dev/a.png")
+
+    assert resposta.status_code == 502
+    assert chamadas == ["https://enem.dev/a.png"]
+
+
+@pytest.mark.parametrize(
+    "content_type", ["text/html; charset=utf-8", "image/svg+xml"]
+)
+def test_imagem_proxy_nao_serve_conteudo_executavel(
+    cliente, monkeypatch, content_type
+):
+    class Resposta:
+        status_code = 200
+        content = b"<script>alert(1)</script>"
+
+        def __init__(self):
+            self.headers = {"Content-Type": content_type}
+
+        def raise_for_status(self):
+            return None
+
+    monkeypatch.setattr(
+        "src.web.rotas.simulados.requests.get",
+        lambda *_args, **_kwargs: Resposta(),
+    )
+
+    resposta = cliente.get("/imagem-proxy?url=https://enem.dev/a.png")
+
+    assert resposta.status_code == 200
+    assert resposta.headers["Content-Type"].startswith("application/octet-stream")
+    assert resposta.headers["X-Content-Type-Options"] == "nosniff"
+
+
 def test_imagem_proxy_retorna_502_quando_download_falha(cliente, monkeypatch):
     def falhar(*_args, **_kwargs):
         raise RuntimeError("sem rede")

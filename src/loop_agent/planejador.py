@@ -1,10 +1,11 @@
 """Planejador de questoes baseado no relatorio de simulado.
 
-Lê o relatorio mais recente do cofre, identifica as 3 habilidades mais fracas
-(menor taxa de acerto) e cria pedidos de geracao na fila para o Gerador.
+Le o relatorio mais recente do cofre. Quando o relatorio tem a secao
+``## Por Habilidade``, identifica as 3 habilidades mais fracas (menor taxa de
+acerto) e cria pedidos de geracao na fila para o Gerador.
 
-Se nao existir relatorio previu, cria tarefas com topicos padrao para nao
-travar o ciclo.
+Se nao existir relatorio, a secao estiver ausente ou nao houver dados por
+habilidade, cria tarefas com topicos padrao para nao travar o ciclo.
 """
 
 from __future__ import annotations

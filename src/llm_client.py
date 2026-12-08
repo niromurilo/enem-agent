@@ -673,6 +673,8 @@ class LLMClient:
             dados = json.loads(texto_json)
         except json.JSONDecodeError:
             return None
+        if not isinstance(dados, dict):
+            return None
 
         campos_obrigatorios = [
             "area",
@@ -688,10 +690,12 @@ class LLMClient:
             "explicacao",
         ]
         for campo in campos_obrigatorios:
-            if campo not in dados or not str(dados[campo]).strip():
+            valor = dados.get(campo)
+            # Rejeita null, numeros e listas: o contrato exige texto nao vazio.
+            if not isinstance(valor, str) or not valor.strip():
                 return None
 
-        gabarito = str(dados["gabarito"]).strip().upper()
+        gabarito = dados["gabarito"].strip().upper()
         if gabarito not in ("A", "B", "C", "D", "E"):
             return None
 

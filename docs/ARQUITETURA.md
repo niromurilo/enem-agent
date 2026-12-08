@@ -33,7 +33,7 @@ flowchart LR
 | Entrada | `main.py`, `src/cli.py`, `src/web/` | Menu, argumentos, rotas Flask e templates |
 | Domínio | `src/quiz.py`, `src/report.py` | Carregar e filtrar questões, conduzir simulado, calcular desempenho |
 | Dados | `src/schema.py`, `src/data_enem.py`, `src/inep_microdados.py` | Validar questões, baixar da API e ligar microdados do INEP |
-| IA | `src/llm_client.py` | Gerar questões via Groq/Ollama, histórico e fila de revisão |
+| IA | `src/llm_client.py` | Gerar questões via Groq/OpenRouter/Ollama, histórico e fila de revisão |
 | Apoio | `src/config.py`, `src/texto.py`, `src/rotulos.py`, `src/console.py` | Caminhos, sanitização, rótulos e saída UTF-8 |
 
 ## Rotas web
@@ -92,4 +92,4 @@ sequenceDiagram
 - Regras de simulado e filtros: `src/quiz.py`.
 - Relatório e sugestões: `src/report.py`.
 - IA e prompts: `src/llm_client.py`.
-- Testes: `tests/` (fixtures simuladas, sem depender de Groq ou Ollama).
+- Testes: `tests/` (fixtures simuladas, sem depender de Groq, OpenRouter ou Ollama).

@@ -42,20 +42,38 @@ def _salvar_json(caminho: Path, dados: Any) -> None:
     os.replace(tmp, caminho)
 
 
+def _estado_padrao() -> dict[str, Any]:
+    return {
+        "questoes_aprovadas": [],
+        "hashes_vistos": [],
+        "total_geradas": 0,
+        "total_aprovadas": 0,
+        "total_rejeitadas": 0,
+        "orcamento": {"data": None, "chamadas": 0},
+        "criado_em": None,
+        "atualizado_em": None,
+    }
+
+
 def ler_estado() -> dict[str, Any]:
-    return _ler_json(
-        ESTADO_FILE,
-        {
-            "questoes_aprovadas": [],
-            "hashes_vistos": [],
-            "total_geradas": 0,
-            "total_aprovadas": 0,
-            "total_rejeitadas": 0,
-            "orcamento": {"data": None, "chamadas": 0},
-            "criado_em": None,
-            "atualizado_em": None,
-        },
-    )
+    """Le o estado e garante os tipos minimos esperados pelo loop."""
+    estado = _ler_json(ESTADO_FILE, None)
+    if not isinstance(estado, dict):
+        return _estado_padrao()
+
+    for chave, valor_padrao in _estado_padrao().items():
+        if chave not in estado:
+            estado[chave] = valor_padrao
+
+    for chave in ("questoes_aprovadas", "hashes_vistos"):
+        if not isinstance(estado.get(chave), list):
+            estado[chave] = []
+    for chave in ("total_geradas", "total_aprovadas", "total_rejeitadas"):
+        if not isinstance(estado.get(chave), int):
+            estado[chave] = 0
+    if not isinstance(estado.get("orcamento"), dict):
+        estado["orcamento"] = {"data": None, "chamadas": 0}
+    return estado
 
 
 def salvar_estado(estado: dict[str, Any]) -> None:

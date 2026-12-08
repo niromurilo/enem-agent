@@ -74,8 +74,6 @@ def executar(provider: str, modelos: list[str], quantidade: int) -> None:
     for modelo in modelos:
         cliente = LLMClient(modelo=modelo, provider=provider)
         provedor_real = cliente.provider_efetivo
-        # Em benchmark, nao misturar provedores: o fallback mascararia falhas.
-        cliente.fallback_ollama = False
         registros: list[dict] = []
         inicio_modelo = time.time()
 

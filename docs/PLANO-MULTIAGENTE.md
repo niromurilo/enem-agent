@@ -1,6 +1,6 @@
 # PLANO MULTIAGENTE — enem-agent
 
-*Pesquisa de 1º de dezembro de 2026 · 100% gratuito e local · Windows 10, Python 3.14 e Ollama (qwen3:8b)*
+*Pesquisa de 1º de dezembro de 2026 · gratuito, com execução local e provedores gratuitos opcionais na nuvem · Windows 10, Python 3.14 e Ollama (qwen3:8b)*
 
 ## Como usar este documento (leia primeiro)
 
@@ -45,7 +45,7 @@ Regras para Hermes e OpenCode:
 
 1. **Onde pode escrever:** só no repo e no cofre (`C:\Users\MATEUS\Documents\enem-agent` e `C:\Segundo Cérebro\enem-agent`). Nunca altere outras notas do cofre.
 2. **Sem segredos:** nenhuma chave, token ou senha no código, nos logs, nas notas ou no git. Configuração sensível só em `.env`, que fica no `.gitignore`.
-3. **Só local e grátis:** use apenas o Ollama em `http://localhost:11434`. Nada de API paga ou na nuvem.
+3. **Local por padrão, nuvem só se configurada:** o Ollama roda em `http://localhost:11434`; Groq e OpenRouter são opcionais e gratuitos, ativados apenas quando a chave está no `.env`. Nada de API paga.
 4. **Python 3.14 no Windows:** use `pathlib` e `encoding="utf-8"` em todo `open`, `read_text` e `write_text`. Caminhos com espaço e acento (`Segundo Cérebro`) vão sempre entre aspas.
 5. **Passos pequenos:** uma tarefa por vez, uma branch por tarefa (`agente/T-001-nome`), commits pequenos e testes antes de pedir revisão.
 6. **Nada de loop infinito:** toda repetição tem limite (tentativas, tempo, orçamento), lido de `config.json`.

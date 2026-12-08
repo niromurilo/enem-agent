@@ -21,8 +21,9 @@ Não há telemetria. O projeto não envia dados de uso para nenhum servidor exte
 ## Uso de IA externa
 
 - O backend **Groq** recebe o texto-base enviado pelo usuário para gerar questões na nuvem.
+- O backend **OpenRouter** também pode receber o texto-base quando `OPENROUTER_API_KEY` está configurada e o Groq falha ou não está disponível.
 - O backend **Ollama** roda localmente (`qwen3:8b` por padrão) e não envia dados para fora do computador.
-- Quando `LLM_PROVIDER=auto` e `GROQ_API_KEY` está configurada, o texto enviado para geração de questões pode ser processado pelos servidores da Groq.
+- Com `LLM_PROVIDER=auto` e uma chave de Groq ou OpenRouter, o texto enviado para geração de questões pode ser processado pelos servidores desses provedores. Use `LLM_PROVIDER=ollama` para manter tudo local.
 
 ## Apagar dados locais
 

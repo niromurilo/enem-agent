@@ -9,7 +9,7 @@ podem entrar antes do previsto; issues bem descritas ajudam a priorizar.
 - Simulado no terminal e interface web local.
 - Relatório por área, nível, habilidade e tipo de erro.
 - Modo demonstração sem banco oficial.
-- Geração com Groq e fallback Ollama, com revisão humana.
+- Geração com Groq, OpenRouter e fallback Ollama, com revisão humana.
 - CI com testes em Python 3.11–3.13, cobertura mínima, Ruff, mypy e auditoria.
 - Release `v0.1.0` com vídeo e capturas.
 

@@ -48,7 +48,7 @@ O script:
 | Variável | Padrão | Descrição |
 |----------|--------|-----------|
 | `LLM_MODEL` | `qwen3:4b` | Modelo Ollama a usar |
-| `LLM_FALLBACK_OLLAMA` | `true` | Cair para o Ollama quando o Groq falhar |
+| `LLM_PROVIDER` | `auto` | `auto` tenta Groq, OpenRouter e Ollama; um valor explicito restringe a tentativa |
 | `LLM_THINK` | `false` | Desativar raciocínio (recomendado) |
 | `LLM_STREAM` | `false` | Desativar streaming |
 | `LLM_KEEP_ALIVE` | `30m` | Tempo que o modelo fica carregado no Ollama |

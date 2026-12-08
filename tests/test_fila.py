@@ -56,6 +56,23 @@ def test_pegar_tarefa_sem_pendentes_retorna_none(fila_temp):
     assert fila.pegar_tarefa() is None
 
 
+def test_json_corrompido_nao_vira_tarefa_fantasma(fila_temp):
+    (fila_temp / "pendente" / "quebrado.json").write_text(
+        "{nao-e-json", encoding="utf-8"
+    )
+
+    assert fila.listar_pendentes() == []
+    assert fila.pegar_tarefa() is None
+
+
+def test_concluir_tarefa_corrompida_nao_apaga_arquivo(fila_temp):
+    caminho = fila_temp / "em_andamento" / "quebrada.json"
+    caminho.write_text("{nao-e-json", encoding="utf-8")
+
+    assert fila.concluir_tarefa("quebrada") is False
+    assert caminho.exists()
+
+
 def test_nao_pega_duas_tarefas_simultaneamente(fila_temp):
     fila.criar_tarefa("A", "Desc A")
     fila.criar_tarefa("B", "Desc B")

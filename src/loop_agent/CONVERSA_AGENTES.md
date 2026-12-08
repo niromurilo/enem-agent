@@ -187,6 +187,10 @@ Próxima tarefa esperada do outro agente: ...
   chama o planejador; 214 testes, 74,7% de cobertura; `ruff` e `mypy` verdes;
   mergeado na `main` local em `029e053` (sem push).
 - **T-015c (opcional):** smoke real com Ollama, fora do CI padrão.
+- **Correção (2026-12-07):** a normalização `Matematica → Exatas` citada no
+  histórico foi revertida; o vocabulário canônico é `Matematica`. O validador
+  agora grava apenas Matematica/Linguagens/Natureza/Humanas e rejeita o resto.
+  Gate atual: 234 testes, 76,3% de cobertura; `ruff` e `mypy` verdes.
 
 ---
 

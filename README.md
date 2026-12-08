@@ -6,7 +6,7 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-059669.svg)](LICENSE)
 
-Agente de estudo para o ENEM com interface web local, simulado no terminal, gerador de questões com IA (Groq na nuvem, Ollama como fallback offline) e relatório de desempenho.
+Agente de estudo para o ENEM com interface web local, simulado no terminal, gerador de questões com IA (Groq e OpenRouter na nuvem, Ollama como fallback offline) e relatório de desempenho.
 
 ![Interface web do enem-agent com o modo demonstração](docs/assets/home.png)
 
@@ -17,7 +17,7 @@ O enem-agent é um projeto de estudo para o ENEM 2027 que combina:
 - Banco de questões oficiais do ENEM (2017-2023) obtidas via API pública (api.enem.dev)
 - Interface web local para montar simulados, responder, revisar e acompanhar a evolução
 - Simulado interativo no terminal com registro de tipos de erro
-- Gerador de questões usando IA (Groq com fallback Ollama)
+- Gerador de questões usando IA (Groq e OpenRouter na nuvem, Ollama local)
 - Relatório de desempenho com sugestões de revisão
 - Histórico de simulados e gerações em arquivos JSONL locais
 
@@ -69,7 +69,7 @@ enem-agent/
   main.py
   src/
     schema.py          # Schema e validação de questões
-    llm_client.py      # Cliente de IA (Groq + fallback Ollama)
+    llm_client.py      # Cliente de IA (Groq, OpenRouter e Ollama)
     data_enem.py       # Download e conversão de questões da API enem.dev
     inep_microdados.py # Leitura dos microdados oficiais do INEP
     quiz.py            # Simulado no terminal
@@ -110,7 +110,7 @@ cd enem-agent
 python -m pip install -r requirements.txt
 ```
 
-### 3. Configure a IA (Groq com fallback Ollama)
+### 3. Configure a IA (Groq, OpenRouter e Ollama)
 
 Copie o exemplo e preencha a chave gratuita do Groq (https://console.groq.com/keys):
 
@@ -122,10 +122,9 @@ copy .env.example .env
 LLM_PROVIDER=auto
 GROQ_API_KEY=sua_chave_aqui
 GROQ_MODEL=openai/gpt-oss-120b
-LLM_FALLBACK_OLLAMA=true
 ```
 
-Com `LLM_PROVIDER=auto`, o Groq é usado quando há chave; sem chave (ou se a chamada falhar), o cliente cai para o Ollama local.
+Com `LLM_PROVIDER=auto`, o Groq é tentado primeiro quando há chave; se ele falhar, o cliente tenta o OpenRouter (quando configurado) e depois o Ollama local.
 
 O fallback offline requer o Ollama instalado (https://ollama.com):
 
@@ -273,11 +272,14 @@ python -m src.cli gerar --area Matematica --assunto "Geometria" --arquivo meu_te
 # Groq (padrão quando GROQ_API_KEY está no .env)
 python -m src.cli gerar --area Matematica --assunto "Geometria" --texto "..." --provider groq
 
+# OpenRouter (nuvem gratuita)
+python -m src.cli gerar --area Matematica --assunto "Geometria" --texto "..." --provider openrouter
+
 # Ollama local (offline, sem chave)
 python -m src.cli gerar --area Matematica --assunto "Geometria" --texto "..." --provider ollama
 ```
 
-Com `--provider auto` (padrão), o Groq é usado se houver chave; caso a chamada falhe, o cliente tenta o Ollama local automaticamente.
+Com `--provider auto` (padrão), o Groq é tentado primeiro; se falhar, o cliente tenta o OpenRouter e depois o Ollama local. Um `--provider ollama` explícito mantém o texto apenas no computador.
 
 ### Verificar uma questão gerada
 
@@ -321,7 +323,7 @@ python -m pytest -q
 
 Os testes cobrem schema, conversão de API, dados do ENEM, microdados do INEP, simulado no terminal, gerador de questões e interface web (com fixtures simuladas, sem depender de Ollama ou de chave do Groq).
 
-Atualmente são 214 testes, 74,7% de cobertura, `mypy` e Ruff no CI, além de Bandit e `pip-audit`.
+Atualmente são 234 testes, 76,3% de cobertura, `mypy` e Ruff no CI, além de Bandit e `pip-audit`.
 
 Testes de desenvolvimento adicionais usam `requirements-dev.txt`:
 
@@ -337,7 +339,7 @@ pytest -q --cov=src --cov-report=term-missing
 - Níveis de dificuldade (fácil/médio/difícil) estão disponíveis apenas para o ano 2023 (único ano com ligação INEP aprovada acima de 98%). Nos demais anos o nível fica sem classificação. “Não classificado” não é um quarto nível: é a ausência do vínculo com os microdados do INEP.
 - O filtro de habilidade usa os códigos H1–H30 da matriz do ENEM e também está disponível principalmente para 2023. Como o mesmo código se repete em áreas diferentes, o filtro considera a área escolhida.
 - Questões com imagem são excluídas do simulado por padrão. Use `--com-figuras` no terminal ou o interruptor “Incluir questões com figura” na interface web.
-- O modelo de IA (Groq ou Ollama) pode errar, especialmente em questões de Matemática. Sempre verifique as questões geradas antes de usá-las.
+- O modelo de IA (Groq, OpenRouter ou Ollama) pode errar, especialmente em questões de Matemática. Sempre verifique as questões geradas antes de usá-las.
 - Os dados de questões oficiais não são versionados no repositório. Baixe-os usando os scripts em `src/` e `scripts/`.
 - `data/raw/`, `data/processed/` e `data/user/` são locais e protegidos pelo `.gitignore`; não use esses arquivos como parte de um commit.
 
@@ -345,7 +347,7 @@ pytest -q --cov=src --cov-report=term-missing
 
 - `data/raw/`, `data/processed/` e `data/user/` são locais e ignorados pelo Git.
 - A interface web escuta em `127.0.0.1` e mantém as sessões de simulado apenas em memória.
-- O Groq recebe o texto-base enviado na nuvem para geração de questões.
+- Groq e OpenRouter recebem o texto-base enviado na nuvem para geração de questões.
 - O Ollama mantém tudo localmente, sem enviar dados para terceiros.
 - Não colar dados pessoais ou sensíveis no texto-base enviado ao gerador.
 - Não há telemetria nem coleta automática de dados.

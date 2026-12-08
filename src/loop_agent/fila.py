@@ -39,6 +39,15 @@ def _ler_json(caminho: Path, padrao: Any) -> Any:
         return padrao
 
 
+def _tarefa_valida(tarefa: Any) -> bool:
+    """Uma tarefa precisa ser um objeto JSON com id textual nao vazio."""
+    return (
+        isinstance(tarefa, dict)
+        and isinstance(tarefa.get("id"), str)
+        and bool(tarefa["id"].strip())
+    )
+
+
 def _salvar_json(caminho: Path, dados: Any) -> None:
     """Escreve JSON de forma atomica."""
     caminho.parent.mkdir(parents=True, exist_ok=True)
@@ -79,7 +88,7 @@ def listar_pendentes() -> list[dict[str, Any]]:
     tarefas = []
     for caminho in sorted(PENDENTE_DIR.glob("*.json"), key=lambda p: p.stat().st_mtime):
         tarefa = _ler_json(caminho, {})
-        if tarefa:
+        if _tarefa_valida(tarefa):
             tarefas.append(tarefa)
     return tarefas
 
@@ -127,6 +136,8 @@ def concluir_tarefa(id_tarefa: str, resultado: dict[str, Any] | None = None) -> 
         return False
 
     tarefa = _ler_json(origem, {})
+    if not _tarefa_valida(tarefa):
+        return False
     tarefa["status"] = "concluido"
     tarefa["concluido_em"] = time.time()
     if resultado:
@@ -147,6 +158,8 @@ def falhar_tarefa(id_tarefa: str, erro: str | None = None) -> bool:
         return False
 
     tarefa = _ler_json(origem, {})
+    if not _tarefa_valida(tarefa):
+        return False
     tarefa["status"] = "falhou"
     tarefa["concluido_em"] = time.time()
     if erro:

@@ -16,12 +16,12 @@ from src.loop_agent.contratos import Parecer
 from src.loop_agent.estado import hash_questao
 from src.texto import normalizar_texto
 
-AREAS_VALIDAS = {"Exatas", "Linguagens", "Natureza", "Humanas"}
+AREAS_VALIDAS = {"Matematica", "Linguagens", "Natureza", "Humanas"}
 
-# Mapeamento para retrocompatibilidade com dados antigos que usam "Matematica"
+# "Exatas" e um nome antigo aceito apenas para ler dados ja persistidos.
 _MAPEAMENTO_AREA = {
-    "matematica": "Exatas",
-    "exatas": "Exatas",
+    "matematica": "Matematica",
+    "exatas": "Matematica",
     "linguagens": "Linguagens",
     "natureza": "Natureza",
     "humanas": "Humanas",
@@ -29,7 +29,7 @@ _MAPEAMENTO_AREA = {
 
 
 def _normalizar_area(area: str) -> str:
-    """Normaliza o nome da area, aceitando 'Matematica' como sinônimo de 'Exatas'."""
+    """Normaliza a area para o vocabulario canonico usado no restante do app."""
     return _MAPEAMENTO_AREA.get(normalizar_texto(area), area)
 
 
@@ -74,7 +74,7 @@ def validar_regras(questao: dict[str, Any], estado: dict[str, Any]) -> list[str]
     if area_normalizada not in AREAS_VALIDAS:
         problemas.append(f"area invalida: {area}")
     else:
-        # Atualiza a questao com o nome normalizado (ex: Matematica -> Exatas)
+        # Grava sempre o nome canonico (ex: Exatas -> Matematica).
         questao["area"] = area_normalizada
 
     h = hash_questao(enunciado, alternativas)
@@ -92,9 +92,10 @@ def avaliar_com_ia(
 ) -> Parecer:
     """Validador 2: IA resolve a questao SEM ver o gabarito.
 
-    Como o modelo local (qwen3:4b) nao consegue gerar texto estruturado
-    confiavel, este validador de IA eh desabilitado. A validacao e feita
-    exclusivamente por regras de codigo no validador 1.
+    Este validador esta desabilitado por decisao do projeto: a validacao
+    automatica usa apenas as regras de codigo do validador 1. Quando for
+    reativado, deve devolver um ``Parecer`` com a alternativa escolhida e a
+    justificativa, para comparacao com o gabarito gerado.
     """
     return Parecer(
         aprovado=True,

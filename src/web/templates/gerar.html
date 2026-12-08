@@ -6,7 +6,7 @@
 {% block conteudo %}
 <div class="pagina-cabecalho">
   <div>
-    <span class="sobrescrito">Groq na nuvem · Ollama local</span>
+    <span class="sobrescrito">Groq/OpenRouter na nuvem · Ollama local</span>
     <h1>Gerar questões com IA</h1>
     <p>Cole um texto de estudo e transforme em questões de múltipla escolha para revisar depois.</p>
   </div>
@@ -64,8 +64,9 @@
       <div class="campo">
         <label for="provider">Provedor</label>
         <select name="provider" id="provider">
-          <option value="auto" {{ 'selected' if valores.provider == 'auto' }}>Automático (Groq, se configurado)</option>
+          <option value="auto" {{ 'selected' if valores.provider == 'auto' }}>Automático (Groq, OpenRouter ou Ollama)</option>
           <option value="groq" {{ 'selected' if valores.provider == 'groq' }}>Groq (nuvem)</option>
+          <option value="openrouter" {{ 'selected' if valores.provider == 'openrouter' }}>OpenRouter (nuvem)</option>
           <option value="ollama" {{ 'selected' if valores.provider == 'ollama' }}>Ollama (local)</option>
         </select>
       </div>
@@ -74,7 +75,7 @@
     <div class="campo">
       <label for="modelo">Modelo (opcional)</label>
       <input type="text" name="modelo" id="modelo" maxlength="120" value="{{ valores.modelo }}" placeholder="Deixe em branco para usar o padrão do .env">
-      <small>Ex.: <code>openai/gpt-oss-120b</code> no Groq ou <code>qwen3:4b</code> no Ollama.</small>
+      <small>Ex.: <code>openai/gpt-oss-120b</code> no Groq ou <code>qwen3:8b</code> no Ollama.</small>
     </div>
 
     <div class="form-acoes">
@@ -95,7 +96,7 @@
       </ol>
       <div class="nota-informativa nota-compacta">
         {{ icone('info', 18) }}
-        <p>No Groq, o texto sai do seu computador. No Ollama, tudo fica local. Não envie dados pessoais.</p>
+        <p>No Groq e no OpenRouter, o texto sai do seu computador. No Ollama, tudo fica local. Não envie dados pessoais.</p>
       </div>
     </div>
 

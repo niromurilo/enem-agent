@@ -36,7 +36,7 @@ body:
         - Interface web
         - Simulado / relatório
         - Dados do ENEM / INEP
-        - IA (Groq / Ollama)
+        - IA (Groq / OpenRouter / Ollama)
         - Documentação
         - Infraestrutura / CI
     validations:

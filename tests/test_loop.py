@@ -121,6 +121,42 @@ def test_salvar_e_ler_estado(tmp_path, monkeypatch):
     assert lido["teste"] == 123
 
 
+def test_ler_estado_corrige_campos_com_tipo_invalido(tmp_path, monkeypatch):
+    import json
+
+    from src.loop_agent import estado as estado_mod
+
+    caminho = tmp_path / "estado.json"
+    monkeypatch.setattr(estado_mod, "ESTADO_FILE", caminho)
+    caminho.write_text(
+        json.dumps(
+            {
+                "questoes_aprovadas": None,
+                "hashes_vistos": "nao-e-lista",
+                "total_geradas": None,
+                "orcamento": "nao-e-dicionario",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    estado = ler_estado()
+
+    assert estado["questoes_aprovadas"] == []
+    assert estado["hashes_vistos"] == []
+    assert estado["total_geradas"] == 0
+    assert estado["orcamento"] == {"data": None, "chamadas": 0}
+
+
+def test_inteiro_config_converte_string_e_ignora_invalido():
+    from src.loop_agent.orquestrador import _inteiro_config
+
+    assert _inteiro_config("2", 6) == 2
+    assert _inteiro_config(None, 6) == 6
+    assert _inteiro_config("abc", 6) == 6
+    assert _inteiro_config(-3, 6) == 0
+
+
 def test_hash_questao_deterministico():
     h1 = hash_questao("Quanto e 2+2?", ["2", "3", "4", "5", "6"])
     h2 = hash_questao("Quanto e 2+2?", ["2", "3", "4", "5", "6"])
@@ -213,6 +249,52 @@ def test_validar_regras_area_invalida():
     }
     problemas = validar_regras(questao, estado)
     assert any("area" in p.lower() for p in problemas)
+
+
+def test_validar_regras_preserva_area_canonica_matematica():
+    """A area deve continuar como 'Matematica', vocabulario usado no app."""
+    estado = {"hashes_vistos": []}
+    questao = {
+        "enunciado": (
+            "Quanto e 2 + 2? Esta e uma questao de teste com tamanho "
+            "suficiente para passar na validacao de tamanho minimo."
+        ),
+        "alternativa_a": "2",
+        "alternativa_b": "3",
+        "alternativa_c": "4",
+        "alternativa_d": "5",
+        "alternativa_e": "6",
+        "gabarito": "C",
+        "area": "Matematica",
+    }
+
+    problemas = validar_regras(questao, estado)
+
+    assert problemas == []
+    assert questao["area"] == "Matematica"
+
+
+def test_validar_regras_converte_area_antiga_exatas():
+    """Dados antigos com 'Exatas' passam a ser gravados como 'Matematica'."""
+    estado = {"hashes_vistos": []}
+    questao = {
+        "enunciado": (
+            "Quanto e 2 + 2? Esta e uma questao de teste com tamanho "
+            "suficiente para passar na validacao de tamanho minimo."
+        ),
+        "alternativa_a": "2",
+        "alternativa_b": "3",
+        "alternativa_c": "4",
+        "alternativa_d": "5",
+        "alternativa_e": "6",
+        "gabarito": "C",
+        "area": "Exatas",
+    }
+
+    problemas = validar_regras(questao, estado)
+
+    assert problemas == []
+    assert questao["area"] == "Matematica"
 
 
 def test_validar_questao_usa_regras_e_ia_desabilitada():

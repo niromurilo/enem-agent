@@ -25,7 +25,7 @@ bp = Blueprint("rotas", __name__)
 COOKIE_SESSAO = "enem_sid"
 MAX_QUANTIDADE = 50
 NIVEIS_VALIDOS = ("facil", "medio", "dificil", "nao_classificado")
-PROVIDERS_VALIDOS = ("auto", "groq", "ollama")
+PROVIDERS_VALIDOS = ("auto", "groq", "openrouter", "ollama")
 
 TIPOS_ERRO_WEB = [
     {
