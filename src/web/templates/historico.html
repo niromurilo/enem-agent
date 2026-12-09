@@ -14,6 +14,74 @@
 </div>
 
 {% if sessoes %}
+  <section class="card evolucao-card">
+    <div class="evolucao-topo">
+      <div>
+        <span class="sobrescrito">Sua evolução</span>
+        <h2>Últimos simulados</h2>
+      </div>
+      {% if evolucao.ultimo %}
+        <div class="evolucao-comparacao">
+          <strong>{{ evolucao.ultimo.percentual|round|int }}%</strong>
+          {% if evolucao.delta is not none %}
+            <span class="evolucao-delta {{ 'evolucao-alta' if evolucao.delta > 0 else ('evolucao-baixa' if evolucao.delta < 0 else '') }}">
+              {{ '▲' if evolucao.delta > 0 else ('▼' if evolucao.delta < 0 else '→') }}
+              {{ evolucao.delta|abs|round(1)|replace('.', ',') }} p.p. vs anterior
+            </span>
+          {% else %}
+            <span class="evolucao-delta">no último simulado</span>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    {% if evolucao.serie %}
+      <div class="evolucao-grafico" aria-label="Percentual de acertos por simulado">
+        {% for ponto in evolucao.serie %}
+          <div class="evolucao-coluna" title="{{ ponto.data_formatada }} · {{ ponto.acertos }}/{{ ponto.total }} acertos ({{ ponto.percentual|round(1)|replace('.', ',') }}%)">
+            <span class="evolucao-valor">{{ ponto.percentual|round|int }}%</span>
+            <div class="evolucao-barra"><i style="--valor: {{ ponto.percentual }}%"></i></div>
+            <span class="evolucao-data">{{ ponto.data }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if evolucao.total < 2 %}
+      <p class="evolucao-dica">Faça mais um simulado para comparar seu desempenho com o anterior.</p>
+    {% endif %}
+
+    {% if evolucao.anterior and evolucao.por_area %}
+      <div class="evolucao-areas">
+        <h3>Variação por área</h3>
+        <div class="evolucao-areas-lista">
+          {% for item in evolucao.por_area %}
+            <div class="evolucao-area">
+              <span class="evolucao-area-nome">{{ item.area }}</span>
+              {% if item.atual is not none and item.anterior is not none %}
+                <span class="evolucao-area-valor">
+                  {{ item.atual|round|int }}%
+                  <em class="{{ 'evolucao-alta' if item.delta > 0 else ('evolucao-baixa' if item.delta < 0 else '') }}">
+                    {{ '↑' if item.delta > 0 else ('↓' if item.delta < 0 else '→') }}
+                    {{ item.delta|abs|round(1)|replace('.', ',') }} p.p.
+                  </em>
+                </span>
+              {% elif item.atual is not none %}
+                <span class="evolucao-area-valor">{{ item.atual|round|int }}% <em>novo</em></span>
+              {% else %}
+                <span class="evolucao-area-valor evolucao-area-ausente">sem questão na última</span>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    {% if evolucao.streak >= 2 %}
+      <p class="evolucao-streak">{{ icone('trofeu', 16) }} {{ evolucao.streak }} simulados seguidos com 60% ou mais.</p>
+    {% endif %}
+  </section>
+
   <div class="historico-lista">
     {% for sessao in sessoes %}
       <article class="card historico-card">
@@ -51,7 +119,7 @@
   <section class="card vazio-card">
     <span class="vazio-icone">{{ icone('lista', 28) }}</span>
     <h2>Nenhum simulado no histórico ainda</h2>
-    <p>Quando você terminar um simulado, o resultado aparece aqui automaticamente.</p>
+    <p>Quando você terminar um simulado, o resultado aparece aqui automaticamente. Faça pelo menos dois para comparar sua evolução.</p>
     <a class="botao botao-primario" href="{{ url_for('rotas.novo_simulado') }}">Fazer o primeiro simulado</a>
   </section>
 {% endif %}

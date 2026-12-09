@@ -5,7 +5,7 @@ from __future__ import annotations
 from flask import render_template, request
 
 from src import quiz as quiz_mod
-from src.web.historico import carregar_historico
+from src.web.historico import carregar_historico, montar_evolucao
 from src.web.rotas.comum import NIVEIS_VALIDOS, _modo_demo, bp
 
 
@@ -19,9 +19,11 @@ def _inteiro(valor: object) -> int | None:
 
 @bp.get("/historico")
 def historico():
+    sessoes = carregar_historico(limite=50)
     return render_template(
         "historico.html",
-        sessoes=carregar_historico(limite=50),
+        sessoes=sessoes,
+        evolucao=montar_evolucao(sessoes),
     )
 
 

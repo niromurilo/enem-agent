@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from src import quiz as quiz_mod
 from src.web.formatacao import formatar_data_hora
+
+LIMIAR_SEQUENCIA = 60.0
+LIMITE_EVOLUCAO = 10
 
 
 def _numero(valor: Any) -> float:
@@ -15,6 +19,72 @@ def _numero(valor: Any) -> float:
         return float(valor)
     except (TypeError, ValueError):
         return 0.0
+
+
+def _data_curta(valor: Any) -> str:
+    """Formata a data ISO em ``dd/mm`` para os rotulos do grafico."""
+    try:
+        return datetime.fromisoformat(str(valor or "")).strftime("%d/%m")
+    except ValueError:
+        return "—"
+
+
+def _percentual_por_area(sessao: dict[str, Any] | None) -> dict[str, float]:
+    """Converte ``areas`` de uma sessao em percentuais por area."""
+    if not sessao:
+        return {}
+    areas = sessao.get("areas")
+    if not isinstance(areas, dict):
+        return {}
+
+    percentuais: dict[str, float] = {}
+    for area, dados in areas.items():
+        if not isinstance(dados, dict):
+            continue
+        total = _numero(dados.get("total"))
+        acertos = _numero(dados.get("acertos"))
+        if total > 0:
+            percentuais[str(area)] = acertos / total * 100
+    return percentuais
+
+
+def _comparar_areas(
+    ultima: dict[str, Any] | None,
+    anterior: dict[str, Any] | None,
+) -> list[dict[str, Any]]:
+    """Compara o percentual por area entre as duas sessoes mais recentes."""
+    atual = _percentual_por_area(ultima)
+    passado = _percentual_por_area(anterior)
+
+    comparacoes = []
+    for area in sorted(set(atual) | set(passado), key=str.lower):
+        valor_atual = atual.get(area)
+        valor_anterior = passado.get(area)
+        delta = (
+            round(valor_atual - valor_anterior, 1)
+            if valor_atual is not None and valor_anterior is not None
+            else None
+        )
+        comparacoes.append(
+            {
+                "area": area,
+                "atual": valor_atual,
+                "anterior": valor_anterior,
+                "delta": delta,
+            }
+        )
+    return comparacoes
+
+
+def _sequencia(sessoes: list[dict[str, Any]]) -> int:
+    """Conta simulados consecutivos, do mais recente, com >= 60%."""
+    total = 0
+    for sessao in sessoes:
+        if _numero(sessao.get("percentual")) >= LIMIAR_SEQUENCIA:
+            total += 1
+        else:
+            break
+    return total
 
 
 def _carregar_grupos(caminho: Path | None = None) -> dict[str, dict[str, Any]]:
@@ -124,3 +194,54 @@ def carregar_sessao_historico(
         return None
     _finalizar_grupo(grupo)
     return grupo
+
+
+def montar_evolucao(
+    sessoes: list[dict[str, Any]],
+    limite: int = LIMITE_EVOLUCAO,
+) -> dict[str, Any]:
+    """Resume a evolucao dos simulados para o painel do historico.
+
+    ``sessoes`` chega na ordem de ``carregar_historico`` (mais recentes
+    primeiro). A serie do grafico volta para a ordem cronologica, limitada
+    as ``limite`` sessoes mais recentes.
+    """
+    total_sessoes = len(sessoes)
+    recentes = list(sessoes)[: max(limite, 0)]
+
+    serie: list[dict[str, Any]] = []
+    for sessao in reversed(recentes):
+        serie.append(
+            {
+                "id": str(sessao.get("id") or ""),
+                "data": _data_curta(sessao.get("data")),
+                "data_formatada": sessao.get("data_formatada")
+                or formatar_data_hora(sessao.get("data")),
+                "percentual": round(_numero(sessao.get("percentual")), 1),
+                "acertos": int(_numero(sessao.get("acertos"))),
+                "total": int(_numero(sessao.get("total"))),
+                "origem": str(sessao.get("origem") or "terminal"),
+            }
+        )
+
+    ultimo = serie[-1] if serie else None
+    anterior = serie[-2] if len(serie) > 1 else None
+    delta = (
+        round(ultimo["percentual"] - anterior["percentual"], 1)
+        if ultimo is not None and anterior is not None
+        else None
+    )
+
+    return {
+        "serie": serie,
+        "ultimo": ultimo,
+        "anterior": anterior,
+        "delta": delta,
+        "por_area": (
+            _comparar_areas(recentes[0], recentes[1])
+            if len(recentes) > 1
+            else []
+        ),
+        "streak": _sequencia(sessoes),
+        "total": total_sessoes,
+    }
