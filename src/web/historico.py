@@ -7,6 +7,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from flask import current_app, has_app_context
+
 from src import quiz as quiz_mod
 from src.web.formatacao import formatar_data_hora
 
@@ -87,6 +89,21 @@ def _sequencia(sessoes: list[dict[str, Any]]) -> int:
     return total
 
 
+def _arquivo_historico(caminho: Path | None = None) -> Path:
+    """Escolhe o arquivo de historico da requisicao atual.
+
+    No modo demonstracao usa um seed versionado, sem misturar o historico
+    real do usuario. Fora dele, mantem o arquivo local padrao.
+    """
+    if caminho is not None:
+        return caminho
+    if has_app_context():
+        seed = current_app.config.get("ENEM_HISTORICO_SEED")
+        if seed:
+            return Path(seed)
+    return quiz_mod.HISTORICO_FILE
+
+
 def _carregar_grupos(caminho: Path | None = None) -> dict[str, dict[str, Any]]:
     """Agrupa os registros de ``historico.jsonl`` por sessao.
 
@@ -94,7 +111,7 @@ def _carregar_grupos(caminho: Path | None = None) -> dict[str, dict[str, Any]]:
     nao possuem, entao sao agrupadas pelo minuto do registro (a CLI grava
     todas as respostas com o mesmo carimbo de data/hora).
     """
-    arquivo = caminho or quiz_mod.HISTORICO_FILE
+    arquivo = _arquivo_historico(caminho)
     if not arquivo.exists():
         return {}
 

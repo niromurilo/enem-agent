@@ -255,6 +255,16 @@
             const pedida = Number(quantidade.value);
             const maximo = Math.max(1, Math.min(limiteQuantidade, total));
             quantidade.max = String(maximo);
+            $$(".chip-quantidade").forEach((chip) => {
+              const valor = Number(chip.dataset.quantidade);
+              const indisponivel = total < 1 || valor > total;
+              chip.disabled = indisponivel;
+              chip.title = indisponivel
+                ? total < 1
+                  ? "Nenhuma questão disponível com estes filtros"
+                  : `Só há ${numero.format(total)} ${total === 1 ? "questão" : "questões"} com estes filtros`
+                : "";
+            });
             const excedeu = total > 0 && pedida > maximo;
             if (excedeu) {
               quantidade.value = String(maximo);

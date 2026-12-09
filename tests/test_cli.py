@@ -136,7 +136,7 @@ def test_mostrar_stats_banco(monkeypatch, tmp_path, capsys):
     assert "Ano 2023: 2 questoes" in texto
     assert "Matematica: 2" in texto
     assert "Com imagem: 1" in texto
-    assert "Com nivel classificado: 1" in texto
+    assert "Com nível classificado: 1" in texto
 
 
 def test_executar_geracao_registra_sucesso_e_falha(monkeypatch, capsys):

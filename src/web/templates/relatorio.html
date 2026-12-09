@@ -200,7 +200,7 @@
         <p>
           {% set total_revisao = revisao|length %}
           {% set encontradas = revisao|selectattr('encontrada')|list|length %}
-          {{ encontradas }} de {{ total_revisao }} questão{% if total_revisao != 1 %}ões{% endif %}
+          {{ encontradas }} de {{ total_revisao }} {{ 'questão' if total_revisao == 1 else 'questões' }}
         </p>
       </div>
       <span class="card-icone">{{ icone('lista', 22) }}</span>
@@ -211,7 +211,7 @@
           <span class="revisao-numero">Questão {{ item.numero }}</span>
           <span class="revisao-id">{{ item.id_questao }}</span>
           {% if item.area %}
-            <span class="tag tag-area">{{ item.area }}</span>
+            <span class="tag tag-area">{{ rotulo_area(item.area) }}</span>
           {% endif %}
           {% if item.nivel %}
             <span class="tag tag-suave">{{ rotulo_nivel(item.nivel) }}</span>

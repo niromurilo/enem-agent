@@ -79,6 +79,19 @@ def test_sugerir_revisao_inclui_tipo_de_erro() -> None:
     assert any("Tipo de erro mais frequente" in sugestao for sugestao in sugestoes)
 
 
+def test_sugerir_revisao_usa_rotulo_de_area_e_plural_correto() -> None:
+    sugestoes = Report.sugerir_revisao(RESPOSTAS, QUESTOES)
+    assert any("Revisar Matemática" in sugestao for sugestao in sugestoes)
+    assert any("1 ocorrência)" in sugestao for sugestao in sugestoes)
+
+    respostas = [
+        *RESPOSTAS,
+        {"id_questao": "q2", "acertou": False, "tipo_erro": "calculo"},
+    ]
+    sugestoes = Report.sugerir_revisao(respostas, QUESTOES)
+    assert any("2 ocorrências)" in sugestao for sugestao in sugestoes)
+
+
 def test_sugerir_revisao_tolera_nivel_none() -> None:
     questoes = {
         "q1": {"area": "Matematica", "nivel": None, "habilidade": "H1"},

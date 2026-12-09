@@ -15,7 +15,7 @@ import webbrowser
 from flask import Flask, abort, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
-from src.config import SESSOES_ATIVAS_DIR
+from src.config import HISTORICO_DEMO_FILE, SESSOES_ATIVAS_DIR
 from src.rotulos import (
     rotulo_area,
     rotulo_habilidade,
@@ -41,6 +41,7 @@ def create_app(config: dict | None = None) -> Flask:
         SESSION_COOKIE_SAMESITE="Lax",
         TEMPLATES_AUTO_RELOAD=False,
         ENEM_DEMO=False,
+        ENEM_HISTORICO_SEED=None,
     )
     if config:
         app.config.update(config)
@@ -163,7 +164,9 @@ def executar(
 ) -> None:
     """Sobe o servidor local e, opcionalmente, abre o navegador."""
     config: dict[str, object] = {"ENEM_DEMO": demo}
-    if not demo:
+    if demo:
+        config["ENEM_HISTORICO_SEED"] = HISTORICO_DEMO_FILE
+    else:
         config["ENEM_SESSOES_DIR"] = SESSOES_ATIVAS_DIR
     app = create_app(config)
     endereco = f"http://{host}:{port}"

@@ -4,6 +4,33 @@ Todas as mudanças relevantes deste projeto são registradas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
 versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.2.1] - 2026-12-09
+
+### Adicionado
+
+- **Histórico de demonstração:** seed versionado em `data/exemplo_historico.jsonl`
+  com três sessões (33% → 67% → 100%) carregadas no modo demo, sem ler nem gravar
+  o histórico real do usuário. A página `/historico` explicita o modo demonstração.
+- **Presets coerentes:** os atalhos de quantidade acima do total disponível são
+  desabilitados no formulário de novo simulado, com título explicativo.
+
+### Corrigido
+
+- **Textos pt-BR:** pluralização de “questão/questões” e “ocorrência/ocorrências”
+  no relatório; rótulos de área acentuados na revisão, no histórico e nas
+  sugestões; “Com nível classificado” na CLI; rótulo “sem questão no último
+  simulado” na variação por área.
+- **Questões de exemplo:** acentos corrigidos em `data/exemplo.json` (“está”,
+  “tênis”, “após”, “pôs”, “advérbio”, “negação”, “Física”, “retilíneo”, “Qual é”,
+  “Distância = velocidade × tempo”).
+- **Mobile:** eliminação do scroll horizontal da home em 375 px (brilho do hero
+  escondido e elementos decorativos contidos).
+
+### Verificação
+
+- 335 testes, 77,78% de cobertura, Ruff e mypy limpos, validação no navegador em
+  375 px.
+
 ## [0.2.0] - 2026-12-09
 
 ### Adicionado

@@ -9,7 +9,7 @@ Este modulo e responsavel por:
 
 from __future__ import annotations
 
-from src.rotulos import rotulo_habilidade, rotulo_nivel, rotulo_tipo_erro
+from src.rotulos import rotulo_area, rotulo_habilidade, rotulo_nivel, rotulo_tipo_erro
 
 
 class Report:
@@ -129,12 +129,12 @@ class Report:
                 taxa = acertos / total
                 if taxa < 0.5:
                     sugestoes.append(
-                        f"Revisar {area}: apenas {acertos}/{total} acertos "
+                        f"Revisar {rotulo_area(area)}: apenas {acertos}/{total} acertos "
                         f"({taxa*100:.0f}%)"
                     )
                 elif taxa < 0.75:
                     sugestoes.append(
-                        f"Reforcar {area}: {acertos}/{total} acertos "
+                        f"Reforcar {rotulo_area(area)}: {acertos}/{total} acertos "
                         f"({taxa*100:.0f}%)"
                     )
 
@@ -169,7 +169,7 @@ class Report:
                 taxa = acertos / total
                 if taxa < 0.75:
                     sugestoes.append(
-                        f"Revisar {area} · {rotulo_habilidade(habilidade)}: "
+                        f"Revisar {rotulo_area(area)} · {rotulo_habilidade(habilidade)}: "
                         f"{acertos}/{total} acertos ({taxa*100:.0f}%)"
                     )
                     contador += 1
@@ -180,10 +180,12 @@ class Report:
         tipos_erro = Report(respostas).tipos_erro_frequentes()
         if tipos_erro:
             tipo_mais_frequente = max(tipos_erro, key=lambda tipo: tipos_erro[tipo])
+            quantidade = tipos_erro[tipo_mais_frequente]
+            palavra = "ocorrência" if quantidade == 1 else "ocorrências"
             sugestoes.append(
                 f"Tipo de erro mais frequente: "
                 f"{rotulo_tipo_erro(tipo_mais_frequente)} "
-                f"({tipos_erro[tipo_mais_frequente]} ocorrencias)"
+                f"({quantidade} {palavra})"
             )
 
         if not sugestoes:

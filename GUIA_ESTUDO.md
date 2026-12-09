@@ -2,7 +2,7 @@
 
 **Projeto:** enem-agent — Sistema de estudo para o ENEM com geração, validação e uso de questões via IA  
 **Autor:** Murilo Santos (Niro)  
-**Versão:** 0.2.0  
+**Versão:** 0.2.1  
 **Linguagem:** Python 3.11+ (ambiente de desenvolvimento: 3.14)  
 **Propósito:** Material de estudo para entender o projeto do zero, os conceitos de programação envolvidos e as tecnologias que o fazem funcionar.
 

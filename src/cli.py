@@ -164,7 +164,7 @@ def mostrar_stats_banco() -> None:
 
     print(f"\nTotal geral: {total_geral} questoes")
     print(f"Com imagem: {total_com_imagem}")
-    print(f"Com nivel classificado: {total_com_nivel}")
+    print(f"Com nível classificado: {total_com_nivel}")
 
 
 def executar_geracao(

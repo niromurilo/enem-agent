@@ -24,6 +24,7 @@ def historico():
         "historico.html",
         sessoes=sessoes,
         evolucao=montar_evolucao(sessoes),
+        modo_demo=_modo_demo(),
     )
 
 

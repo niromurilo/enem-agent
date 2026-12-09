@@ -1227,6 +1227,14 @@ input[type="range"] {
   border-color: #c7d2fe;
 }
 
+.chip:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  color: var(--muted);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
 .chip small {
   color: var(--muted);
   font-size: 0.68rem;
@@ -2911,6 +2919,10 @@ kbd {
 
   .hero {
     padding-top: 36px;
+  }
+
+  .hero-brilho {
+    display: none;
   }
 
   .hero h1 {

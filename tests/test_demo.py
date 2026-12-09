@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import src.cli as cli_mod
 import src.quiz as quiz_mod
+from src.config import HISTORICO_DEMO_FILE
 from src.web import create_app
+from src.web import historico as historico_mod
 
 
 def _criar_app_demo():
@@ -13,6 +15,7 @@ def _criar_app_demo():
             "TESTING": True,
             "SECRET_KEY": "teste-demo",
             "ENEM_DEMO": True,
+            "ENEM_HISTORICO_SEED": HISTORICO_DEMO_FILE,
         }
     )
 
@@ -109,6 +112,44 @@ def test_demo_nao_grava_historico(monkeypatch):
     cliente.post(f"/simulado/{sessao_id}/encerrar")
 
     assert chamadas == []
+
+
+def test_historico_demo_usa_seed_versionado():
+    app = _criar_app_demo()
+    cliente = app.test_client()
+
+    resposta = cliente.get("/historico")
+    texto = resposta.get_data(as_text=True)
+    assert resposta.status_code == 200
+    assert "Histórico de demonstração" in texto
+    assert "33%" in texto
+    assert "67%" in texto
+    assert "100%" in texto
+    assert "Ciências da Natureza" in texto
+
+    with app.app_context():
+        sessoes = historico_mod.carregar_historico()
+    assert len(sessoes) == 3
+    assert [round(sessao["percentual"]) for sessao in sessoes] == [100, 67, 33]
+    assert all(sessao["origem"] == "web" for sessao in sessoes)
+
+
+def test_historico_demo_ignora_historico_real(tmp_path, monkeypatch):
+    arquivo = tmp_path / "historico.jsonl"
+    arquivo.write_text(
+        '{"data": "2026-01-01T00:00:00", "sessao_id": "real", '
+        '"id_questao": "q", "area": "Matematica", "correto": true, "tempo_s": 1.0}\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(quiz_mod, "HISTORICO_FILE", arquivo)
+
+    app = _criar_app_demo()
+    with app.app_context():
+        assert historico_mod._arquivo_historico() == HISTORICO_DEMO_FILE
+        sessoes = historico_mod.carregar_historico()
+
+    assert "real" not in [sessao["id"] for sessao in sessoes]
+    assert len(sessoes) == 3
 
 
 def test_geracao_de_ia_bloqueada_no_modo_demo():

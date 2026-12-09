@@ -8,7 +8,11 @@
   <div>
     <span class="sobrescrito">Sua evolução</span>
     <h1>Histórico de simulados</h1>
-    <p>Resultados salvos localmente em <code>data/user/historico.jsonl</code>.</p>
+    {% if modo_demo %}
+      <p>Histórico de demonstração: dados de exemplo incluídos no repositório, sem gravar seus resultados.</p>
+    {% else %}
+      <p>Resultados salvos localmente em <code>data/user/historico.jsonl</code>.</p>
+    {% endif %}
   </div>
   <a class="botao botao-primario" href="{{ url_for('rotas.novo_simulado') }}">{{ icone('mais', 17) }} Novo simulado</a>
 </div>
@@ -57,7 +61,7 @@
         <div class="evolucao-areas-lista">
           {% for item in evolucao.por_area %}
             <div class="evolucao-area">
-              <span class="evolucao-area-nome">{{ item.area }}</span>
+              <span class="evolucao-area-nome">{{ rotulo_area(item.area) }}</span>
               {% if item.atual is not none and item.anterior is not none %}
                 <span class="evolucao-area-valor">
                   {{ item.atual|round|int }}%
@@ -69,7 +73,7 @@
               {% elif item.atual is not none %}
                 <span class="evolucao-area-valor">{{ item.atual|round|int }}% <em>novo</em></span>
               {% else %}
-                <span class="evolucao-area-valor evolucao-area-ausente">sem questão na última</span>
+                <span class="evolucao-area-valor evolucao-area-ausente">sem questão no último simulado</span>
               {% endif %}
             </div>
           {% endfor %}
