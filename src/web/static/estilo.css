@@ -3072,3 +3072,140 @@ kbd {
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* Banco navegavel */
+
+.banco-explorar {
+  margin-top: 18px;
+}
+
+.banco-filtros {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto;
+  gap: 14px;
+  align-items: end;
+}
+
+.banco-filtros .campo {
+  min-width: 0;
+}
+
+.banco-acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.banco-resultado-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 22px 0 12px;
+}
+
+.banco-resultado-topo p {
+  color: var(--ink-2);
+  font-size: 0.88rem;
+}
+
+.banco-lista {
+  display: grid;
+  gap: 12px;
+}
+
+.banco-questao {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.banco-questao-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.banco-questao-titulo {
+  margin-bottom: 6px;
+  font-size: 1rem;
+}
+
+.banco-questao-id {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.banco-questao-resumo {
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.banco-detalhe {
+  margin-top: 12px;
+}
+
+.banco-detalhe > summary {
+  color: var(--brand-escuro);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.banco-detalhe-corpo {
+  margin-top: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.banco-enunciado {
+  color: var(--ink-2);
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.banco-detalhe .alternativas {
+  margin-top: 18px;
+}
+
+.banco-paginacao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.banco-atalho {
+  margin-top: 18px;
+}
+
+.banco-vazio {
+  margin-top: 18px;
+}
+
+@media (max-width: 900px) {
+  .banco-filtros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .banco-campo-busca {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .banco-filtros {
+    grid-template-columns: 1fr;
+  }
+
+  .banco-acoes {
+    flex-wrap: wrap;
+  }
+}

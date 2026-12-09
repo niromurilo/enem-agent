@@ -32,6 +32,148 @@
   </div>
 </section>
 
+<section class="card card-secao banco-explorar" id="explorar">
+  <div class="card-cabecalho">
+    <div>
+      <h2>Explorar o banco</h2>
+      <p>Busque por palavra do enunciado ou da alternativa e filtre pela prova.</p>
+    </div>
+    <span class="card-icone">{{ icone('lista', 22) }}</span>
+  </div>
+
+  <form class="banco-filtros" method="get" action="{{ url_for('rotas.banco') }}#explorar" role="search">
+    <div class="campo banco-campo-busca">
+      <label for="banco-q">Buscar questão</label>
+      <input type="text" id="banco-q" name="q" value="{{ filtros.q }}" maxlength="120" placeholder="Ex.: porcentagem, gráfico, água...">
+    </div>
+    <div class="campo">
+      <label for="banco-ano">Ano</label>
+      <select name="ano" id="banco-ano">
+        <option value="">Todos</option>
+        {% for ano, total in stats.anos.items() %}
+          <option value="{{ ano }}" {{ 'selected' if filtros.ano == ano }}>{{ 'Exemplo' if modo_demo else ano }} · {{ total|numero_br }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="campo">
+      <label for="banco-area">Área</label>
+      <select name="area" id="banco-area">
+        <option value="">Todas</option>
+        {% for area in stats.areas %}
+          <option value="{{ area }}" {{ 'selected' if filtros.area == area }}>{{ area }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="campo">
+      <label for="banco-nivel">Nível</label>
+      <select name="nivel" id="banco-nivel">
+        <option value="">Todos</option>
+        {% for nivel in ['facil', 'medio', 'dificil', 'nao_classificado'] %}
+          <option value="{{ nivel }}" {{ 'selected' if filtros.nivel == nivel }}>{{ rotulo_nivel(nivel) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="banco-acoes">
+      <button class="botao botao-primario" type="submit">Buscar</button>
+      <a class="botao botao-secundario" href="{{ url_for('rotas.banco') }}#explorar">Limpar</a>
+    </div>
+  </form>
+
+  <div class="banco-resultado-topo">
+    <p>
+      <strong>{{ resultado.total|numero_br }}</strong>
+      {{ 'questão encontrada' if resultado.total == 1 else 'questões encontradas' }}
+      {% if filtros.q %}para “{{ filtros.q }}”{% endif %}
+    </p>
+    {% if resultado.total_paginas > 1 %}
+      <span class="texto-suave">Página {{ resultado.pagina }} de {{ resultado.total_paginas }}</span>
+    {% endif %}
+  </div>
+
+  {% if resultado.itens %}
+    <div class="banco-lista">
+      {% for questao in resultado.itens %}
+        <article class="banco-questao">
+          <div class="banco-questao-meta">
+            <span class="tag tag-area">{{ questao.area or 'Área não informada' }}</span>
+            <span class="tag">{{ 'Exemplo' if modo_demo else questao.ano }}</span>
+            <span class="tag tag-suave">{{ rotulo_nivel(questao.nivel) }}</span>
+            {% if questao.habilidade %}
+              <span class="tag tag-habilidade">{{ rotulo_habilidade(questao.habilidade) }}</span>
+            {% endif %}
+            {% if questao.tem_imagem %}
+              <span class="tag tag-alerta">Com figura</span>
+            {% endif %}
+          </div>
+          <h3 class="banco-questao-titulo">
+            {% if questao.numero %}Questão {{ questao.numero }}{% else %}Questão{% endif %}
+            <span class="banco-questao-id">{{ questao.id_questao }}</span>
+          </h3>
+          <p class="banco-questao-resumo">{{ questao.resumo }}</p>
+
+          <details class="banco-detalhe">
+            <summary>Ver questão completa</summary>
+            <div class="banco-detalhe-corpo">
+              <div class="banco-enunciado">{{ renderizar_texto(questao.enunciado or questao.comando_questao or 'Questão sem enunciado.')|processar_imagens }}</div>
+              <ul class="alternativas alternativas-feedback">
+                {% for letra in ['A', 'B', 'C', 'D', 'E'] %}
+                  {% set texto = questao['alternativa_' ~ (letra|lower)] %}
+                  <li class="alternativa {{ 'alternativa-correta' if questao.gabarito == letra }}">
+                    <span class="alternativa-letra">{{ letra }}</span>
+                    <span class="alternativa-texto">{{ renderizar_texto(texto)|processar_imagens }}</span>
+                    {% if questao.gabarito == letra %}
+                      <span class="alternativa-selo selo-correta">Gabarito</span>
+                    {% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+              {% if questao.explicacao %}
+                <details class="explicacao">
+                  <summary>Ver explicação</summary>
+                  <div>{{ renderizar_texto(questao.explicacao)|processar_imagens }}</div>
+                </details>
+              {% endif %}
+            </div>
+          </details>
+        </article>
+      {% endfor %}
+    </div>
+
+    {% if resultado.total_paginas > 1 %}
+      <nav class="banco-paginacao" aria-label="Paginação do banco">
+        {% if resultado.pagina > 1 %}
+          <a class="botao botao-secundario botao-pequeno" href="{{ url_for('rotas.banco', q=filtros.q or None, ano=filtros.ano, area=filtros.area, nivel=filtros.nivel, pagina=resultado.pagina - 1) }}#explorar">
+            {{ icone('voltar', 15) }} Anterior
+          </a>
+        {% else %}
+          <span></span>
+        {% endif %}
+        <span class="texto-suave">Página {{ resultado.pagina }} de {{ resultado.total_paginas }}</span>
+        {% if resultado.pagina < resultado.total_paginas %}
+          <a class="botao botao-secundario botao-pequeno" href="{{ url_for('rotas.banco', q=filtros.q or None, ano=filtros.ano, area=filtros.area, nivel=filtros.nivel, pagina=resultado.pagina + 1) }}#explorar">
+            Próxima {{ icone('seta', 15) }}
+          </a>
+        {% else %}
+          <span></span>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="vazio-card banco-vazio">
+      {{ icone('alerta', 26) }}
+      <h2>Nenhuma questão encontrada</h2>
+      <p>Tente outro termo ou remova um dos filtros.</p>
+      <a class="botao botao-secundario" href="{{ url_for('rotas.banco') }}#explorar">Limpar filtros</a>
+    </div>
+  {% endif %}
+
+  <div class="banco-atalho">
+    <a class="link-seta" href="{{ url_for('rotas.novo_simulado', ano=filtros.ano, area=filtros.area, nivel=filtros.nivel) }}">
+      Montar simulado com estes filtros {{ icone('seta', 15) }}
+    </a>
+  </div>
+</section>
+
 <div class="relatorio-colunas">
   <section class="card card-secao">
     <div class="card-cabecalho">

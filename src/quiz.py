@@ -13,6 +13,7 @@ Este modulo e responsavel por:
 from __future__ import annotations
 
 import json
+import re
 import time
 from datetime import datetime
 from pathlib import Path
@@ -150,6 +151,86 @@ def carregar_questoes(
         questoes = questoes[:quantidade]
 
     return questoes
+
+
+def _nivel_corresponde(nivel_questao: object, filtro: str) -> bool:
+    """Aplica o filtro de nivel com o mesmo criterio do simulado."""
+    if filtro == "nao_classificado":
+        return nivel_questao in (None, "", "nao_classificado")
+    return nivel_questao == filtro
+
+
+def _questao_contem(questao: dict, termo: str) -> bool:
+    """Busca o termo normalizado no enunciado e nas cinco alternativas."""
+    campos = [questao.get("enunciado")]
+    campos.extend(questao.get(f"alternativa_{letra}") for letra in "abcde")
+    return any(termo in normalizar_texto(str(campo or "")) for campo in campos)
+
+
+def _resumo_questao(questao: dict, limite: int = 240) -> str:
+    """Prepara um resumo curto do enunciado para a lista do banco."""
+    texto = str(questao.get("enunciado") or questao.get("comando_questao") or "")
+    texto = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", texto)
+    texto = " ".join(texto.replace("**", "").split())
+    if len(texto) > limite:
+        texto = texto[: limite - 1].rstrip() + "…"
+    return texto or "Questão sem enunciado."
+
+
+def buscar_questoes(
+    texto: str = "",
+    ano: int | None = None,
+    area: str | None = None,
+    nivel: str | None = None,
+    pagina: int = 1,
+    por_pagina: int = 20,
+    demo: bool = False,
+) -> dict:
+    """Busca questoes para navegacao, sem alterar o banco.
+
+    A busca ignora acentos e caixa no enunciado e nas alternativas. O
+    resultado e paginado e a pagina pedida e ajustada para o intervalo
+    valido, de modo que uma URL antiga ou invalida nunca quebra a pagina.
+    """
+    termo = normalizar_texto(str(texto or "").strip())
+    area_normalizada = normalizar_texto(area) if area else None
+    por_pagina = max(1, min(int(por_pagina), 100))
+
+    encontradas: list[dict] = []
+    for conjunto in _conjuntos_para_contagem(demo):
+        for questao in conjunto:
+            if not _questao_utilizavel(questao, com_figuras=True):
+                continue
+            if ano is not None and questao.get("ano") != ano:
+                continue
+            if area_normalizada is not None and normalizar_texto(
+                str(questao.get("area") or "Área não informada")
+            ) != area_normalizada:
+                continue
+            if nivel is not None and not _nivel_corresponde(
+                questao.get("nivel"), nivel
+            ):
+                continue
+            if termo and not _questao_contem(questao, termo):
+                continue
+            encontradas.append(questao)
+
+    total = len(encontradas)
+    total_paginas = max(1, (total + por_pagina - 1) // por_pagina)
+    pagina = max(1, min(int(pagina), total_paginas))
+    inicio = (pagina - 1) * por_pagina
+    itens = [
+        {**questao, "resumo": _resumo_questao(questao)}
+        for questao in encontradas[inicio : inicio + por_pagina]
+    ]
+
+    return {
+        "total": total,
+        "itens": itens,
+        "pagina": pagina,
+        "por_pagina": por_pagina,
+        "total_paginas": total_paginas,
+    }
 
 
 def listar_anos_disponiveis(demo: bool = False) -> list[int]:
