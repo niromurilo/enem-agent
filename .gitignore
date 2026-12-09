@@ -71,13 +71,12 @@ evals/acerto/*.jsonl
 data/*.lock
 parar.flag
 
-# Relatorios internos de desenvolvimento (nao publicar)
-docs/relatorios/
-PLANEJAMENTO_HOJE.md
-RELATORIO_AUDITORIA.md
-RELATORIO_TESTE_ALTO_NIVEL.md
-evals/teste_*.py
-evals/teste_*.md
+# Saída bruta de testes e avaliação (não versionar)
+evals/acerto/*.jsonl
+evals/acerto/*.json
+evals/benchmark_*.json
+*.mp4
+src/loop_agent/CONVERSA_AGENTES.md
 
 # Modelos e datasets de ML (binarios pesados)
 *.joblib
