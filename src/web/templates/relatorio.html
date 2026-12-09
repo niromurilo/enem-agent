@@ -191,6 +191,88 @@
       <a class="link-seta" href="{{ url_for('rotas.banco') }}">Explorar o banco de questões {{ icone('seta', 16) }}</a>
     </section>
   </div>
+
+  {% if revisao %}
+  <section class="card card-secao">
+    <div class="card-cabecalho">
+      <div>
+        <h2>Revisar questões</h2>
+        <p>
+          {% set total_revisao = revisao|length %}
+          {% set encontradas = revisao|selectattr('encontrada')|list|length %}
+          {{ encontradas }} de {{ total_revisao }} questão{% if total_revisao != 1 %}ões{% endif %}
+        </p>
+      </div>
+      <span class="card-icone">{{ icone('lista', 22) }}</span>
+    </div>
+    {% for item in revisao %}
+      <details class="revisao-questao">
+        <summary class="revisao-resumo">
+          <span class="revisao-numero">Questão {{ item.numero }}</span>
+          <span class="revisao-id">{{ item.id_questao }}</span>
+          {% if item.area %}
+            <span class="tag tag-area">{{ item.area }}</span>
+          {% endif %}
+          {% if item.nivel %}
+            <span class="tag tag-suave">{{ rotulo_nivel(item.nivel) }}</span>
+          {% endif %}
+          {% if item.habilidade %}
+            <span class="tag tag-suave">{{ rotulo_habilidade(item.habilidade) }}</span>
+          {% endif %}
+          {% if item.acertou %}
+            <span class="tag tag-sucesso">{{ icone('check', 14) }} Acertou</span>
+          {% else %}
+            <span class="tag tag-alerta">{{ icone('x', 14) }} Errou</span>
+          {% endif %}
+          {% if item.tipo_erro and not item.acertou %}
+            <span class="tag tag-suave">{{ item.rotulo_tipo_erro }}</span>
+          {% endif %}
+          {% if item.tempo_s is not none %}
+            <span class="revisao-tempo">{{ icone('relogio', 14) }} {{ item.tempo_s|round(1) }}s</span>
+          {% endif %}
+        </summary>
+        <div class="revisao-corpo">
+          {% if not item.encontrada %}
+            <div class="alerta alerta-aviso" role="alert">
+              <span class="alerta-icone">{{ icone('alerta', 20) }}</span>
+              <div><strong>Questão não está mais no banco local</strong><p>O enunciado, alternativas e explicação não estão disponíveis.</p></div>
+            </div>
+          {% else %}
+            <div class="revisao-enunciado">
+              {{ renderizar_texto(item.enunciado)|processar_imagens }}
+            </div>
+            {% if item.alternativas %}
+              <div class="alternativas-feedback">
+                {% for alt in item.alternativas %}
+                  <div class="alternativa
+                    {% if alt.correta %} alternativa-correta{% endif %}
+                    {% if alt.letra == item.resposta_usuario and not item.acertou %} alternativa-errada{% endif %}
+                    {% if alt.letra == item.resposta_usuario and item.acertou %} alternativa-correta{% endif %}
+                  ">
+                    <span class="alternativa-letra">{{ alt.letra }}</span>
+                    <span class="alternativa-texto">{{ renderizar_texto(alt.texto)|processar_imagens }}</span>
+                    {% if alt.correta %}
+                      <span class="alternativa-selo selo-correta">Gabarito</span>
+                    {% endif %}
+                    {% if alt.letra == item.resposta_usuario %}
+                      <span class="alternativa-selo {{ 'selo-correta' if item.acertou else 'selo-errada' }}">Sua resposta</span>
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+            {% if item.explicacao %}
+              <details class="explicacao">
+                <summary>{{ icone('faisca', 16) }} Explicação</summary>
+                <div>{{ renderizar_texto(item.explicacao)|processar_imagens }}</div>
+              </details>
+            {% endif %}
+          {% endif %}
+        </div>
+      </details>
+    {% endfor %}
+  </section>
+  {% endif %}
 {% endif %}
 
 <div class="resultado-rodape">

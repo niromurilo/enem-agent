@@ -22,6 +22,7 @@ from src.report import Report
 from src.rotulos import rotulo_habilidade, rotulo_nivel, rotulo_tipo_erro
 from src.web.formatacao import formatar_data_hora
 from src.web.historico import _numero, carregar_historico, carregar_sessao_historico
+from src.web.revisao import indice_de_questoes, montar_revisao
 from src.web.rotas.comum import (
     AREAS_INFO,
     _contexto_quiz,
@@ -357,6 +358,8 @@ def relatorio(sessao_id: str):
     if sessao.finalizada_em:
         duracao = (sessao.finalizada_em - sessao.criada_em).total_seconds()
 
+    revisao = montar_revisao(sessao.respostas, questoes_por_id)
+
     return render_template(
         "relatorio.html",
         sessao=sessao,
@@ -364,6 +367,7 @@ def relatorio(sessao_id: str):
         data_formatada=formatar_data_hora(
             sessao.finalizada_em.isoformat() if sessao.finalizada_em else None
         ),
+        revisao=revisao,
         **_dados_relatorio(sessao.respostas, questoes_por_id),
     )
 
@@ -388,22 +392,29 @@ def relatorio_historico(historico_id: str):
         }
         for registro in registros
     ]
-    questoes_por_id = {
-        str(registro.get("id_questao")): {
-            "id_questao": str(registro.get("id_questao") or ""),
-            "area": registro.get("area"),
-            "nivel": registro.get("nivel"),
-            "habilidade": registro.get("habilidade"),
-        }
-        for registro in registros
-        if registro.get("id_questao")
-    }
+    # Para o histórico, reconstruímos o índice a partir do banco local e
+    # complementamos com os metadados esparsos gravados no JSONL. A cópia
+    # evita alterar o cache compartilhado; o dicionário complementar não tem
+    # "enunciado", então montar_revisao o trata como questão ausente.
+    questoes_por_id = dict(indice_de_questoes(demo=False))
+    for registro in registros:
+        id_questao = str(registro.get("id_questao") or "")
+        if id_questao and id_questao not in questoes_por_id:
+            questoes_por_id[id_questao] = {
+                "id_questao": id_questao,
+                "area": registro.get("area"),
+                "nivel": registro.get("nivel"),
+                "habilidade": registro.get("habilidade"),
+            }
     duracao = sum(_numero(registro.get("tempo_s")) for registro in registros)
+
+    revisao = montar_revisao(respostas, questoes_por_id)
 
     return render_template(
         "relatorio.html",
         sessao={"aviso_historico": None},
         duracao=duracao,
         data_formatada=grupo["data_formatada"],
+        revisao=revisao,
         **_dados_relatorio(respostas, questoes_por_id),
     )
