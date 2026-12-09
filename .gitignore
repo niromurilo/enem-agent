@@ -72,11 +72,20 @@ data/*.lock
 parar.flag
 
 # Saída bruta de testes e avaliação (não versionar)
-evals/acerto/*.jsonl
 evals/acerto/*.json
 evals/benchmark_*.json
 *.mp4
 src/loop_agent/CONVERSA_AGENTES.md
+
+# Relatórios internos e planejamento local (não versionar)
+PLANEJAMENTO_HOJE.md
+RELATORIO_AUDITORIA.md
+RELATORIO_TESTE_ALTO_NIVEL.md
+docs/relatorios/
+
+# Experimentos locais de avaliação (não fazem parte do pacote público)
+evals/teste_*.py
+evals/teste_*.md
 
 # Modelos e datasets de ML (binarios pesados)
 *.joblib
