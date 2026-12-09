@@ -1,8 +1,9 @@
 # GUIA DE ESTUDO — enem-agent
 
 **Projeto:** enem-agent — Sistema de estudo para o ENEM com geração, validação e uso de questões via IA  
-**Versão:** 0.1.0  
-**Linguagem:** Python 3.14  
+**Autor:** Murilo Santos (Niro)  
+**Versão:** 0.2.0  
+**Linguagem:** Python 3.11+ (ambiente de desenvolvimento: 3.14)  
 **Propósito:** Material de estudo para entender o projeto do zero, os conceitos de programação envolvidos e as tecnologias que o fazem funcionar.
 
 ---
@@ -26,7 +27,7 @@ Tudo isso roda no **seu computador**, sem depender de servidores externos (excet
 
 Abaixo estão todas as tecnologias usadas, com explicação do que cada uma faz e por que foi escolhida.
 
-### 2.1 Python 3.14
+### 2.1 Python 3.11+
 
 É a linguagem de programação do projeto. Python é uma linguagem de alto nível, interpretada, de propósito geral, conhecida por ser fácil de ler e escrever.
 

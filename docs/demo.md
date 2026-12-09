@@ -28,8 +28,8 @@ O vídeo tem 15 segundos e mostra, em ordem:
 3. Uma resposta com correção imediata.
 4. O relatório final com 100% de acerto.
 
-O arquivo em MP4 fica em [`assets/demo.mp4`](assets/demo.mp4) para publicar no
-LinkedIn. O GIF é gerado a partir dele com FFmpeg.
+O MP4 original não é versionado; ele serve para publicar no LinkedIn. O GIF
+versionado em `assets/demo.gif` é gerado a partir dele com FFmpeg.
 
 ## Capturas
 

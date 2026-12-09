@@ -317,14 +317,14 @@ Criar as classes Questao e Parecer em enem_agent/nucleo/contratos.py.
 
 ## 6. Como os agentes dividem o trabalho
 
-||  | OpenCode | Hermes ||
-| --- | --- | --- | --- |
-| Papel | Arquiteto e programador | Executor, QA e git ||
-| Faz | Plano (modo `plan`), código, refatoração e testes unitários | Roda `pytest` e `ruff`, teste de fumaça com o Ollama, caça segredos, cria branch e commit, atualiza painel e logs, agenda tarefas ||
-| Não faz | Commit final, painel, rodar o ciclo completo | Features grandes, refatoração por conta própria ||
-| Pega | Card `todo` com `responsavel: opencode` | Card `review` com `responsavel: hermes` ||
-| Entrega | Código + card em `review` | Card em `done` (com commit) ou devolvido com o erro ||
-| Chamada sem interface | `opencode run --agent build "tarefa"` | `hermes chat --query-file prompt.txt` ou `hermes -z "tarefa"` ||
+|  | OpenCode | Hermes |
+| --- | --- | --- |
+| Papel | Arquiteto e programador | Executor, QA e git |
+| Faz | Plano (modo `plan`), código, refatoração e testes unitários | Roda `pytest` e `ruff`, teste de fumaça com o Ollama, caça segredos, cria branch e commit, atualiza painel e logs, agenda tarefas |
+| Não faz | Commit final, painel, rodar o ciclo completo | Features grandes, refatoração por conta própria |
+| Pega | Card `todo` com `responsavel: opencode` | Card `review` com `responsavel: hermes` |
+| Entrega | Código + card em `review` | Card em `done` (com commit) ou devolvido com o erro |
+| Chamada sem interface | `opencode run --agent build "tarefa"` | `hermes chat --query-file prompt.txt` ou `hermes -z "tarefa"` |
 
 **Fluxo de uma tarefa:**
 

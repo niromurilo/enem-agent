@@ -42,7 +42,7 @@ python main.py simulado --demo
 
 ![Demonstração: da montagem do simulado ao relatório](docs/assets/demo.gif)
 
-*Vídeo de 15 segundos com o fluxo completo. [Baixar em MP4](docs/assets/demo.mp4).*
+*Demonstração de 15 segundos com o fluxo completo.*
 
 Para usar as 1.251 questões oficiais, siga a instalação normal e baixe os dados
 no passo [Baixando questões do ENEM](#baixando-questões-do-enem).
@@ -356,7 +356,7 @@ python -m pytest -q
 
 Os testes cobrem schema, conversão de API, dados do ENEM, microdados do INEP, simulado no terminal, gerador de questões e interface web (com fixtures simuladas, sem depender de Ollama ou de chave do Groq).
 
-Atualmente são 306 testes, 77,69% de cobertura, `mypy` e Ruff no CI, além de Bandit e `pip-audit`.
+Atualmente são 321 testes, 77,7% de cobertura, `mypy` e Ruff no CI, além de Bandit e `pip-audit`.
 
 Testes de desenvolvimento adicionais usam `requirements-dev.txt`:
 
@@ -402,8 +402,13 @@ pytest -q --cov=src --cov-report=term-missing
 - [Modelos locais e hardware](docs/MODELOS.md)
 - [Resultados dos benchmarks](evals/resultados.md)
 - [Guia de demonstração](docs/demo.md)
+- [Guia de estudo do projeto](GUIA_ESTUDO.md)
 - [Histórico de versões](CHANGELOG.md)
 - [English README](README.en.md)
+
+## Autor
+
+Projeto desenvolvido por **Murilo Santos (Niro)**.
 
 ## Licença
 

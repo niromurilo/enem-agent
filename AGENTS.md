@@ -1,5 +1,9 @@
 # Regras de Desenvolvimento — enem-agent (Loop de Agentes)
 
+> Este é o protocolo de desenvolvimento do projeto. As decisões de produto,
+> arquitetura e revisão final são humanas; os agentes executam tarefas de
+> implementação e QA sob revisão.
+
 ## Missão
 Transformar o enem-agent em um sistema multiagente simples e seguro, que
 gera, valida e usa questoes do ENEM 2027, com execucao local por padrao e
@@ -17,7 +21,7 @@ provedores gratuitos opcionais na nuvem.
 - Groq e OpenRouter sao opcionais e gratuitos; so use se a chave estiver
   no .env e o usuario tiver configurado. Nada de API paga.
 
-## Python 3.14 no Windows
+## Python 3.11+ no Windows (ambiente atual: 3.14)
 - Use pathlib e encoding="utf-8" em todo open, read_text e write_text.
 - Caminhos com espaco e acento (Segundo Cerebro) sempre entre aspas.
 

@@ -180,8 +180,8 @@
 - O NotebookLM não é uma API de geração em lote. Qualquer API paga é uma
   exceção explícita ao princípio “local por padrão, grátis” e precisa de teto
   de custo e aprovação humana.
-- O piloto começa com 30–50 questões validadas, não com 1.000. O card T-019
-  - O card T-019 passa a revisão antes de qualquer mudança de runtime.
+- O piloto começa com 30–50 questões validadas, não com 1.000; o card T-019
+  passa a revisão antes de qualquer mudança de runtime.
 
 ## Decisões de produto (08/12/2026)
 
@@ -218,9 +218,9 @@
 
 ## Decisões de qualidade (v0.1)
 
-- `main` é a única branch pública e a release é marcada por tag anotada (`v0.1.0`).
+- `main` é a única branch pública e a release é marcada por tag anotada (`v0.2.0`).
 - O CI roda Ruff, mypy, pytest com cobertura mínima de 70% e auditoria de segurança em Python 3.11, 3.12 e 3.13.
-- A cobertura atual é de 77,69% (306 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
+- A cobertura atual é de 77,7% (321 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
 - `mypy` cobre `src/` e é executado antes dos testes; as rotas novas devem manter a tipagem limpa.
 - Documentação pública em português (`README.md`, `docs/`) e visão geral em inglês (`README.en.md`).
 
