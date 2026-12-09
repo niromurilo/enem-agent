@@ -10,6 +10,7 @@ from flask import (
     current_app,
     flash,
     jsonify,
+    make_response,
     redirect,
     render_template,
     request,
@@ -27,6 +28,8 @@ from src.web.rotas.comum import (
     AREAS_INFO,
     _contexto_quiz,
     _definir_cookie,
+    _ler_cookie_ultima_sessao,
+    _limpar_cookie_ultima_sessao,
     _linhas_por_chave,
     _modo_demo,
     _opcoes_form,
@@ -67,15 +70,45 @@ def index():
                 **info,
             }
         )
-    return render_template(
-        "index.html",
-        stats=stats,
-        areas=areas,
-        historico=carregar_historico(limite=3),
-        geradas_pendentes=sum(
-            1 for questao in geradas if questao.get("verificada") != "sim"
-        ),
+
+    # Verifica se ha uma sessao ativa para retomada.
+    sessao_ativa = None
+    cookie_invalido = False
+    sessao_id_cookie = _ler_cookie_ultima_sessao()
+    if sessao_id_cookie:
+        sessao = _store().obter(sessao_id_cookie)
+        estados_ativos = ("respondendo", "correta", "errada")
+        if (
+            sessao is not None
+            and sessao.estado in estados_ativos
+            and sessao.respondidas < sessao.total
+        ):
+            sessao_ativa = {
+                "id": sessao.id,
+                "respondidas": sessao.respondidas,
+                "total": sessao.total,
+                "percentual": round(sessao.percentual),
+                "filtros": sessao.filtros,
+                "criada_em": sessao.criada_em,
+            }
+        else:
+            cookie_invalido = True
+
+    resposta = make_response(
+        render_template(
+            "index.html",
+            stats=stats,
+            areas=areas,
+            historico=carregar_historico(limite=3),
+            geradas_pendentes=sum(
+                1 for questao in geradas if questao.get("verificada") != "sim"
+            ),
+            sessao_ativa=sessao_ativa,
+        )
     )
+    if cookie_invalido:
+        _limpar_cookie_ultima_sessao(resposta)
+    return resposta
 
 
 @bp.get("/simulado/novo")
@@ -215,7 +248,9 @@ def proxima(sessao_id: str):
 def encerrar(sessao_id: str):
     sessao = _sessao_ou_404(sessao_id)
     _store().encerrar(sessao)
-    return redirect(url_for("rotas.relatorio", sessao_id=sessao.id))
+    resposta = redirect(url_for("rotas.relatorio", sessao_id=sessao.id))
+    _limpar_cookie_ultima_sessao(resposta)
+    return resposta
 
 
 MAX_IMAGEM_BYTES = 10 * 1024 * 1024

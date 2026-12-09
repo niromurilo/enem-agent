@@ -23,6 +23,7 @@ from src.web.sessoes import SessaoSimulado, SessaoStore
 bp = Blueprint("rotas", __name__)
 
 COOKIE_SESSAO = "enem_sid"
+COOKIE_ULTIMA_SESSAO = "enem_ultima_sessao"
 MAX_QUANTIDADE = 50
 NIVEIS_VALIDOS = ("facil", "medio", "dificil", "nao_classificado")
 PROVIDERS_VALIDOS = ("auto", "groq", "openrouter", "ollama")
@@ -343,6 +344,39 @@ def _definir_cookie(resposta, sessao_id: str):
         samesite="Lax",
         secure=request.is_secure,
         path=f"/simulado/{sessao_id}",
+    )
+    # Cookie auxiliar para a home saber qual a ultima sessao ativa.
+    # Path=/ permite leitura na raiz; HttpOnly e SameSite=Lax por seguranca.
+    resposta.set_cookie(
+        COOKIE_ULTIMA_SESSAO,
+        sessao_id,
+        max_age=6 * 60 * 60,
+        httponly=True,
+        samesite="Lax",
+        secure=request.is_secure,
+        path="/",
+    )
+    return resposta
+
+
+def _ler_cookie_ultima_sessao() -> str | None:
+    """Le o cookie auxiliar da ultima sessao (Path=/)."""
+    cookie = request.cookies.get(COOKIE_ULTIMA_SESSAO)
+    if cookie and cookie.isascii():
+        return cookie
+    return None
+
+
+def _limpar_cookie_ultima_sessao(resposta):
+    """Remove o cookie auxiliar da ultima sessao."""
+    resposta.set_cookie(
+        COOKIE_ULTIMA_SESSAO,
+        "",
+        max_age=0,
+        httponly=True,
+        samesite="Lax",
+        secure=request.is_secure,
+        path="/",
     )
     return resposta
 

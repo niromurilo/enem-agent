@@ -97,6 +97,47 @@
   </div>
 </section>
 
+{% if sessao_ativa %}
+<section class="secao">
+  <div class="secao-cabecalho centralizado">
+    <span class="sobrescrito">Simulado em andamento</span>
+    <h2>Continue de onde parou</h2>
+  </div>
+  <div class="card">
+    <div class="card-secao">
+      <div class="ultimo-numeros">
+        <strong>{{ sessao_ativa.respondidas }} de {{ sessao_ativa.total }}</strong>
+        <span>
+          {% if sessao_ativa.respondidas %}
+            {{ sessao_ativa.percentual }}% de acerto até agora
+          {% else %}
+            Nenhuma questão respondida ainda
+          {% endif %}
+        </span>
+      </div>
+      <div class="barra"><i style="--valor: {{ (sessao_ativa.respondidas / sessao_ativa.total * 100)|round|int }}%"></i></div>
+      <div class="ultimo-areas">
+        {% if sessao_ativa.filtros.area %}
+          <span class="tag">{{ sessao_ativa.filtros.area }}</span>
+        {% endif %}
+        {% if sessao_ativa.filtros.nivel %}
+          <span class="tag">{{ sessao_ativa.filtros.nivel }}</span>
+        {% endif %}
+        {% if sessao_ativa.filtros.habilidade %}
+          <span class="tag">{{ sessao_ativa.filtros.habilidade }}</span>
+        {% endif %}
+        {% if sessao_ativa.filtros.ano %}
+          <span class="tag">{{ sessao_ativa.filtros.ano }}</span>
+        {% endif %}
+      </div>
+      <a class="botao botao-primario" href="{{ url_for('rotas.simulado', sessao_id=sessao_ativa.id) }}">
+        Continuar simulado {{ icone('seta', 18) }}
+      </a>
+    </div>
+  </div>
+</section>
+{% endif %}
+
 <section class="secao">
   <div class="secao-cabecalho">
     <div>
@@ -152,7 +193,7 @@
 <section class="secao">
   <div class="secao-cabecalho">
     <div>
-      <span class="sobrescrito">Continue de onde parou</span>
+      <span class="sobrescrito">Seus resultados recentes</span>
       <h2>Últimos simulados</h2>
     </div>
     <a class="link-seta" href="{{ url_for('rotas.historico') }}">Ver histórico {{ icone('seta', 16) }}</a>

@@ -15,6 +15,7 @@ import webbrowser
 from flask import Flask, abort, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
+from src.config import SESSOES_ATIVAS_DIR
 from src.rotulos import (
     rotulo_habilidade,
     rotulo_nivel,
@@ -42,7 +43,8 @@ def create_app(config: dict | None = None) -> Flask:
     )
     if config:
         app.config.update(config)
-    app.extensions["enem_sessoes"] = SessaoStore()
+    sessoes_dir = app.config.get("ENEM_SESSOES_DIR")
+    app.extensions["enem_sessoes"] = SessaoStore(diretorio=sessoes_dir)
 
     app.jinja_env.globals.update(
         rotulo_nivel=rotulo_nivel,
@@ -158,7 +160,10 @@ def executar(
     demo: bool = False,
 ) -> None:
     """Sobe o servidor local e, opcionalmente, abre o navegador."""
-    app = create_app({"ENEM_DEMO": demo})
+    config: dict[str, object] = {"ENEM_DEMO": demo}
+    if not demo:
+        config["ENEM_SESSOES_DIR"] = SESSOES_ATIVAS_DIR
+    app = create_app(config)
     endereco = f"http://{host}:{port}"
     if demo:
         print("Modo demonstracao: usando as 3 questoes de data/exemplo.json.")

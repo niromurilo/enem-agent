@@ -14,6 +14,7 @@ DATA_DIR = BASE_DIR / "data"
 RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
 USER_DIR = DATA_DIR / "user"
+SESSOES_ATIVAS_DIR = USER_DIR / "sessoes_ativas"
 
 
 def vault_relatorios() -> Path:
