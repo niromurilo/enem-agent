@@ -274,7 +274,8 @@ def test_area_exibida_com_rotulo_pt_br(cliente):
 
 def test_css_print_esconde_faixa_demo():
     """O bloco @media print esconde .faixa-demo."""
-    css = open("src/web/static/estilo.css", encoding="utf-8").read()
+    with open("src/web/static/estilo.css", encoding="utf-8") as arquivo:
+        css = arquivo.read()
     inicio = css.find("@media print")
     bloco_print = css[inicio : inicio + 600]
     assert ".faixa-demo" in bloco_print
@@ -282,7 +283,8 @@ def test_css_print_esconde_faixa_demo():
 
 def test_css_mobile_nao_esconde_topo_cta():
     """O bloco mobile (<=820px) nao esconde .topo-cta."""
-    css = open("src/web/static/estilo.css", encoding="utf-8").read()
+    with open("src/web/static/estilo.css", encoding="utf-8") as arquivo:
+        css = arquivo.read()
     inicio = css.find("@media (max-width: 820px)")
     bloco_mobile = css[inicio : inicio + 400]
     assert "display: none" not in bloco_mobile
@@ -291,7 +293,8 @@ def test_css_mobile_nao_esconde_topo_cta():
 
 def test_css_navegacao_sem_overflow_escondido():
     """A navegacao nao usa overflow-x: auto nem scrollbar escondida."""
-    css = open("src/web/static/estilo.css", encoding="utf-8").read()
+    with open("src/web/static/estilo.css", encoding="utf-8") as arquivo:
+        css = arquivo.read()
     # Encontrar o bloco da classe .navegacao
     inicio = css.find(".navegacao {")
     fim = css.find("}", inicio)
