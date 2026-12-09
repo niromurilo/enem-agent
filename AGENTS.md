@@ -6,8 +6,7 @@ gera, valida e usa questoes do ENEM 2027, com execucao local por padrao e
 provedores gratuitos opcionais na nuvem.
 
 ## Onde pode escrever
-- So no repositorio (C:\Users\MATEUS\Documents\enem-agent) e no cofre
-  (C:\Segundo Cérebro\enem-agent). Nunca altere outras notas do cofre.
+- Só no repositório e no cofre do projeto. Nunca altere outras notas do cofre.
 
 ## Sem segredos
 - Nenhuma chave, token ou senha no codigo, nos logs, nas notas ou no git.
@@ -36,8 +35,8 @@ provedores gratuitos opcionais na nuvem.
 - Marque o card como blocked e explique em 3 linhas.
 
 ## So com aprovacao humana
-- git push, apagar arquivos e qualquer comando destrutivo so com sua
-  aprovacao explicita.
+- `git push`, apagar arquivos e qualquer comando destrutivo só com aprovação
+  explícita.
 
 ## Padroes de agente (inspirado na Anthropic)
 - Orchestrator-Workers: codigo Python decide a ordem, delega para workers

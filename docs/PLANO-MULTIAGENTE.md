@@ -8,12 +8,12 @@
 
 Este arquivo é o prompt completo. Modelos locais de 4B têm pouca memória de contexto, então **não cole tudo no chat**. Faça assim:
 
-1. Exporte este documento como Markdown e salve duas cópias: no cofre, `C:\Segundo Cérebro\enem-agent\PLANO-MULTIAGENTE.md`, e no repositório, `C:\Users\MATEUS\Documents\enem-agent\docs\PLANO-MULTIAGENTE.md`.
+1. Exporte este documento como Markdown e salve duas cópias: no cofre e no repositório.
 2. Coloque o arquivo `loop_minimo.py` (enviado junto no chat) em `exemplos/`, dentro do repositório.
-3. Crie o `AGENTS.md` na raiz do repositório com as regras da seção 0. Hermes e OpenCode carregam esse arquivo sozinhos ao abrir a pasta do projeto.
+3. Crie o `AGENTS.md` na raiz do repositório com as regras da seção 0.
 4. Cole **só o prompt curto** abaixo, primeiro no OpenCode e depois no Hermes, e execute **uma fase por vez**.
 
-Nos próximos trechos, **cofre** é `C:\Segundo Cérebro\enem-agent` e **repo** é `C:\Users\MATEUS\Documents\enem-agent`. Assumi que o seu “Open Code” é o OpenCode (opencode.ai).
+Nos próximos trechos, **cofre** é a pasta de notas do projeto e **repo** é a pasta do repositório.
 
 **Prompt curto para o OpenCode**
 
@@ -21,8 +21,8 @@ Nos próximos trechos, **cofre** é `C:\Segundo Cérebro\enem-agent` e **repo** 
 Leia AGENTS.md e docs/PLANO-MULTIAGENTE.md (seções 0 a 6).
 Trabalhe em duas etapas. Etapa 1, no modo Plan: mostre o plano da FASE 1 em até 10 linhas e espere eu dizer ok.
 Etapa 2, no modo Build: implemente SÓ a Fase 1, em passos pequenos e com testes (pytest).
-Ao terminar cada tarefa, atualize o card em C:\Segundo Cérebro\enem-agent\tarefas\ (status: review, responsavel: hermes) e pare.
-Não faça push. Não escreva fora do repositório e da pasta enem-agent do cofre.
+Ao terminar cada tarefa, atualize o card na pasta de tarefas do cofre (status: review, responsavel: hermes) e pare.
+Não faça push. Não escreva fora do repositório e da pasta do projeto no cofre.
 ```
 
 No OpenCode, a tecla Tab alterna entre os modos Plan e Build.
@@ -31,25 +31,25 @@ No OpenCode, a tecla Tab alterna entre os modos Plan e Build.
 
 ```text
 Leia AGENTS.md e docs/PLANO-MULTIAGENTE.md (seções 0, 3, 6 e 7).
-Seu papel é executor e QA. Pegue o card com responsavel: hermes e status: review em C:\Segundo Cérebro\enem-agent\tarefas\.
+Seu papel é executor e QA. Pegue o card com responsavel: hermes e status: review na pasta de tarefas do cofre.
 Rode pytest, ruff check e o teste de fumaça com o Ollama, e procure segredos no git diff.
-Passou: commit na branch do card e status: done. Falhou: escreva o erro no card e devolva para responsavel: opencode (máximo de 3 idas e vindas; na terceira, status: blocked e me avise).
-Não faça push nem merge sem minha aprovação.
+Passou: commit na branch do card e status: done. Falhou: escreva o erro no card e devolva para responsavel: opencode (máximo de 3 idas e vindas; na terceira, status: blocked e avise o usuário).
+Não faça push nem merge sem aprovação explícita.
 ```
 
 ## 0. Missão e regras (copie para o AGENTS.md)
 
 **Missão:** transformar o enem-agent em um sistema multiagente simples e seguro, que gera, valida e usa questões do ENEM 2027 e escreve relatórios no cofre do Obsidian, tudo local e gratuito.
 
-Regras para Hermes e OpenCode:
+Regras para os agentes:
 
-1. **Onde pode escrever:** só no repo e no cofre (`C:\Users\MATEUS\Documents\enem-agent` e `C:\Segundo Cérebro\enem-agent`). Nunca altere outras notas do cofre.
+1. **Onde pode escrever:** só no repositório e no cofre do projeto. Nunca altere outras notas do cofre.
 2. **Sem segredos:** nenhuma chave, token ou senha no código, nos logs, nas notas ou no git. Configuração sensível só em `.env`, que fica no `.gitignore`.
 3. **Local por padrão, nuvem só se configurada:** o Ollama roda em `http://localhost:11434`; Groq e OpenRouter são opcionais e gratuitos, ativados apenas quando a chave está no `.env`. Nada de API paga.
-4. **Python 3.14 no Windows:** use `pathlib` e `encoding="utf-8"` em todo `open`, `read_text` e `write_text`. Caminhos com espaço e acento (`Segundo Cérebro`) vão sempre entre aspas.
+4. **Python 3.14 no Windows:** use `pathlib` e `encoding="utf-8"` em todo `open`, `read_text` e `write_text`. Caminhos com espaço e acento vão sempre entre aspas.
 5. **Passos pequenos:** uma tarefa por vez, uma branch por tarefa (`agente/T-001-nome`), commits pequenos e testes antes de pedir revisão.
 6. **Nada de loop infinito:** toda repetição tem limite (tentativas, tempo, orçamento), lido de `config.json`.
-7. **Um dono por arquivo:** cada arquivo tem um agente que escreve nele (tabela da seção 3); os outros só leem.
+7. **Um dono por arquivo:** cada arquivo tem um agente que escreve nele; os outros só leem.
 8. **Na dúvida, pare:** marque o card como `blocked` e explique em 3 linhas.
 9. **Só com aprovação humana:** `git push`, apagar arquivos e qualquer comando destrutivo.
 
@@ -315,16 +315,16 @@ Criar as classes Questao e Parecer em enem_agent/nucleo/contratos.py.
 }
 ```
 
-## 6. Como Hermes e OpenCode dividem o trabalho
+## 6. Como os agentes dividem o trabalho
 
-|  | OpenCode | Hermes |
-| --- | --- | --- |
-| Papel | Arquiteto e programador | Executor, QA e git |
-| Faz | Plano (modo `plan`), código, refatoração e testes unitários | Roda `pytest` e `ruff`, teste de fumaça com o Ollama, caça segredos, cria branch e commit, atualiza painel e logs, agenda tarefas |
-| Não faz | Commit final, painel, rodar o ciclo completo | Features grandes, refatoração por conta própria |
-| Pega | Card `todo` com `responsavel: opencode` | Card `review` com `responsavel: hermes` |
-| Entrega | Código + card em `review` | Card em `done` (com commit) ou devolvido com o erro |
-| Chamada sem interface | `opencode run --agent build "tarefa"` | `hermes chat --query-file prompt.txt` ou `hermes -z "tarefa"` |
+||  | OpenCode | Hermes ||
+| --- | --- | --- | --- |
+| Papel | Arquiteto e programador | Executor, QA e git ||
+| Faz | Plano (modo `plan`), código, refatoração e testes unitários | Roda `pytest` e `ruff`, teste de fumaça com o Ollama, caça segredos, cria branch e commit, atualiza painel e logs, agenda tarefas ||
+| Não faz | Commit final, painel, rodar o ciclo completo | Features grandes, refatoração por conta própria ||
+| Pega | Card `todo` com `responsavel: opencode` | Card `review` com `responsavel: hermes` ||
+| Entrega | Código + card em `review` | Card em `done` (com commit) ou devolvido com o erro ||
+| Chamada sem interface | `opencode run --agent build "tarefa"` | `hermes chat --query-file prompt.txt` ou `hermes -z "tarefa"` ||
 
 **Fluxo de uma tarefa:**
 
@@ -391,29 +391,29 @@ Confira `opencode --version` e `opencode run --help`: existem a documentação V
 - [ ] Funciona sem internet: desligue o Wi-Fi e rode o ciclo, só com o Ollama local.
 - [ ] Existe um `README.md` curto: como rodar, como parar e como adicionar um agente novo.
 
-## 8. Modo automático: o Hermes faz por você
+## 8. Modo automático: o executor faz por você
 
-Cole um prompt só no Hermes: ele monta tudo (Parte A) e, depois do seu “ok”, chama o OpenCode para escrever o código de cada card (Parte B). Não fica 100% sem você: com modelo de 4B ele erra de vez em quando, por isso o prompt tem paradas, no máximo 3 tentativas por card e um log para retomar de onde parou. Como o enem-agent já tem gerador e simulado, o prompt manda o Hermes olhar o código existente e adaptar o plano, sem mover nada.
+Cole um prompt só no executor: ele monta tudo (Parte A) e, depois do seu "ok", chama o programador para escrever o código de cada card (Parte B). Não fica 100% sem você: com modelo de 4B ele erra de vez em quando, por isso o prompt tem paradas, no máximo 3 tentativas por card e um log para retomar de onde parou. Como o enem-agent já tem gerador e simulado, o prompt manda o executor olhar o código existente e adaptar o plano, sem mover nada.
 
 **O que você faz (3 passos):**
 
 1. Copie a pasta do cofre para outro lugar. É o backup: os agentes vão escrever nela.
-2. Salve na pasta `Downloads` o `loop_minimo.py` (veio no chat) e este documento exportado como Markdown, com qualquer nome.
-3. Deixe o Ollama rodando, abra o Hermes dentro da pasta do projeto e cole o prompt abaixo.
+2. Salve na pasta de downloads o `loop_minimo.py` (veio no chat) e este documento exportado como Markdown, com qualquer nome.
+3. Deixe o Ollama rodando, abra o executor dentro da pasta do projeto e cole o prompt abaixo.
 
-**Prompt mestre (cole no Hermes):**
+**Prompt mestre (cole no executor):**
 
-```text
+```
 MODO AUTOMÁTICO. Você é o executor e o QA. Siga os passos na ordem e ponha aspas em todos os caminhos.
-Ao fim de cada passo, acrescente uma linha (hora, passo, resultado) em COFRE\logs\AAAA-MM-DD.md, com a data de hoje. Se for interrompido, leia esse log e continue do passo seguinte.
+Ao fim de cada passo, acrescente uma linha (hora, passo, resultado) no log do cofre, com a data de hoje. Se for interrompido, leia esse log e continue do passo seguinte.
 
 PROJETO = enem-agent
-REPO = C:\Users\MATEUS\Documents\enem-agent
-COFRE = C:\Segundo Cérebro\enem-agent
-ARQUIVOS = C:\Users\MATEUS\Downloads   (deve ter loop_minimo.py e o plano exportado em .md)
-MODELO_OPENCODE =                      (vazio = o modelo que o OpenCode já usa)
+REPO = repositório do projeto
+COFRE = cofre do projeto
+ARQUIVOS = pasta de downloads   (deve ter loop_minimo.py e o plano exportado em .md)
+MODELO_OPENCODE =                      (vazio = o modelo que o programador já usa)
 
-REGRAS: escreva só em REPO e COFRE. Nunca faça git push nem merge. Nunca apague nem sobrescreva arquivo que já existe: mostre a diferença e pergunte. Nunca grave segredos. Se um comando falhar 2 vezes ou faltar algo, PARE e me explique em 3 linhas.
+REGRAS: escreva só no repositório e no cofre. Nunca faça git push nem merge. Nunca apague nem sobrescreva arquivo que já existe: mostre a diferença e pergunte. Nunca grave segredos. Se um comando falhar 2 vezes ou faltar algo, PARE e me explique em 3 linhas.
 
 PARTE A: MONTAGEM
 A0. Pergunte se já fiz backup do cofre (s/n). Se n, pare.

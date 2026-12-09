@@ -70,7 +70,7 @@
     </div>
     <div class="metrica-resultado">
       <span class="metrica-resultado-icone">{{ icone('relogio', 20) }}</span>
-      <div><strong>{{ tempo_medio|round(1) }}s</strong><span>tempo médio</span></div>
+      <div><strong>{{ formatar_duracao(tempo_medio) }}</strong><span>tempo médio</span></div>
     </div>
     <div class="metrica-resultado">
       <span class="metrica-resultado-icone">{{ icone('raio', 20) }}</span>
@@ -228,7 +228,7 @@
             <span class="tag tag-suave">{{ item.rotulo_tipo_erro }}</span>
           {% endif %}
           {% if item.tempo_s is not none %}
-            <span class="revisao-tempo">{{ icone('relogio', 14) }} {{ item.tempo_s|round(1) }}s</span>
+            <span class="revisao-tempo">{{ icone('relogio', 14) }} {{ formatar_duracao(item.tempo_s) }}</span>
           {% endif %}
         </summary>
         <div class="revisao-corpo">

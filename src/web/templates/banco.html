@@ -60,7 +60,7 @@
       <select name="area" id="banco-area">
         <option value="">Todas</option>
         {% for area in stats.areas %}
-          <option value="{{ area }}" {{ 'selected' if filtros.area == area }}>{{ area }}</option>
+          <option value="{{ area }}" {{ 'selected' if filtros.area == area }}>{{ rotulo_area(area) }}</option>
         {% endfor %}
       </select>
     </div>
@@ -217,7 +217,7 @@
       {% for area, total in stats.areas.items() %}
         <div class="linha-barra">
           <div class="linha-barra-topo">
-            <span>{{ area }}</span>
+            <span>{{ rotulo_area(area) }}</span>
             <strong>{{ total|numero_br }}</strong>
           </div>
           <div class="barra"><i style="--valor: {{ (total / stats.total * 100) if stats.total else 0 }}%"></i></div>
@@ -263,7 +263,7 @@
       {% for area, habilidades in habilidades_por_area.items() %}
         <div class="habilidade-area">
           <div class="habilidade-area-topo">
-            <h3>{{ area }}</h3>
+            <h3>{{ rotulo_area(area) }}</h3>
             <span>{{ habilidades|length }} habilidades</span>
           </div>
           <div class="habilidade-chips">

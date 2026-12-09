@@ -29,13 +29,13 @@
         <span class="marca-texto">enem<span>.</span>agent</span>
       </a>
 
-      <nav class="navegacao" aria-label="Navegação principal">
-        <a href="{{ url_for('rotas.index') }}" class="{{ 'ativo' if rota == 'rotas.index' }}">Início</a>
-        <a href="{{ url_for('rotas.novo_simulado') }}" class="{{ 'ativo' if rota in rotas_simulado }}">Simulado</a>
-        <a href="{{ url_for('rotas.historico') }}" class="{{ 'ativo' if rota == 'rotas.historico' }}">Histórico</a>
-        <a href="{{ url_for('rotas.banco') }}" class="{{ 'ativo' if rota == 'rotas.banco' }}">Banco</a>
+      <nav class="navegacao" aria-label="Navegacao principal">
+        <a href="{{ url_for('rotas.index') }}" class="{{ 'ativo' if rota == 'rotas.index' }}" aria-current="{{ 'page' if rota == 'rotas.index' else None }}">Início</a>
+        <a href="{{ url_for('rotas.novo_simulado') }}" class="{{ 'ativo' if rota in rotas_simulado }}" aria-current="{{ 'page' if rota in rotas_simulado else None }}">Simulado</a>
+        <a href="{{ url_for('rotas.historico') }}" class="{{ 'ativo' if rota == 'rotas.historico' }}" aria-current="{{ 'page' if rota == 'rotas.historico' else None }}">Histórico</a>
+        <a href="{{ url_for('rotas.banco') }}" class="{{ 'ativo' if rota == 'rotas.banco' }}" aria-current="{{ 'page' if rota == 'rotas.banco' else None }}">Banco</a>
         {% if not modo_demo %}
-          <a href="{{ url_for('rotas.gerar') }}" class="{{ 'ativo' if rota in rotas_ia }}">IA</a>
+          <a href="{{ url_for('rotas.gerar') }}" class="{{ 'ativo' if rota in rotas_ia }}" aria-current="{{ 'page' if rota in rotas_ia else None }}">IA</a>
         {% endif %}
       </nav>
 

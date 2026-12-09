@@ -15,7 +15,7 @@
 <div class="pagina-cabecalho">
   <div>
     <span class="sobrescrito">Geração concluída</span>
-    <h1>{{ resultados|selectattr('ok')|list|length }} questão(ões) criada(s)</h1>
+    <h1>{{ resultados|selectattr('ok')|list|length }} questão{{ 's' if (resultados|selectattr('ok')|list|length) != 1 else '' }} criada{{ 's' if (resultados|selectattr('ok')|list|length) != 1 else '' }}</h1>
     <p>{{ area }} · {{ assunto }}</p>
   </div>
   <a class="botao botao-primario" href="{{ url_for('rotas.geradas') }}">{{ icone('lista', 17) }} Revisar questões</a>

@@ -57,7 +57,7 @@
         <label for="quantidade">Quantidade</label>
         <select name="quantidade" id="quantidade">
           {% for quantidade in ['1', '2', '3'] %}
-            <option value="{{ quantidade }}" {{ 'selected' if valores.quantidade == quantidade }}>{{ quantidade }} questão(ões)</option>
+            <option value="{{ quantidade }}" {{ 'selected' if valores.quantidade == quantidade }}>{{ quantidade }} questão{{ 's' if quantidade != '1' else '' }}</option>
           {% endfor %}
         </select>
       </div>

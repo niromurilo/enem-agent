@@ -118,9 +118,8 @@
                   data-total-figuras="{{ habilidade.total_com_figuras }}"
                   {{ 'selected' if valores.habilidade == habilidade.codigo and (not valores.area or valores.area == habilidade.area) }}
                   {{ 'disabled' if not habilidade.total }}
-                >
-                  {{ rotulo_habilidade(habilidade.codigo) }} · {{ habilidade.total }} questão(ões)
-                </option>
+                >{{ rotulo_habilidade(habilidade.codigo) }} · {{ habilidade.total }} questão{{ 's' if habilidade.total != 1 else '' }}
+              </option>
               {% endfor %}
             </optgroup>
           {% endfor %}

@@ -99,13 +99,13 @@
         <div class="historico-detalhes">
           <div class="historico-areas">
             {% for area, dados in sessao.areas.items() %}
-              <span class="tag tag-suave">{{ area }} · {{ dados.acertos }}/{{ dados.total }}</span>
+              <span class="tag tag-suave">{{ rotulo_area(area) }} · {{ dados.acertos }}/{{ dados.total }}</span>
             {% endfor %}
           </div>
           <div class="historico-meta">
-            <span>{{ icone('relogio', 16) }} Tempo médio {{ sessao.tempo_medio|round(1) }}s</span>
+            <span>{{ icone('relogio', 16) }} Tempo médio {{ formatar_duracao(sessao.tempo_medio) }}</span>
             {% if sessao.tipos_erro %}
-              <span>{{ icone('alvo', 16) }} Erro mais comum: {{ sessao.tipos_erro|dictsort(by='value', reverse=true)|first|first }}</span>
+              <span>{{ icone('alvo', 16) }} Erro mais comum: {{ rotulo_tipo_erro(sessao.tipos_erro|dictsort(by='value', reverse=true)|first|first) }}</span>
             {% endif %}
           </div>
           <a class="link-seta historico-link" href="{{ url_for('rotas.relatorio_historico', historico_id=sessao.id) }}">

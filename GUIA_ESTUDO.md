@@ -3,8 +3,7 @@
 **Projeto:** enem-agent — Sistema de estudo para o ENEM com geração, validação e uso de questões via IA  
 **Versão:** 0.1.0  
 **Linguagem:** Python 3.14  
-**Autor:** Senhor Niro  
-**Propósito:** Este documento serve como material de estudo para entender o projeto do zero, os conceitos de programação envolvidos e as tecnologias que o fazem funcionar.
+**Propósito:** Material de estudo para entender o projeto do zero, os conceitos de programação envolvidos e as tecnologias que o fazem funcionar.
 
 ---
 
@@ -125,12 +124,7 @@ Flask é um microframework web para Python. Ele permite criar uma interface aces
 
 pytest é a biblioteca de testes automatizados do Python. Ela permite escrever testes que verificam se o código funciona corretamente.
 
-**No projeto:** 214 testes passando. Isso inclui:
-- Testes de validação de esquema (Pydantic)
-- Testes do validador de regras (código puro)
-- Testes do planejador (T-013)
-- Testes da fila de tarefas
-- Testes de segurança (nenhum segredo exposto)
+**No projeto:** testes cobrem validação de esquema (Pydantic), validador de regras (código puro), planejador, fila de tarefas e segurança (nenhum segredo exposto).
 
 **Por que testar?** Garante que mudanças no código não quebrem o que já funcionava.
 
@@ -468,7 +462,7 @@ O projeto usa `pytest` com 214 testes.
 
 ### Como rodar
 ```bash
-"C:\Users\MATEUS\Documents\enem-agent\.venv\Scripts\python.exe" -m pytest tests/ -q -m "not ollama"
+python -m pytest tests/ -q -m "not ollama"
 ```
 
 ### O que o `-m "not ollama"` faz
@@ -499,8 +493,8 @@ def test_geracao_valida_primeira_tentativa():
 3. OpenCode passa o card para `review` (responsável: Hermes)
 4. Hermes roda `pytest`, `ruff`, busca segredos
 5. Se passou: Hermes faz `git commit` na branch
-6. Senhor Niro revisa e faz `git merge` na `main`
-7. Senhor Niro faz `git push` (apenas com aprovação explícita)
+6. Revisar e fazer `git merge` na `main`
+7. Fazer `git push` (apenas com aprovação explícita)
 
 ### Regras importantes
 - Nunca commitar `.env` (chaves de API)
@@ -576,7 +570,7 @@ Se você quiser continuar evoluindo o projeto:
 
 ```bash
 # Ativar ambiente virtual
-"C:\Users\MATEUS\Documents\enem-agent\.venv\Scripts\activate"
+".venv\Scripts\activate"
 
 # Rodar testes
 python -m pytest tests/ -q -m "not ollama"

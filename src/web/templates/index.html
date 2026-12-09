@@ -93,7 +93,14 @@
   </div>
   <div class="metrica">
     <span class="metrica-icone">{{ icone('raio', 22) }}</span>
-    <div><strong>{{ geradas_pendentes }}</strong><span>questões de IA para revisar</span></div>
+    <div>
+      {% if not modo_demo and geradas_pendentes %}
+        <a class="link-metrica" href="{{ url_for('rotas.geradas') }}"><strong>{{ geradas_pendentes }}</strong></a>
+      {% else %}
+        <strong>{{ geradas_pendentes }}</strong>
+      {% endif %}
+    </div>
+    <span>questões de IA para revisar</span>
   </div>
 </section>
 
@@ -142,7 +149,7 @@
   <div class="secao-cabecalho">
     <div>
       <span class="sobrescrito">Escolha por onde começar</span>
-      <h2>As quatro áreas do ENEM</h2>
+      <h2>{{ "Áreas disponíveis" if modo_demo else "As quatro áreas do ENEM" }}</h2>
     </div>
     <a class="link-seta" href="{{ url_for('rotas.banco') }}">Ver banco completo {{ icone('seta', 16) }}</a>
   </div>
@@ -151,7 +158,7 @@
       <a class="area-card area-{{ area.classe }}" href="{{ url_for('rotas.novo_simulado', area=area.nome) }}">
         <span class="area-sigla">{{ area.sigla }}</span>
         <div class="area-info">
-          <h3>{{ area.nome }}</h3>
+          <h3>{{ rotulo_area(area.nome) }}</h3>
           <p>{{ area.descricao }}</p>
           <span class="area-total">{{ area.total|numero_br }} questões</span>
         </div>
@@ -212,7 +219,7 @@
         <div class="barra"><i style="--valor: {{ sessao.percentual }}%"></i></div>
         <div class="ultimo-areas">
           {% for area, dados in sessao.areas.items() %}
-            <span>{{ area }} · {{ dados.acertos }}/{{ dados.total }}</span>
+            <span>{{ rotulo_area(area) }} · {{ dados.acertos }}/{{ dados.total }}</span>
           {% endfor %}
         </div>
         <a class="link-seta" href="{{ url_for('rotas.relatorio_historico', historico_id=sessao.id) }}">

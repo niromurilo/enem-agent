@@ -73,7 +73,7 @@
 
 ## Decisões da Fase 3 (planejador)
 
-- O planejador lê o relatório mais recente em `Segundo Cérebro/enem-agent/relatorios/` e ordena as habilidades pela menor taxa de acerto.
+- O planejador lê o relatório mais recente e ordena as habilidades pela menor taxa de acerto.
 - São criadas até três tarefas por execução, com `origem: planejador`; o planejador não gera questões diretamente.
 - Se não houver relatório ou dados por habilidade, o planejador usa três tópicos padrão (funções do 2º grau, fotossíntese e Revolução Industrial) para não travar o ciclo.
 - A aprovação humana continua obrigatória: questões geradas só entram no simulado com status `aprovada_humana`.
@@ -181,7 +181,7 @@
   exceção explícita ao princípio “local por padrão, grátis” e precisa de teto
   de custo e aprovação humana.
 - O piloto começa com 30–50 questões validadas, não com 1.000. O card T-019
-  passa a revisão do Hermes antes de qualquer mudança de runtime.
+  - O card T-019 passa a revisão antes de qualquer mudança de runtime.
 
 ## Decisões de produto (08/12/2026)
 
@@ -193,7 +193,7 @@
   O eval de acerto permanece como ferramenta de medição, não como prioridade
   de produto.
 - O escopo do tutor com fallback externo fica arquivado, sem implementação,
-  para eventual retomada. Ver `ESCOPO-TUTOR-FALLBACK-2026-12-08` no cofre.
+  para eventual retomada.
 - O foco passa a ser **UI e experiência de estudo**: revisar as questões do
   simulado no relatório, navegar pelo banco, retomar simulado em andamento e
   acompanhar a evolução no histórico.

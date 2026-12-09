@@ -15,7 +15,7 @@
 
 {% if questoes %}
   <div class="geradas-resumo">
-    <span class="tag tag-alerta">{{ pendentes }} pendente(s)</span>
+    <span class="tag tag-alerta">{{ pendentes }} pendente{{ 's' if pendentes != 1 else '' }}</span>
     <span class="tag tag-sucesso">{{ questoes|length - pendentes }} aprovada(s)</span>
     <span class="texto-suave">As questões aprovadas passam a aparecer nos próximos simulados.</span>
   </div>

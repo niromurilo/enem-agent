@@ -12,18 +12,18 @@
 ### Hermes
 - **Papel:** Executor, QA e Git.
 - **O que faz:** Roda `pytest`, `ruff`, teste de fumaça com Ollama, caça segredos no `git diff`, cria branches e commits, atualiza painel e logs no cofre do Obsidian, agenda tarefas.
-- **O que NÃO faz:** Features grandes por conta própria, commit final sem aprovação, merge sem aprovação do Senhor Niro.
+- **O que NÃO faz:** Features grandes por conta própria, commit final sem aprovação, merge sem aprovação explícita.
 - **Como é chamado:** `hermes chat --query-file prompt.txt` ou `hermes -z "tarefa"`
-- **Local de trabalho:** `C:\Users\MATEUS\Documents\enem-agent` e cofre `C:\Segundo Cérebro\enem-agent`
+- **Local de trabalho:** repositório do projeto e cofre do Obsidian.
 
 ### OpenCode
 - **Papel:** Arquiteto e programador.
 - **O que faz:** Plano (modo `plan`), código, refatoração e testes unitários.
 - **O que NÃO faz:** Commit final, painel, rodar o ciclo completo.
 - **Como é chamado:** `opencode run --agent build "tarefa"` (modo `build`)
-- **Local de trabalho:** `C:\Users\MATEUS\Documents\enem-agent`
+- **Local de trabalho:** repositório do projeto.
 
-### Senhor Niro (Usuário)
+### Usuário (aprovador final)
 - **Papel:** Aprovador final.
 - **O que faz:** Aprova cards, aprova merge na `main`, decide quando um card está `blocked`, decide se faz `push`.
 - **O que NÃO faz:** Escreve código (salvo exceções pontuais).
@@ -33,10 +33,10 @@
 ## 02. FLUXO DE TROCA (PADRÃO)
 
 ```
-1. Senhor Niro (ou OpenCode) cria o card em C:\Segundo Cérebro\enem-agent\tarefas\
-   com objetivo, critérios de aceite e responsavel.
+1. Usuário (ou OpenCode) cria o card na pasta de tarefas do cofre
+   com objetivo, critérios de aceite e responsável.
 
-2. OpenCode (modo plan) propõe a solução. Senhor Niro diz "ok".
+2. OpenCode (modo plan) propõe a solução. O usuário diz "ok".
 3. OpenCode (modo build) implementa na branch `agente/T-XXX-nome`,
    escreve testes, passa o card para `review` com responsavel: hermes.
 
@@ -45,10 +45,10 @@
    - Procure segredos no git diff.
    - Passou: commit na branch, status: done.
    - Falhou: escreva o erro no card, devolva para opencode (máx 3 idas e vindas;
-     na 3ª, status: blocked e avise o Senhor Niro).
+     na 3ª, status: blocked e avise o usuário).
 
-5. Senhor Niro revisa o commit e faz merge na main (sem push automático).
-   Push somente com aprovação explícita do Senhor Niro.
+5. Usuário revisa o commit e faz merge na main (sem push automático).
+  Push somente com aprovação explícita.
 ```
 
 ---
@@ -121,7 +121,7 @@ Decisão da revisão:
 - T-015 não deve ser implementada completa hoje: o ciclo atual marca
   `aprovada_humana` sem humano e usa simulado interativo. Antes é preciso
   decidir a semântica e dividir o card.
-- T-013 está pronto para revisão/merge, com aprovação do Senhor Niro.
+- T-013 está pronto para revisão/merge, com aprovação explícita.
 
 Observação: o modelo local padrão do Hermes (qwen3.5:4b) falhou com erro de
 conexão; as sugestões foram geradas com OpenRouter (stealth/tinsel-alpha).
@@ -129,9 +129,9 @@ conexão; as sugestões foram geradas com OpenRouter (stealth/tinsel-alpha).
 Próxima tarefa esperada: T-014 (Travas globais de execução).
 ```
 
-### Hermes → Senhor Niro
+### Hermes → Usuário
 ```
-[2026-12-05] Hermes: Senhor Niro, a Fase 2 foi concluída e o push foi feito
+[2026-12-05] Hermes: a Fase 2 foi concluída e o push foi feito
 (commit d1f7f73). A Fase 3 está em andamento. T-013 (Planejador) concluído.
 Pronto para T-014 (Travas globais).
 ```
@@ -205,7 +205,7 @@ O que falta para o Hermes:
 3. Confirmar a distinção documentada: a geração de questões é automática; o
    system prompt é fixo no gerador ou externo por arquivo no eval, não é
    gerado pelo modelo.
-4. Não fazer commit nem push sem autorização do Senhor Niro.
+4. Não fazer commit nem push sem autorização explícita.
 
 Observação: `docs/ARQUITETURA-IA.md` foi ajustado para explicar "geração
 automática de questões" vs. "prompt fixo"; conferir se o texto está claro.
@@ -256,11 +256,10 @@ seção. O comando de retomada está na entrada anterior.
 
 ```
 [2026-12-08 14:30] OpenCode: criei o escopo do tutor com banco local +
-fallback externo, a pedido do Senhor Niro.
+fallback externo.
 
 - Nota no cofre: `COFRE/ESCOPO-TUTOR-FALLBACK-2026-12-08.md`.
-- Card de decisão: `COFRE/tarefas/T-020-tutor-fallback.md` (`review`; aguarda
-  o Senhor Niro).
+- Card de decisão: `COFRE/tarefas/T-020-tutor-fallback.md` (`review`; aguarda o usuário).
 - Nenhuma mudança de runtime, nenhum commit e nenhum push.
 - Pontos de atenção no escopo: "não encontrado" é decisão da busca (não do
   modelo); fallback externo é opt-in por privacidade; questões geradas só
@@ -272,15 +271,14 @@ fallback externo, a pedido do Senhor Niro.
 ### OpenCode → Hermes (2026-12-08, mudança de prioridade)
 
 ```
-[2026-12-08 14:45] OpenCode: o Senhor Niro decidiu adiar a geração de questões
+[2026-12-08 14:45] OpenCode: o usuário decidiu adiar a geração de questões
 e o trabalho de acerto da IA. O banco oficial (1.251; 778 sem figura) é
 suficiente. Não iniciar o piloto de 30–50 nem o fallback externo.
 
-- T-020 arquivado; escopo preservado, sem implementação.
 - Foco novo: UI e experiência de estudo.
 - Candidatos, em ordem: revisão das questões no relatório; banco navegável;
   retomada de simulado; evolução no histórico.
-- Nenhum código novo ainda; aguardando o Senhor Niro escolher por onde começar.
+- Nenhum código novo ainda; aguardando o usuário escolher por onde começar.
 ```
 
 ---
@@ -315,7 +313,7 @@ Próxima tarefa esperada do outro agente: ...
 
 ## 07. ÚLTIMO STATUS (ATUALIZADO POR HERMES)
 
-- **Repositório:** `C:\Users\MATEUS\Documents\enem-agent`
+- **Repositório:** repositório do projeto
 - **Branch atual:** `main`
 - **Último commit de código:** `11d9ec0` (revisão da Fase 3, publicado)
 - **Commit anterior:** `029e053` (merge da T-015 na main)
@@ -360,7 +358,7 @@ Próxima tarefa esperada do outro agente: ...
 
 **Hermes assina:** Documento criado em 2026-12-05.
 **OpenCode assina:** (pendente)
-**Senhor Niro assina:** (pendente)
+**Usuário assina:** (pendente)
 
 ---
 
@@ -385,7 +383,7 @@ T-021 e T-022 concluídos e publicados no main (1a322b7).
 Working tree limpo.
 
 Não fiz commit, push, refatoração nem alteração de docs.
-Próxima tarefa esperada: Senhor Niro escolhe o próximo card de UI (retomada de simulado, evolução no histórico ou mobile).
+Próxima tarefa esperada: o usuário escolhe o próximo card de UI (retomada de simulado, evolução no histórico ou mobile).
 ```
 
 ---
@@ -414,6 +412,6 @@ Gate completo: 306 testes, 5 deselected, 77,69% de cobertura;
 ruff, mypy e bandit verdes.
 
 Commits locais: f24bc1c (T-023), 06814f4 (T-024).
-Docs atualizados neste commit. Push pendente de autorização explícita do
-Senhor Niro; nenhum push foi feito nesta rodada.
+Docs atualizados neste commit. Push pendente de autorização explícita;
+nenhum push foi feito nesta rodada.
 ```

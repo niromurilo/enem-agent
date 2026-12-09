@@ -75,6 +75,7 @@ parar.flag
 docs/relatorios/
 PLANEJAMENTO_HOJE.md
 RELATORIO_AUDITORIA.md
+RELATORIO_TESTE_ALTO_NIVEL.md
 evals/teste_*.py
 evals/teste_*.md
 

@@ -51,6 +51,20 @@ def rotulo_tipo_erro(tipo: str | None) -> str:
     return TIPO_ERRO_ROTULOS.get(str(tipo), str(tipo))
 
 
+AREA_ROTULOS = {
+    "Matematica": "Matemática",
+    "Linguagens": "Linguagens",
+    "Humanas": "Ciências Humanas",
+    "Natureza": "Ciências da Natureza",
+}
+
+def rotulo_area(area: str | None) -> str:
+    """Devolve um rotulo legivel para a area do ENEM, apenas para exibicao."""
+    if not area:
+        return str(area)
+    return AREA_ROTULOS.get(str(area), str(area))
+
+
 def rotulo_provider(provider: str | None) -> str:
     """Devolve um rotulo legivel para o provedor de IA."""
     if not provider:

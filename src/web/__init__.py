@@ -17,6 +17,7 @@ from werkzeug.exceptions import HTTPException
 
 from src.config import SESSOES_ATIVAS_DIR
 from src.rotulos import (
+    rotulo_area,
     rotulo_habilidade,
     rotulo_nivel,
     rotulo_provider,
@@ -47,6 +48,7 @@ def create_app(config: dict | None = None) -> Flask:
     app.extensions["enem_sessoes"] = SessaoStore(diretorio=sessoes_dir)
 
     app.jinja_env.globals.update(
+        rotulo_area=rotulo_area,
         rotulo_nivel=rotulo_nivel,
         rotulo_habilidade=rotulo_habilidade,
         rotulo_tipo_erro=rotulo_tipo_erro,

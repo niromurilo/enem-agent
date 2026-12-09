@@ -184,15 +184,10 @@ code {
 
 .navegacao {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   margin-left: 12px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.navegacao::-webkit-scrollbar {
-  display: none;
 }
 
 .navegacao a {
@@ -2853,7 +2848,9 @@ kbd {
   }
 
   .topo-cta {
-    display: none;
+    display: inline-flex;
+    padding: 7px 11px;
+    font-size: 0.88rem;
   }
 
   .metricas {
@@ -3047,7 +3044,8 @@ kbd {
   .resultado-acoes,
   .resultado-rodape,
   .migalhas,
-  .mensagens {
+  .mensagens,
+  .faixa-demo {
     display: none !important;
   }
 
