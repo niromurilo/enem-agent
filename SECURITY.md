@@ -21,7 +21,7 @@ A branch `main` é considerada estável. Releases são identificadas por tag `vX
 - A interface escuta em `127.0.0.1` por padrão. Só use `--host` para expor na rede se souber o que está fazendo.
 - Não há autenticação: qualquer pessoa com acesso ao computador pode abrir a página.
 - Formulários exigem a origem local (proteção contra requisições cross-site).
-- As sessões de simulado ficam em memória; reiniciar o servidor as apaga.
+- As sessões de simulado em andamento ficam em `data/user/sessoes_ativas/` por até 6 horas; ao finalizar, o snapshot é removido.
 - Relate qualquer suspeita de XSS, CSRF ou vazamento de chave pelas vias acima.
 
 ## Prazo de resposta

@@ -5,6 +5,7 @@
 O projeto grava os seguintes arquivos localmente (sob `data/user/`):
 
 - `historico.jsonl` — histórico de simulados realizados pelo usuário
+- `sessoes_ativas/` — snapshots temporários dos simulados em andamento (expiração de 6 horas)
 - `geracoes.jsonl` — histórico técnico de chamadas ao gerador de questões
 - `questoes_geradas.json` — questões geradas por IA, pendentes ou verificadas
 
@@ -12,7 +13,7 @@ Esses arquivos não são versionados no Git e permanecem no computador do usuár
 
 ## Interface web
 
-A interface web roda localmente, em `127.0.0.1:5000` por padrão. As sessões de simulado ficam apenas em memória e são descartadas quando o servidor é encerrado. Nenhum dado da interface é enviado para fora do computador, exceto o texto que o usuário decidir enviar ao gerador de IA.
+A interface web roda localmente, em `127.0.0.1:5000` por padrão. As sessões de simulado em andamento ficam em `data/user/sessoes_ativas/` por até 6 horas, para permitir retomada, e são descartadas ao finalizar. Nenhum dado da interface é enviado para fora do computador, exceto o texto que o usuário decidir enviar ao gerador de IA.
 
 ## Telemetria
 

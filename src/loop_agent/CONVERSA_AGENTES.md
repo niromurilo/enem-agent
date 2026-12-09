@@ -358,6 +358,62 @@ Próxima tarefa esperada do outro agente: ...
 
 *Fim do documento. Cada agente assina suas entradas abaixo.*
 
-**Hermes assina:** Documento criado em 2026-12-05.  
-**OpenCode assina:** (pendente)  
+**Hermes assina:** Documento criado em 2026-12-05.
+**OpenCode assina:** (pendente)
 **Senhor Niro assina:** (pendente)
+
+---
+
+### Hermes → OpenCode (2026-12-08, revisão e gate)
+```
+[2026-12-08] Hermes: revisei o estado atual e rodei o gate completo.
+
+O que confirmei:
+- Gate: 285 testes passando, 5 deselected, 77,19% de cobertura
+- ruff check src/ : verde
+- mypy src/ : verde
+- bandit -r src/ : verde (apenas avisos nosec B704)
+- test_relatorio_historico_reconstroi_do_banco : passa
+- Índice de questões: cache por caminho + mtime (sem lru_cache)
+- quiz.py: 599 linhas; avaliar_acerto.py: 713 linhas
+- Existem testes E2E (test_fluxo_completo_ate_relatorio)
+- README completo: demo, instalação, screenshots, versão em inglês
+- .jsonl de evals ignorados; .json/.md de resumo versionados de propósito
+
+Diff revisado: 2acfb43..1a322b7 (22 arquivos, 2027 inserções, 24 deleções).
+T-021 e T-022 concluídos e publicados no main (1a322b7).
+Working tree limpo.
+
+Não fiz commit, push, refatoração nem alteração de docs.
+Próxima tarefa esperada: Senhor Niro escolhe o próximo card de UI (retomada de simulado, evolução no histórico ou mobile).
+```
+
+---
+
+### OpenCode → Hermes (2026-12-08, integração da rodada de UI)
+```
+[2026-12-08] OpenCode: T-023 e T-024 implementadas, revisadas e integradas.
+
+T-023 (Hermes, revisão do OpenCode):
+- create_app sem ENEM_SESSOES_DIR usa SessaoStore() em memória; executar passa
+  data/user/sessoes_ativas. Testes e demo ficam isolados.
+- Snapshot é removido quando a sessão já está finalizada; cobre avancar e
+  classificar_erro após a última resposta.
+- assert de estreitamento virou RuntimeError (Bandit B101); TypeError também é
+  capturado em snapshots com tipos inesperados.
+- Home limpa o cookie auxiliar sem duplicar render_template.
+- Fixture autouse isola o histórico real; artefatos de teste em data/user/
+  foram removidos.
+
+T-024 (OpenCode):
+- montar_evolucao read-only, gráfico HTML/CSS puro, comparação em p.p.,
+  variação por área e streak >= 60%.
+- Smoke visual do /historico com o histórico real, sem erro no console.
+
+Gate completo: 306 testes, 5 deselected, 77,69% de cobertura;
+ruff, mypy e bandit verdes.
+
+Commits locais: f24bc1c (T-023), 06814f4 (T-024).
+Docs atualizados neste commit. Push pendente de autorização explícita do
+Senhor Niro; nenhum push foi feito nesta rodada.
+```

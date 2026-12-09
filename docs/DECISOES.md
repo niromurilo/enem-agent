@@ -198,11 +198,29 @@
   simulado no relatório, navegar pelo banco, retomar simulado em andamento e
   acompanhar a evolução no histórico.
 
+## Decisões de UI (08/12/2026)
+
+- **Retomada com persistência local:** as sessões ativas são gravadas em
+  `data/user/sessoes_ativas/` como JSON por sessão, com escrita atômica e TTL
+  de 6 horas. `create_app` sem `ENEM_SESSOES_DIR` continua em memória, o que
+  mantém testes e modo demo isolados; a execução normal passa o diretório.
+- **Dois cookies com papéis distintos:** `enem_sid` continua restrito a
+  `/simulado/<id>` e autoriza a sessão; `enem_ultima_sessao` usa `Path=/`,
+  `HttpOnly` e `SameSite=Lax` apenas para a home oferecer “Continuar simulado”.
+  Sessão finalizada, expirada ou inexistente limpa o cookie auxiliar.
+- **Snapshots não sobrevivem à finalização:** ao finalizar ou encerrar, o
+  arquivo da sessão é removido; o histórico JSONL continua sendo a única
+  persistência de longo prazo.
+- **Evolução read-only no histórico:** `montar_evolucao` agrega no máximo 10
+  sessões em ordem cronológica, compara o último simulado com o anterior em
+  p.p., calcula variação por área e sequência de notas ≥ 60%. O gráfico é
+  HTML/CSS puro, sem JavaScript nem biblioteca.
+
 ## Decisões de qualidade (v0.1)
 
 - `main` é a única branch pública e a release é marcada por tag anotada (`v0.1.0`).
 - O CI roda Ruff, mypy, pytest com cobertura mínima de 70% e auditoria de segurança em Python 3.11, 3.12 e 3.13.
-- A cobertura atual é de 77,19% (285 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
+- A cobertura atual é de 77,69% (306 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
 - `mypy` cobre `src/` e é executado antes dos testes; as rotas novas devem manter a tipagem limpa.
 - Documentação pública em português (`README.md`, `docs/`) e visão geral em inglês (`README.en.md`).
 

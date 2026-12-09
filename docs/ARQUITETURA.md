@@ -11,7 +11,7 @@ flowchart LR
 
     W --> Q[src.quiz<br>filtros, banco, estatísticas]
     C --> Q
-    W --> S[Sessões em memória<br>src.web.sessoes]
+    W --> S[Sessões ativas<br>memória ou JSON local]
     W --> H[Histórico local<br>data/user/historico.jsonl]
     C --> H
 
@@ -65,7 +65,7 @@ sequenceDiagram
     D-->>Q: lista de questões
     Q-->>F: questões filtradas
     F->>S: criar(selecionadas)
-    S-->>F: sessão em memória
+    S-->>F: sessão ativa (memória ou JSON local)
     F-->>N: redirect + cookie HttpOnly (Path=/simulado/<id>)
     N->>F: POST /simulado/<id>/responder
     F->>S: responder(sessão, alternativa)
@@ -79,12 +79,12 @@ sequenceDiagram
 
 ## Decisões que explicam o código
 
-- **Sessões em memória**: simples, sem banco e sem dados pessoais em disco. O histórico é um JSONL separado.
+- **Sessões ativas**: em memória nos testes e no modo demo; na execução normal, snapshots JSON por sessão em `data/user/sessoes_ativas/`, com escrita atômica e TTL de 6 horas. O snapshot é removido ao finalizar e não contém dados pessoais além das respostas do próprio simulado.
 - **Histórico compartilhado**: web e terminal leem e gravam o mesmo `historico.jsonl`; o relatório histórico reabre esses registros sem exigir cookie.
 - **Cookie por simulado**: o `Path` do cookie inclui o id da sessão, então dois simulados abertos no mesmo navegador não se sobrescrevem.
 - **Modo demo isolado**: `data/exemplo.json` é normalizado em memória e o demo não grava histórico.
 - **IA com revisão humana**: questões geradas ficam pendentes até `verificar`; isso reduz o risco de conteúdo ruim no simulado.
-- **Interface local**: o servidor escuta `127.0.0.1`, usa cookie `HttpOnly` com `Path` por simulado, valida `Origin` e aplica CSP.
+- **Interface local**: o servidor escuta `127.0.0.1`, usa cookie `HttpOnly` com `Path` por simulado e um cookie auxiliar `enem_ultima_sessao` com `Path=/` apenas para a home, valida `Origin` e aplica CSP.
 
 ## Onde contribuir
 

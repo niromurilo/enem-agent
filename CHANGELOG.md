@@ -8,6 +8,14 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- **Retomada de simulado:** sessões em andamento são salvas em
+  `data/user/sessoes_ativas/` com escrita atômica e TTL de 6 horas. A home
+  mostra “Continuar simulado” com progresso e filtros, o cookie auxiliar
+  `enem_ultima_sessao` permite encontrar a sessão e o texto de `novo.html`
+  passou a descrever o comportamento real.
+- **Evolução no histórico:** a página `/historico` ganhou um gráfico em
+  HTML/CSS puro com os últimos 10 simulados, comparação em p.p. com o
+  anterior, variação por área e sequência de simulados com 60% ou mais.
 - **Revisão no relatório:** o relatório ao vivo e o histórico agora listam as
   questões respondidas com enunciado, alternativas, sua resposta, gabarito,
   explicação e tipo de erro. Questões que saíram do banco local mostram um

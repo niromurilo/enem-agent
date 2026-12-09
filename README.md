@@ -198,6 +198,8 @@ O que dá para fazer na interface:
 - Responder com correção imediata e classificar o motivo de cada erro
 - Ver o relatório por área, nível, habilidade e tipo de erro, com a revisão de cada questão respondida
 - Consultar o histórico de simulados feitos na web e no terminal
+- Retomar um simulado em andamento por até 6 horas, mesmo depois de reiniciar o servidor
+- Acompanhar a evolução no histórico, com gráfico dos últimos simulados, comparação por área e sequência de estudos
 - Buscar questões por texto, filtrar por ano, área e nível, e consultar gabarito, explicação e a cobertura dos microdados do INEP
 - Gerar questões com IA e aprovar ou descartar antes de usá-las
 
@@ -210,7 +212,7 @@ O que dá para fazer na interface:
 As capturas usam o modo demonstração; o relatório completo também mostra
 habilidades do INEP quando o ano tem classificação.
 
-As sessões de simulado ficam em memória e são perdidas quando o servidor é encerrado. O histórico é gravado em `data/user/historico.jsonl`, junto com os demais dados locais. O servidor escuta em `127.0.0.1` por padrão; não exponha a interface na rede sem necessidade.
+As sessões de simulado em andamento ficam em `data/user/sessoes_ativas/` por até 6 horas e podem ser retomadas pela home, mesmo depois de reiniciar o servidor. O histórico é gravado em `data/user/historico.jsonl`, junto com os demais dados locais. O servidor escuta em `127.0.0.1` por padrão; não exponha a interface na rede sem necessidade.
 
 ## Baixando questões do ENEM
 
@@ -354,7 +356,7 @@ python -m pytest -q
 
 Os testes cobrem schema, conversão de API, dados do ENEM, microdados do INEP, simulado no terminal, gerador de questões e interface web (com fixtures simuladas, sem depender de Ollama ou de chave do Groq).
 
-Atualmente são 285 testes, 77,19% de cobertura, `mypy` e Ruff no CI, além de Bandit e `pip-audit`.
+Atualmente são 306 testes, 77,69% de cobertura, `mypy` e Ruff no CI, além de Bandit e `pip-audit`.
 
 Testes de desenvolvimento adicionais usam `requirements-dev.txt`:
 
@@ -377,7 +379,7 @@ pytest -q --cov=src --cov-report=term-missing
 ## Privacidade e dados
 
 - `data/raw/`, `data/processed/` e `data/user/` são locais e ignorados pelo Git.
-- A interface web escuta em `127.0.0.1` e mantém as sessões de simulado apenas em memória.
+- A interface web escuta em `127.0.0.1` e guarda as sessões de simulado em andamento apenas em `data/user/sessoes_ativas/`, com expiração de 6 horas.
 - Groq e OpenRouter recebem o texto-base enviado na nuvem para geração de questões.
 - O Ollama mantém tudo localmente, sem enviar dados para terceiros.
 - Não colar dados pessoais ou sensíveis no texto-base enviado ao gerador.

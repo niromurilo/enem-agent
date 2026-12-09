@@ -40,9 +40,10 @@ podem entrar antes do previsto; issues bem descritas ajudam a priorizar.
       explicação e tipo de erro.
 - [x] Banco navegável com busca textual e filtros, sem expor o gabarito antes
       de responder.
-- [ ] Retomar simulado em andamento e corrigir o texto que promete salvamento
-      no navegador.
-- [ ] Evolução no histórico: gráfico de notas e comparação por área.
+- [x] Retomar simulado em andamento: snapshots JSON com TTL de 6 horas, card
+      “Continuar simulado” na home e texto de salvamento corrigido.
+- [x] Evolução no histórico: gráfico dos últimos 10 simulados, comparação em
+      p.p. com o anterior, variação por área e sequência de estudos.
 - [ ] Atalhos de teclado A–E para responder e Enter para avançar.
 - [ ] Revisão espaçada simples a partir dos erros registrados.
 - [ ] Exportar e importar histórico em JSON.
