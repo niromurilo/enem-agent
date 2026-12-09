@@ -36,6 +36,13 @@ podem entrar antes do previsto; issues bem descritas ajudam a priorizar.
 
 ## v0.2 — experiência de estudo
 
+- [x] Revisão das questões no relatório: enunciado, sua resposta, gabarito,
+      explicação e tipo de erro.
+- [x] Banco navegável com busca textual e filtros, sem expor o gabarito antes
+      de responder.
+- [ ] Retomar simulado em andamento e corrigir o texto que promete salvamento
+      no navegador.
+- [ ] Evolução no histórico: gráfico de notas e comparação por área.
 - [ ] Atalhos de teclado A–E para responder e Enter para avançar.
 - [ ] Revisão espaçada simples a partir dos erros registrados.
 - [ ] Exportar e importar histórico em JSON.

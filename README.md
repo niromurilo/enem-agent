@@ -196,9 +196,9 @@ O que dá para fazer na interface:
 
 - Montar simulados com filtros de ano, área, nível e habilidade do INEP
 - Responder com correção imediata e classificar o motivo de cada erro
-- Ver o relatório por área, nível, habilidade e tipo de erro
+- Ver o relatório por área, nível, habilidade e tipo de erro, com a revisão de cada questão respondida
 - Consultar o histórico de simulados feitos na web e no terminal
-- Explorar o banco de questões e a cobertura dos microdados do INEP
+- Buscar questões por texto, filtrar por ano, área e nível, e consultar gabarito, explicação e a cobertura dos microdados do INEP
 - Gerar questões com IA e aprovar ou descartar antes de usá-las
 
 ### Capturas de tela
@@ -301,6 +301,18 @@ python -m src.cli geradas --pendentes
 
 As questões são guardadas localmente em `data/user/questoes_geradas.json`. Elas permanecem fora do simulado enquanto `verificada` for `nao`; o comando `verificar` muda o status para `sim` e as libera para os simulados seguintes.
 
+## Como a IA é usada
+
+O simulado de questões oficiais **não usa IA para corrigir**: o gabarito já
+está no banco e a correção é uma comparação de letras. A IA local entra na
+geração de questões novas, nas explicações/recomendações e, no futuro, na
+validação. O eval de acerto mede a capacidade do modelo de resolver; ele não é
+o fluxo de correção do aluno.
+
+A explicação completa e a proposta de um banco de questões geradas por um
+modelo mais forte estão em
+[docs/ARQUITETURA-IA.md](docs/ARQUITETURA-IA.md).
+
 ## Avaliação do gerador
 
 O script `evals/benchmark_geracao.py` executa benchmark de geração com Groq e Ollama:
@@ -342,7 +354,7 @@ python -m pytest -q
 
 Os testes cobrem schema, conversão de API, dados do ENEM, microdados do INEP, simulado no terminal, gerador de questões e interface web (com fixtures simuladas, sem depender de Ollama ou de chave do Groq).
 
-Atualmente são 234 testes, 76,3% de cobertura, `mypy` e Ruff no CI, além de Bandit e `pip-audit`.
+Atualmente são 285 testes, 77,19% de cobertura, `mypy` e Ruff no CI, além de Bandit e `pip-audit`.
 
 Testes de desenvolvimento adicionais usam `requirements-dev.txt`:
 
@@ -381,6 +393,7 @@ pytest -q --cov=src --cov-report=term-missing
 ## Documentação
 
 - [Arquitetura e fluxo de dados](docs/ARQUITETURA.md)
+- [Como o agente usa IA](docs/ARQUITETURA-IA.md)
 - [Roadmap](ROADMAP.md)
 - [Decisões de projeto](docs/DECISOES.md)
 - [Como rodar a avaliação do gerador](evals/COMO_RODAR.md)

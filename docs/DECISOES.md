@@ -140,6 +140,13 @@
   embaralhado, acertou 14/20 (70,0%, IC95 48,1–85,5); não houve queda, então
   esta amostra não mostra memorização do gabarito. Os relatórios ficam em
   `evals/acerto/`; o resultado é ponto de partida, não veredito.
+- **Prompt de resolução verificável (08/12/2026, n=20):** testado como
+  variante externa no mesmo `qwen3:8b` e mesma amostra; 14/20 (70,0%, IC95
+  48,1–85,5) contra 13/20 do baseline. Três questões melhoraram e duas
+  pioraram (McNemar exato p=1,0); o custo subiu de 16,4 s para 111,2 s por
+  questão. Não há evidência de ganho: o prompt não é promovido e o baseline
+  simples continua no runtime. O eval mantém `--system-prompt-arquivo` para
+  novos testes.
 - Neste hardware (i5-1135G7, 20 GB de RAM, Iris Xe integrada), 8B é o limite
   prático. `gemma4:12b`, `ministral-3:14b` e `phi3:14b` cabem na memória, mas
   não são recomendados para uso interativo. A tabela do Gemini é de modelos
@@ -151,11 +158,51 @@
   `--embaralhar`; uma queda grande de acerto indica contaminação pelo gabarito
   público. A decisão final deve usar uma amostra não usada no ajuste do prompt.
 
+## Decisões de arquitetura da IA (08/12/2026)
+
+> **Atualização (08/12/2026):** as decisões desta seção sobre geração e piloto
+> foram **adiadas**; ver “Decisões de produto” abaixo. O simulado continua
+> corrigindo pelo `gabarito` do banco.
+
+- O simulado de questões oficiais corrige pelo `gabarito` armazenado; não
+  chama LLM. A correção é determinística e depende da qualidade do dado de
+  origem, não da capacidade do modelo local.
+- O eval de acerto mede a capacidade de **resolução** do modelo, não o fluxo
+  de correção do aluno. Ele serve para decidir geração, explicação e validação.
+- Questões geradas: o modelo cria enunciado, alternativas, gabarito e
+  explicação; o validador por IA está desligado e a aprovação humana continua
+  obrigatória. O risco atual é um gabarito gerado errado passar pelas regras
+  de formato.
+- A proposta de banco com 1.000 questões geradas por um modelo mais forte é
+  um complemento, não um substituto das questões oficiais. O pipeline deve ser
+  offline, com validação independente e revisão humana por amostragem; a IA
+  local apenas consulta, explica e acompanha o aluno.
+- O NotebookLM não é uma API de geração em lote. Qualquer API paga é uma
+  exceção explícita ao princípio “local por padrão, grátis” e precisa de teto
+  de custo e aprovação humana.
+- O piloto começa com 30–50 questões validadas, não com 1.000. O card T-019
+  passa a revisão do Hermes antes de qualquer mudança de runtime.
+
+## Decisões de produto (08/12/2026)
+
+- **Geração de questões e aumento de acerto da IA ficam adiados.** O banco
+  oficial tem 1.251 questões (778 utilizáveis sem figura), volume suficiente
+  para o simulado atual. Não há justificativa para gerar mais questões nem
+  para continuar otimizando o modelo local neste momento.
+- O simulado oficial continua corrigindo pelo `gabarito` do banco, sem LLM.
+  O eval de acerto permanece como ferramenta de medição, não como prioridade
+  de produto.
+- O escopo do tutor com fallback externo fica arquivado, sem implementação,
+  para eventual retomada. Ver `ESCOPO-TUTOR-FALLBACK-2026-12-08` no cofre.
+- O foco passa a ser **UI e experiência de estudo**: revisar as questões do
+  simulado no relatório, navegar pelo banco, retomar simulado em andamento e
+  acompanhar a evolução no histórico.
+
 ## Decisões de qualidade (v0.1)
 
 - `main` é a única branch pública e a release é marcada por tag anotada (`v0.1.0`).
 - O CI roda Ruff, mypy, pytest com cobertura mínima de 70% e auditoria de segurança em Python 3.11, 3.12 e 3.13.
-- A cobertura atual é de 76,38% (263 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
+- A cobertura atual é de 77,19% (285 testes), com testes de CLI, web, demo, relatório e cliente de IA usando fixtures simuladas.
 - `mypy` cobre `src/` e é executado antes dos testes; as rotas novas devem manter a tipagem limpa.
 - Documentação pública em português (`README.md`, `docs/`) e visão geral em inglês (`README.en.md`).
 

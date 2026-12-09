@@ -8,6 +8,19 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- **Revisão no relatório:** o relatório ao vivo e o histórico agora listam as
+  questões respondidas com enunciado, alternativas, sua resposta, gabarito,
+  explicação e tipo de erro. Questões que saíram do banco local mostram um
+  aviso em vez de quebrar a página.
+- **Banco navegável:** a página `/banco` ganhou busca textual sem acentos,
+  filtros de ano/área/nível, lista paginada e detalhe da questão com gabarito
+  e explicação sob demanda, sem alterar a correção do simulado.
+- **System prompt externo no eval:** `evals/avaliar_acerto.py` aceita
+  `--system-prompt-arquivo`, `--formato-livre` e `--rotulo` para comparar
+  prompts de resolução completa sem perder o parser de letra.
+- **Arquitetura da IA documentada:** `docs/ARQUITETURA-IA.md` explica por que
+  o simulado oficial não usa IA para corrigir, o que o eval mede e como seria
+  um banco de questões geradas com validação independente.
 - **Avaliação de acerto de gabarito:** `evals/avaliar_acerto.py` mede quantas
   questões oficiais o modelo acerta de fato (não apenas se o JSON é válido),
   com amostra balanceada por área, intervalo de confiança de 95%, latência,
@@ -44,6 +57,11 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 - README em inglês (`README.en.md`) e documento de arquitetura com diagramas
   Mermaid (`docs/ARQUITETURA.md`).
 
+- **Teste do prompt de resolução verificável:** na mesma amostra de 20
+  questões, o prompt externo fez 14/20 (70,0%) contra 13/20 (65,0%) do
+  baseline, com 3 ganhos e 2 perdas (McNemar p=1,0) e 111,2 s por questão
+  contra 16,4 s. Não foi promovido; detalhes em `docs/MODELOS.md`.
+
 ### Alterado
 
 - Blueprint `rotas` dividido em `src/web/rotas/` (`comum`, `simulados`, `painel`
@@ -60,8 +78,15 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
   `chamar_llm_json_fn` era ignorado.
 - `opencode.json` alinhado para `ollama/qwen3:8b`, o mesmo modelo de
   `config.json` e `.env`.
+- **Prioridade revista (08/12/2026):** geração de questões e otimização do
+  acerto da IA foram adiadas; o banco oficial é suficiente. O foco passa a ser
+  UI e experiência de estudo. O escopo do tutor com fallback externo fica
+  arquivado, sem implementação.
 
 ### Corrigido
+
+- Tipagem das rotas web (`comum.py` e `simulados.py`) ajustada com `cast`
+  após `abort(404)`, restaurando o `mypy` verde; gate com 268 testes e 76,39%.
 
 - O comando `ciclo` não marca mais `aprovada_humana` automaticamente nem abre
   simulado interativo; a liberação para o simulado continua humana.
