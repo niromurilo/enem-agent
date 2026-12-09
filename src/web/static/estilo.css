@@ -747,7 +747,21 @@ code {
   letter-spacing: -0.04em;
 }
 
-.metrica span {
+.link-metrica {
+  color: inherit;
+}
+
+.link-metrica:hover,
+.link-metrica:focus-visible {
+  color: inherit;
+}
+
+.link-metrica:hover strong,
+.link-metrica:focus-visible strong {
+  text-decoration: underline;
+}
+
+.metrica div span {
   color: var(--muted);
   font-size: 0.76rem;
   font-weight: 600;

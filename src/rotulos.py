@@ -58,10 +58,11 @@ AREA_ROTULOS = {
     "Natureza": "Ciências da Natureza",
 }
 
+
 def rotulo_area(area: str | None) -> str:
     """Devolve um rotulo legivel para a area do ENEM, apenas para exibicao."""
     if not area:
-        return str(area)
+        return "Sem área"
     return AREA_ROTULOS.get(str(area), str(area))
 
 

@@ -272,6 +272,16 @@ def test_area_exibida_com_rotulo_pt_br(cliente):
     assert 'area=Matematica' in texto or 'name="area"' in texto
 
 
+def test_navegacao_nao_renderiza_aria_current_none(cliente):
+    """Links inativos nao recebem aria-current='None' e o rotulo tem acento."""
+    resposta = cliente.get("/")
+    assert resposta.status_code == 200
+    texto = resposta.get_data(as_text=True)
+    assert 'aria-current="None"' not in texto
+    assert 'aria-current="page"' in texto
+    assert 'aria-label="Navegação principal"' in texto
+
+
 def test_css_print_esconde_faixa_demo():
     """O bloco @media print esconde .faixa-demo."""
     with open("src/web/static/estilo.css", encoding="utf-8") as arquivo:
