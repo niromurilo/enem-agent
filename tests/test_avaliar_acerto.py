@@ -42,6 +42,10 @@ def _questao(**alteracoes):
         ("C) R$ 120,00", "C"),
         ("c.", "C"),
         ("Alternativa C", "C"),
+        ("Alternativa escolhida: C", "C"),
+        ("**Alternativa escolhida:** D", "D"),
+        ("A alternativa escolhida é B.", "B"),
+        ("A alternativa correta é a letra E.", "E"),
         ("A resposta correta é a letra D.", "D"),
         ("A resposta é C.", "C"),
         ("Resposta: E", "E"),
@@ -136,6 +140,18 @@ def test_montar_prompt_inclui_enunciado_comando_e_alternativas():
     assert "A) R$ 100,00" in prompt
     assert "E) R$ 140,00" in prompt
     assert "Responda apenas com a letra" in prompt
+
+
+def test_montar_prompt_formato_livre_pede_o_formato_do_sistema():
+    questao = _questao()
+    alternativas = {
+        letra: questao[f"alternativa_{letra.lower()}"] for letra in "ABCDE"
+    }
+
+    prompt = montar_prompt(questao, alternativas, pedir_apenas_letra=False)
+
+    assert "Responda apenas com a letra" not in prompt
+    assert "formato de saída pedido nas instruções do sistema" in prompt
 
 
 def test_agregar_calcula_acuracia_e_separa_falhas():

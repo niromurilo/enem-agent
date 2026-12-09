@@ -146,6 +146,39 @@ acerto alto pode ser memorização, não resolução. Para separar as duas coisa
   conferido por humano;
 - peça a explicação da resposta e verifique se ela sustenta a letra escolhida.
 
+## Teste de prompt externo (08/12/2026)
+
+O eval aceita um system prompt externo com `--system-prompt-arquivo`. Testei
+o prompt de resolução verificável sugerido por um contato na mesma amostra de
+20 questões (seed 42, original), mesmo `qwen3:8b`, com `--formato-livre` e
+`--num-predict 200`.
+
+| Métrica | Baseline | Prompt externo |
+|---|---:|---:|
+| Acertos | 13/20 (65,0%) | 14/20 (70,0%) |
+| IC95 (Wilson) | 43,3–81,9% | 48,1–85,5% |
+| Tempo médio | 16,4 s | 111,2 s |
+| Sem letra | 0 | 0 |
+| Falhas técnicas | 0 | 0 |
+
+Comparação pareada: 3 questões que o baseline errava passaram; 2 que ele
+acertava pioraram. A diferença de +1 acerto é ruído com n=20 (McNemar exato
+p=1,0) e o IC é largo. O custo foi cerca de 6,8× maior.
+
+O orçamento de 200 tokens corta a explicação, mas a letra aparece no início
+da resposta; as 20 tiveram letra. O teste mede a escolha, não a qualidade da
+explicação completa. Para testar o formato inteiro, usar `--num-predict 1500`
+(uma questão levou 166 s).
+
+O modelo também coloca "Alternativa escolhida" antes da resolução, seguindo a
+ordem do formato pedido; então o teste não comprova que ele resolve antes de
+escolher.
+
+Conclusão: **não promover** o prompt externo como padrão de resposta. O
+baseline simples continua no runtime; o prompt fica como variante documentada
+e pode ser útil como modo de explicação, que precisa de outra avaliação
+(qualidade da justificativa, não só a letra).
+
 ## Provedores de API
 
 Esta análise **não** adiciona provedores. A lista do Gemini é de modelos locais;

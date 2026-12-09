@@ -21,6 +21,7 @@ entao uma execucao interrompida continua de onde parou.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import random
@@ -68,7 +69,12 @@ def _formatar_alternativas(alternativas: dict[str, str]) -> str:
     return "\n".join(f"{letra}) {alternativas[letra]}" for letra in LETRAS)
 
 
-def montar_prompt(questao: dict[str, Any], alternativas: dict[str, str]) -> str:
+def montar_prompt(
+    questao: dict[str, Any],
+    alternativas: dict[str, str],
+    *,
+    pedir_apenas_letra: bool = True,
+) -> str:
     """Monta o prompt de resolucao com enunciado, comando e alternativas."""
     partes = [
         f"Area: {questao.get('area') or 'nao informada'}",
@@ -81,12 +87,17 @@ def montar_prompt(questao: dict[str, Any], alternativas: dict[str, str]) -> str:
         partes.append(enunciado)
     if comando and comando not in enunciado:
         partes.extend(["", comando])
+    instrucao = (
+        "Responda apenas com a letra da alternativa correta."
+        if pedir_apenas_letra
+        else "Siga o formato de saída pedido nas instruções do sistema."
+    )
     partes.extend(
         [
             "",
             _formatar_alternativas(alternativas),
             "",
-            "Responda apenas com a letra da alternativa correta.",
+            instrucao,
         ]
     )
     return "\n".join(partes).strip()
@@ -112,6 +123,8 @@ def extrair_letra(
     )
     texto = re.sub(r"</?think\b[^>]*>", "", texto, flags=re.IGNORECASE)
     texto = re.sub(r"```(?:json)?", "", texto).replace("```", "")
+    texto = re.sub(r"\*\*|__", "", texto)
+    texto = re.sub(r"(?m)^\s*#+\s*", "", texto)
     texto = texto.strip()
     if not texto:
         return None
@@ -139,8 +152,8 @@ def extrair_letra(
         r"\bresposta(?:\s+correta)?\s*(?:[eé]|:|-)?\s*(?:a\s+)?"
         r"(?:alternativa\s+|letra\s+)?\(?\s*([A-Ea-e])\b",
         r"\bletra\s*(?:correta\s*)?[:\-]?\s*\(?\s*([A-Ea-e])\b",
-        r"\b(?:alternativa|op[çc][aã]o)\s*(?:correta\s*)?[:\-]?\s*"
-        r"\(?\s*([A-Ea-e])\b",
+        r"\b(?:alternativa|op[çc][aã]o)\s*(?:correta|escolhida)?\s*"
+        r"(?:[eé]|:|-)?\s*(?:a\s+)?(?:letra\s+)?\(?\s*([A-Ea-e])\b",
     )
     for padrao in padroes:
         achado = re.search(padrao, texto, flags=re.IGNORECASE)
@@ -409,6 +422,8 @@ def _salvar(
         f"# Acerto de gabarito — {resumo['provider']} / {resumo['modelo']}",
         "",
         f"- Data: {resumo['gerado_em']}",
+        f"- Prompt: {resumo.get('prompt_rotulo') or 'padrao'} "
+        f"(sha256 {resumo.get('prompt_hash') or '-'})",
         f"- Amostra: {resumo['total']} questões oficiais sem imagem "
         f"(seed {resumo['seed']}, modo "
         f"{'embaralhado' if resumo['embaralhado'] else 'original'}, "
@@ -491,6 +506,10 @@ def executar_modelo(
     refazer: bool,
     area: str | None,
     ano: int | None,
+    system_prompt: str = SISTEMA,
+    prompt_rotulo: str | None = None,
+    prompt_arquivo: str | None = None,
+    formato_livre: bool = False,
 ) -> dict[str, Any]:
     """Executa a amostra em um modelo e grava o progresso a cada questao."""
     cliente = LLMClient(modelo=modelo, provider=provider)
@@ -515,10 +534,13 @@ def executar_modelo(
     modo = "embaralhado" if embaralhar else "original"
     if think:
         modo += "_think"
+    if prompt_rotulo:
+        sufixo += f"_{_slug(prompt_rotulo)}"
     nome = (
         f"{_slug(provider)}_{_slug(modelo_efetivo)}_seed{seed}"
         f"_n{len(selecionadas)}_{modo}{sufixo}"
     )
+    prompt_hash = hashlib.sha256(system_prompt.encode("utf-8")).hexdigest()[:12]
     SAIDA_DIR.mkdir(parents=True, exist_ok=True)
     jsonl = SAIDA_DIR / f"{nome}.jsonl"
 
@@ -559,10 +581,14 @@ def executar_modelo(
             try:
                 resposta, provider_real = cliente.chamar_mensagens(
                     [
-                        {"role": "system", "content": SISTEMA},
+                        {"role": "system", "content": system_prompt},
                         {
                             "role": "user",
-                            "content": montar_prompt(questao, alternativas),
+                            "content": montar_prompt(
+                                questao,
+                                alternativas,
+                                pedir_apenas_letra=not formato_livre,
+                            ),
                         },
                     ],
                     timeout=cliente.timeout,
@@ -617,6 +643,10 @@ def executar_modelo(
             "embaralhado": embaralhar,
             "think": think,
             "num_predict": num_predict,
+            "prompt_rotulo": prompt_rotulo,
+            "prompt_arquivo": prompt_arquivo,
+            "prompt_hash": prompt_hash,
+            "formato_livre": formato_livre,
             "provedores_usados": provedores,
             "arquivo_respostas": jsonl.relative_to(EVALS_DIR.parent).as_posix(),
         }
@@ -661,7 +691,21 @@ def _parser() -> argparse.ArgumentParser:
         "--num-predict",
         type=int,
         default=None,
-        help="Máximo de tokens por resposta (padrão: 200 direto, 3000 com --think)",
+        help="Máximo de tokens por resposta (padrão: 200 direto, 1200 livre, 3000 com --think)",
+    )
+    parser.add_argument(
+        "--system-prompt-arquivo",
+        type=Path,
+        help="Arquivo UTF-8 com um system prompt alternativo para testar",
+    )
+    parser.add_argument(
+        "--formato-livre",
+        action="store_true",
+        help="Não força 'apenas a letra'; usa o formato pedido no system prompt",
+    )
+    parser.add_argument(
+        "--rotulo",
+        help="Nome curto do prompt, usado no relatório e no nome dos arquivos",
     )
     parser.add_argument("--timeout", type=int, help="Timeout por chamada, em segundos")
     parser.add_argument(
@@ -684,6 +728,22 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--quantidade deve ser pelo menos 1")
     if args.num_predict is not None and args.num_predict < 1:
         parser.error("--num-predict deve ser pelo menos 1")
+    if args.formato_livre and not args.system_prompt_arquivo:
+        parser.error("--formato-livre exige --system-prompt-arquivo")
+
+    system_prompt = SISTEMA
+    prompt_rotulo = args.rotulo
+    prompt_arquivo = None
+    if args.system_prompt_arquivo:
+        caminho_prompt = args.system_prompt_arquivo
+        if not caminho_prompt.is_file():
+            parser.error(f"arquivo de prompt não encontrado: {caminho_prompt}")
+        system_prompt = caminho_prompt.read_text(encoding="utf-8").strip()
+        if not system_prompt:
+            parser.error("o arquivo de prompt está vazio")
+        prompt_arquivo = caminho_prompt.as_posix()
+        if not prompt_rotulo:
+            prompt_rotulo = caminho_prompt.stem
 
     questoes = carregar_oficiais(area=args.area, ano=args.ano)
     if not questoes:
@@ -703,7 +763,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     modelos = args.modelo or [None]
-    num_predict = args.num_predict or (3000 if args.think else 200)
+    num_predict = args.num_predict or (
+        3000 if args.think else (1200 if args.formato_livre else 200)
+    )
 
     for modelo in modelos:
         executar_modelo(
@@ -719,6 +781,10 @@ def main(argv: list[str] | None = None) -> int:
             refazer=args.refazer,
             area=args.area,
             ano=args.ano,
+            system_prompt=system_prompt,
+            prompt_rotulo=prompt_rotulo,
+            prompt_arquivo=prompt_arquivo,
+            formato_livre=args.formato_livre,
         )
     return 0
 

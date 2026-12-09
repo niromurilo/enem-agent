@@ -1,0 +1,127 @@
+{
+  "total": 20,
+  "acertos": 14,
+  "erros": 6,
+  "sem_letra": 0,
+  "falhas_tecnicas": 0,
+  "respondidas": 20,
+  "acuracia": 0.7,
+  "acuracia_ic95": [
+    0.4810232237710206,
+    0.854524726031006
+  ],
+  "acuracia_respondidas": 0.7,
+  "taxa_resposta": 1.0,
+  "ganho_sobre_chute": 0.49999999999999994,
+  "tempo_medio_s": 111.2265,
+  "tempo_p50_s": 104.2,
+  "tempo_p95_s": 146.31,
+  "por_area": {
+    "Linguagens": {
+      "total": 5,
+      "acertos": 4,
+      "falhas": 0,
+      "sem_letra": 0,
+      "acuracia": 0.8,
+      "acuracia_respondidas": 0.8
+    },
+    "Matematica": {
+      "total": 5,
+      "acertos": 2,
+      "falhas": 0,
+      "sem_letra": 0,
+      "acuracia": 0.4,
+      "acuracia_respondidas": 0.4
+    },
+    "Natureza": {
+      "total": 5,
+      "acertos": 3,
+      "falhas": 0,
+      "sem_letra": 0,
+      "acuracia": 0.6,
+      "acuracia_respondidas": 0.6
+    },
+    "Humanas": {
+      "total": 5,
+      "acertos": 5,
+      "falhas": 0,
+      "sem_letra": 0,
+      "acuracia": 1.0,
+      "acuracia_respondidas": 1.0
+    }
+  },
+  "por_ano": {
+    "2017": {
+      "total": 2,
+      "acertos": 2,
+      "falhas": 0,
+      "sem_letra": 0,
+      "acuracia": 1.0,
+      "acuracia_respondidas": 1.0
+    },
+    "2018": {
+      "total": 2,
+      "acertos": 1,
+      "falhas": 0,
+      "sem_letra": 0,
+      "acuracia": 0.5,
+      "acuracia_respondidas": 0.5
+    },
+    "2019": {
+      "total": 3,
+      "acertos": 3,
+      "falhas": 0,
+      "sem_letra": 0,
+      "acuracia": 1.0,
+      "acuracia_respondidas": 1.0
+    },
+    "2020": {
+      "total": 1,
+      "acertos": 0,
+      "falhas": 0,
+      "sem_letra": 0,
+      "acuracia": 0.0,
+      "acuracia_respondidas": 0.0
+    },
+    "2021": {
+      "total": 3,
+      "acertos": 1,
+      "falhas": 0,
+      "sem_letra": 0,
+      "acuracia": 0.3333333333333333,
+      "acuracia_respondidas": 0.3333333333333333
+    },
+    "2022": {
+      "total": 4,
+      "acertos": 3,
+      "falhas": 0,
+      "sem_letra": 0,
+      "acuracia": 0.75,
+      "acuracia_respondidas": 0.75
+    },
+    "2023": {
+      "total": 5,
+      "acertos": 4,
+      "falhas": 0,
+      "sem_letra": 0,
+      "acuracia": 0.8,
+      "acuracia_respondidas": 0.8
+    }
+  },
+  "gerado_em": "2026-12-08T14:12:51",
+  "provider": "ollama",
+  "modelo": "qwen3:8b",
+  "seed": 42,
+  "quantidade_solicitada": 20,
+  "embaralhado": false,
+  "think": false,
+  "num_predict": 200,
+  "prompt_rotulo": "resolucao-verificavel",
+  "prompt_arquivo": "evals/prompts/resolucao-verificavel.txt",
+  "prompt_hash": "942d6b0fad18",
+  "formato_livre": true,
+  "provedores_usados": [
+    "ollama"
+  ],
+  "arquivo_respostas": "evals/acerto/ollama_qwen3-8b_seed42_n20_original_resolucao-verificavel.jsonl"
+}

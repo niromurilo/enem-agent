@@ -47,6 +47,20 @@ O relatório fica em `evals/acerto/` e mostra acertos com IC95, acerto por
 retoma de onde parou. Use `--refazer` para começar de novo. A análise dos
 modelos locais está em `docs/MODELOS.md`.
 
+### Testar um system prompt externo
+
+```bash
+python evals/avaliar_acerto.py --provider ollama --modelo qwen3:8b \
+  --quantidade 20 --seed 42 \
+  --system-prompt-arquivo evals/prompts/resolucao-verificavel.txt \
+  --formato-livre --rotulo resolucao-verificavel --num-predict 1500
+```
+
+`--formato-livre` remove a instrução “responda apenas com a letra” e deixa o
+modelo seguir o formato pedido no system prompt. O parser continua extraindo
+a letra de respostas como “Alternativa escolhida: C”. Use `--rotulo` para não
+sobrescrever o baseline e para identificar o prompt no relatório.
+
 ## Comando da avaliação
 
 ```bash
