@@ -84,7 +84,7 @@ def formatar_duracao(segundos: object) -> str:
     """Formata segundos como ``mm:ss`` ou ``hh:mm:ss``."""
     try:
         total = max(0, int(float(str(segundos))))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         total = 0
     horas, resto = divmod(total, 3600)
     minutos, segundos_restantes = divmod(resto, 60)
