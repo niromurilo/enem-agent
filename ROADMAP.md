@@ -49,7 +49,9 @@ podem entrar antes do previsto; issues bem descritas ajudam a priorizar.
 - [ ] Exportar e importar histórico em JSON.
 - [ ] Filtros combinados por habilidade e dificuldade na mesma tela.
 - [ ] Melhorar acessibilidade (foco visível, rótulos e contraste).
-- [ ] Ampliar a cobertura de testes da camada web e da formatação.
+- [x] Cobrir formatação web e casos de borda (URLs de imagem, HTML, datas e
+      durações).
+- [ ] Ampliar a cobertura de testes das rotas e templates web.
 
 ## v0.3 — dados e cobertura
 

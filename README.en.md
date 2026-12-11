@@ -18,7 +18,7 @@ A study agent for Brazil's ENEM exam with a local web interface, a terminal quiz
 - **Terminal quiz** with filters for year, area, difficulty and INEP skill.
 - **Performance report** with review suggestions and a history shared between the web UI and the CLI.
 - **AI question generator** with Groq, OpenRouter and local Ollama fallback. Generated questions stay in a review queue until a human approves them.
-- **Quality gates**: 332 tests, 77.7% coverage, Ruff, mypy, Bandit and `pip-audit` on Python 3.11, 3.12 and 3.13.
+- **Quality gates**: 377 tests, 78.13% coverage, Ruff, mypy, Bandit and `pip-audit` on Python 3.11, 3.12 and 3.13.
 
 ## Try it in 30 seconds
 
@@ -60,6 +60,10 @@ The web UI runs only on your machine and needs no account.
 |:---:|:---:|:---:|
 | <img src="docs/assets/novo-simulado.png" width="280" alt="Exam builder form"> | <img src="docs/assets/feedback.png" width="280" alt="Instant feedback with explanation"> | <img src="docs/assets/relatorio.png" width="280" alt="Performance report by area, difficulty and skill"> |
 
+| Question bank |
+|:---:|
+| <img src="docs/assets/banco.png" width="560" alt="Question bank screen with search, year, area and difficulty filters, and INEP skill coverage"> |
+
 Active exam sessions are stored in `data/user/sessoes_ativas/` for up to 6 hours and can be resumed from the home page, even after a server restart. History is written to `data/user/historico.jsonl` and is never committed.
 
 ## AI generation
@@ -97,7 +101,16 @@ Docker is optional; the Python setup above is the main path. If you want to try 
 docker compose up --build
 ```
 
-Architecture and request flow: [docs/ARQUITETURA.md](docs/ARQUITETURA.md). Roadmap: [ROADMAP.md](ROADMAP.md). Portuguese documentation: [README.md](README.md).
+To use the Ollama running on the host from inside the container:
+
+```bash
+ollama pull qwen3:8b
+LLM_PROVIDER=ollama OLLAMA_BASE_URL=http://host.docker.internal:11434 docker compose up --build
+```
+
+The Compose file declares `host.docker.internal` in `extra_hosts`, so the name also works on Linux. If the connection is refused, configure Ollama to listen outside loopback (`OLLAMA_HOST=0.0.0.0:11434`) and restart it; do this only on a trusted network. On PowerShell, set the variables with `$env:LLM_PROVIDER="ollama"` and `$env:OLLAMA_BASE_URL="http://host.docker.internal:11434"` before `docker compose up --build`.
+
+Architecture and request flow: [docs/ARQUITETURA.md](docs/ARQUITETURA.md). Case study: [docs/ESTUDO-DE-CASO.md](docs/ESTUDO-DE-CASO.md). Roadmap: [ROADMAP.md](ROADMAP.md). Portuguese documentation: [README.md](README.md).
 
 ## Limitations
 

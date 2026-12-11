@@ -178,6 +178,35 @@ preencha `GROQ_API_KEY` no `.env`; o Compose lê esse arquivo automaticamente.
 O fallback Ollama não roda dentro do container por padrão; use o Ollama no host
 ou a execução local sem Docker.
 
+### Usando o Ollama do host com Docker
+
+O container não inclui o Ollama. Se você já usa o Ollama no host, baixe o
+modelo e aponte o container para o serviço do host:
+
+```bash
+ollama pull qwen3:8b
+```
+
+No PowerShell:
+
+```powershell
+$env:LLM_PROVIDER="ollama"
+$env:OLLAMA_BASE_URL="http://host.docker.internal:11434"
+docker compose up --build
+```
+
+No Linux ou macOS:
+
+```bash
+LLM_PROVIDER=ollama OLLAMA_BASE_URL=http://host.docker.internal:11434 docker compose up --build
+```
+
+O Compose declara `host.docker.internal` em `extra_hosts`, então o nome também
+funciona no Linux. Se a conexão for recusada, configure o Ollama para escutar
+fora do loopback (`OLLAMA_HOST=0.0.0.0:11434`) e reinicie o serviço; faça isso
+apenas em uma rede confiável. O modelo precisa estar baixado no host. `qwen3:8b`
+é o padrão; `qwen3:4b` é uma alternativa para máquinas com menos RAM.
+
 ## Interface web
 
 A interface web é a forma mais confortável de usar o projeto. Ela roda apenas no seu computador, em `http://127.0.0.1:5000`, e não exige cadastro.
@@ -208,6 +237,10 @@ O que dá para fazer na interface:
 | Montar simulado | Correção imediata | Relatório |
 |:---:|:---:|:---:|
 | <img src="docs/assets/novo-simulado.png" width="280" alt="Formulário de montagem do simulado"> | <img src="docs/assets/feedback.png" width="280" alt="Correção imediata com explicação"> | <img src="docs/assets/relatorio.png" width="280" alt="Relatório de desempenho por área, nível e habilidade"> |
+
+| Banco de questões |
+|:---:|
+| <img src="docs/assets/banco.png" width="560" alt="Tela do banco de questões com busca, filtros de ano, área e nível e cobertura de habilidades do INEP"> |
 
 As capturas usam o modo demonstração; o relatório completo também mostra
 habilidades do INEP quando o ano tem classificação.
@@ -356,7 +389,7 @@ python -m pytest -q
 
 Os testes cobrem schema, conversão de API, dados do ENEM, microdados do INEP, simulado no terminal, gerador de questões e interface web (com fixtures simuladas, sem depender de Ollama ou de chave do Groq).
 
-Atualmente são 332 testes, 77,7% de cobertura, `mypy` e Ruff no CI, além de Bandit e `pip-audit`.
+Atualmente são 377 testes, 78,13% de cobertura, `mypy` e Ruff no CI, além de Bandit e `pip-audit`.
 
 Testes de desenvolvimento adicionais usam `requirements-dev.txt`:
 
@@ -401,6 +434,7 @@ pytest -q --cov=src --cov-report=term-missing
 - [Como rodar a avaliação do gerador](evals/COMO_RODAR.md)
 - [Modelos locais e hardware](docs/MODELOS.md)
 - [Resultados dos benchmarks](evals/resultados.md)
+- [Estudo de caso: decisões e trade-offs](docs/ESTUDO-DE-CASO.md)
 - [Guia de demonstração](docs/demo.md)
 - [Guia de estudo do projeto](GUIA_ESTUDO.md)
 - [Histórico de versões](CHANGELOG.md)

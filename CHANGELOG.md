@@ -4,6 +4,38 @@ Todas as mudanças relevantes deste projeto são registradas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
 versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- **`python -m src.web` com argumentos:** o módulo aceita `--host`, `--port`,
+  `--sem-navegador` e `--demo`, com os mesmos padrões do comando `web` da CLI.
+  Testes cobrem o parser e o repasse para `executar()`.
+- **Estudo de caso:** `docs/ESTUDO-DE-CASO.md` explica problema, arquitetura,
+  a decisão de não usar IA na correção, trade-offs e o que seria feito diferente.
+- **Galeria do README:** a tela do banco de questões entrou nas versões em
+  português e inglês, com `alt` descritivo.
+- **Ollama no Docker:** o Compose aceita `OLLAMA_BASE_URL` e `LLM_MODEL` e
+  declara `host.docker.internal`; o README documenta o fluxo com o Ollama do
+  host.
+- **Testes de formatação web:** casos de URL de imagem, escape de HTML,
+  negrito, marcador de imagem, datas e durações, incluindo entradas inválidas.
+
+### Corrigido
+
+- `formatar_duracao` não estoura mais `OverflowError` com valores como `inf`;
+  entradas não finitas retornam `00:00`.
+
+### Alterado
+
+- Contagens de testes e cobertura atualizadas para 377 testes e 78,13% no
+  README, README.en, CONTRIBUTING e docs/DECISOES.
+
+### Verificação
+
+- 377 testes, 78,13% de cobertura, Ruff e mypy limpos. O Docker não foi
+  executado nesta máquina; a validação de Compose e build continua no CI.
+
 ## [0.2.1] - 2026-12-09
 
 ### Adicionado

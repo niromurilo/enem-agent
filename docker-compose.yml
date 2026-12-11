@@ -10,6 +10,10 @@ services:
       GROQ_MODEL: "${GROQ_MODEL:-openai/gpt-oss-120b}"
       OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:-}"
       OPENROUTER_MODEL: "${OPENROUTER_MODEL:-nvidia/nemotron-3-ultra-550b-a55b:free}"
+      OLLAMA_BASE_URL: "${OLLAMA_BASE_URL:-http://host.docker.internal:11434}"
+      LLM_MODEL: "${LLM_MODEL:-qwen3:8b}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./data/processed:/app/data/processed:ro
       - enem-user:/app/data/user
