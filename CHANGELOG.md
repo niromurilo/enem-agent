@@ -30,6 +30,8 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 - Contagens de testes e cobertura atualizadas para 377 testes e 78,13% no
   README, README.en, CONTRIBUTING e docs/DECISOES.
+- CI atualizada para `actions/checkout@v5` e `actions/setup-python@v6`, que
+  rodam em Node.js 24 e eliminam o aviso de depreciação do Node.js 20.
 
 ### Verificação
 
