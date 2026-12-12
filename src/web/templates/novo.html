@@ -177,12 +177,12 @@
     <div class="card card-resumo">
       <span class="sobrescrito">Resumo</span>
       <div class="resumo-numero">
-        <strong id="contagem-total">{{ opcoes.stats.total|numero_br }}</strong>
+        <strong id="contagem-total" aria-live="polite">{{ opcoes.stats.total|numero_br }}</strong>
         <span>questões disponíveis</span>
       </div>
       <div class="resumo-linha">
         <span>{{ icone('relogio', 17) }} Tempo estimado</span>
-        <strong id="tempo-estimado">—</strong>
+        <strong id="tempo-estimado" aria-live="polite">—</strong>
       </div>
       <div class="resumo-linha">
         <span>{{ icone('lista', 17) }} Você vai responder</span>
