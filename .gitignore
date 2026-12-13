@@ -95,6 +95,7 @@ dataset_*.csv
 # IDE
 .vscode/
 .idea/
+.codegraph/
 *.swp
 *.swo
 *~
