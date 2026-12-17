@@ -389,7 +389,7 @@ python -m pytest -q
 
 Os testes cobrem schema, conversão de API, dados do ENEM, microdados do INEP, simulado no terminal, gerador de questões e interface web (com fixtures simuladas, sem depender de Ollama ou de chave do Groq).
 
-Atualmente são 377 testes, 78,13% de cobertura, `mypy` e Ruff no CI, além de Bandit e `pip-audit`.
+Atualmente são 401 testes, 78,38% de cobertura, `mypy` e Ruff no CI, além de Bandit e `pip-audit`.
 
 Testes de desenvolvimento adicionais usam `requirements-dev.txt`:
 

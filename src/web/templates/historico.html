@@ -17,6 +17,31 @@
   <a class="botao botao-primario" href="{{ url_for('rotas.novo_simulado') }}">{{ icone('mais', 17) }} Novo simulado</a>
 </div>
 
+{% if not modo_demo %}
+  <section class="card card-secao">
+    <div class="card-cabecalho">
+      <h2>Histórico</h2>
+    </div>
+    <div class="acoes-export-import">
+      <a class="botao botao-secundario" href="{{ url_for('rotas.exportar_historico') }}" download>
+        {{ icone('imprimir', 17) }} Exportar JSON
+      </a>
+
+      <form method="post" action="{{ url_for('rotas.importar_historico') }}" enctype="multipart/form-data">
+        <label class="sr-only" for="arquivo-historico">Importar histórico JSON</label>
+        <input type="file" id="arquivo-historico" name="arquivo" accept=".json,application/json" required>
+        <button class="botao botao-primario" type="submit">
+          {{ icone('mais', 17) }} Importar JSON
+        </button>
+      </form>
+
+      <p class="texto-suave">
+        A importação mescla os registros sem duplicar e mantém seu histórico atual.
+      </p>
+    </div>
+  </section>
+{% endif %}
+
 {% if sessoes %}
   <section class="card evolucao-card">
     <div class="evolucao-topo">

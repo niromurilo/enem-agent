@@ -64,7 +64,17 @@
     document.addEventListener("keydown", (evento) => {
       if (evento.ctrlKey || evento.metaKey || evento.altKey) return;
       const alvo = evento.target;
-      if (alvo && ["INPUT", "TEXTAREA", "SELECT", "A", "BUTTON"].includes(alvo.tagName)) return;
+      // Ignorar atalhos quando o foco está em campos de texto ou controles,
+      // exceto rádios do próprio formulário de resposta.
+      const isRadioInForm =
+        alvo && alvo.tagName === "INPUT" && alvo.type === "radio" && alvo.form === formResposta;
+      if (
+        !isRadioInForm &&
+        alvo &&
+        ["INPUT", "TEXTAREA", "SELECT", "A", "BUTTON"].includes(alvo.tagName)
+      ) {
+        return;
+      }
       const letra = evento.key.toUpperCase();
       if (["A", "B", "C", "D", "E"].includes(letra)) {
         const opcao = opcoes.find((item) => item.value === letra);
@@ -74,8 +84,11 @@
           evento.preventDefault();
         }
       }
-      if (evento.key === "Enter" && botao && !botao.disabled) {
-        formResposta.requestSubmit();
+      if (evento.key === "Enter") {
+        // Enter submete o formulário de resposta (próxima etapa ou confirmação)
+        if (formResposta && formResposta.contains(alvo)) {
+          formResposta.requestSubmit();
+        }
       }
     });
   }

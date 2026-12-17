@@ -16,7 +16,7 @@
       <span id="cronometro-valor">{{ formatar_duracao(feedback.tempo_s if feedback else sessao.tempo_decorrido) }}</span>
     </span>
   </div>
-  <div class="barra barra-progresso" role="progressbar" aria-valuenow="{{ progresso }}" aria-valuemin="0" aria-valuemax="100">
+  <div class="barra barra-progresso" role="progressbar" aria-label="Progresso do simulado" aria-valuenow="{{ progresso }}" aria-valuemin="0" aria-valuemax="100">
     <i style="--valor: {{ progresso }}%"></i>
   </div>
 </div>

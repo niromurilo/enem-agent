@@ -18,7 +18,7 @@ A study agent for Brazil's ENEM exam with a local web interface, a terminal quiz
 - **Terminal quiz** with filters for year, area, difficulty and INEP skill.
 - **Performance report** with review suggestions and a history shared between the web UI and the CLI.
 - **AI question generator** with Groq, OpenRouter and local Ollama fallback. Generated questions stay in a review queue until a human approves them.
-- **Quality gates**: 377 tests, 78.13% coverage, Ruff, mypy, Bandit and `pip-audit` on Python 3.11, 3.12 and 3.13.
+- **Quality gates**: 401 tests, 78.38% coverage, Ruff, mypy, Bandit and `pip-audit` on Python 3.11, 3.12 and 3.13.
 
 ## Try it in 30 seconds
 
@@ -125,6 +125,6 @@ Built by **Murilo Santos (Niro)**.
 
 ## Privacy and license
 
-The web server listens on `127.0.0.1`, keeps sessions in memory and has no telemetry. Groq and OpenRouter receive the source text sent for generation; Ollama keeps everything local. Do not paste personal or sensitive data into the generator.
+The web server listens on `127.0.0.1`, keeps in-progress sessions as snapshots in `data/user/sessoes_ativas/` for 6 hours so they can be resumed after a restart, and has no telemetry. Groq and OpenRouter receive the source text sent for generation; Ollama keeps everything local. Do not paste personal or sensitive data into the generator.
 
 Independent project, not affiliated with INEP/MEC. MIT License.

@@ -4,10 +4,18 @@ Todas as mudanças relevantes deste projeto são registradas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
 versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [0.3.0] - 2026-12-17
 
 ### Adicionado
 
+- **Exportar/importar histórico:** a página `/historico` (fora do modo demo)
+  exporta em JSON (`formato: enem-agent/historico`, versão 1) e importa um
+  arquivo com validação de campos, limite de 50.000 registros, mescla sem
+  duplicar por `(sessao_id, id_questao, data)` e escrita atômica.
+- **Atalhos de teclado:** A–E selecionam alternativas e Enter envia a resposta
+  no simulado, sem sequestrar atalhos em campos de texto e controles.
+- **Acessibilidade:** `aria-label` no progresso, `aria-live` nos campos
+  dinâmicos e foco visível.
 - **`python -m src.web` com argumentos:** o módulo aceita `--host`, `--port`,
   `--sem-navegador` e `--demo`, com os mesmos padrões do comando `web` da CLI.
   Testes cobrem o parser e o repasse para `executar()`.
@@ -28,15 +36,16 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Alterado
 
-- Contagens de testes e cobertura atualizadas para 377 testes e 78,13% no
-  README, README.en, CONTRIBUTING e docs/DECISOES.
+- Contagens de testes e cobertura atualizadas para 401 testes e 78,38% no
+  README, README.en, CONTRIBUTING, docs/DECISOES e docs/ESTUDO-DE-CASO.
 - CI atualizada para `actions/checkout@v5` e `actions/setup-python@v6`, que
   rodam em Node.js 24 e eliminam o aviso de depreciação do Node.js 20.
 
 ### Verificação
 
-- 377 testes, 78,13% de cobertura, Ruff e mypy limpos. O Docker não foi
-  executado nesta máquina; a validação de Compose e build continua no CI.
+- 401 testes (5 de Ollama desselecionados), 78,38% de cobertura, Ruff e mypy
+  limpos. O Docker não foi executado nesta máquina; a validação de Compose e
+  build continua no CI.
 
 ## [0.2.1] - 2026-12-09
 

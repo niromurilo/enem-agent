@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
+import math
+import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -14,6 +17,11 @@ from src.web.formatacao import formatar_data_hora
 
 LIMIAR_SEQUENCIA = 60.0
 LIMITE_EVOLUCAO = 10
+LIMITE_REGISTROS = 50_000
+CAMPOS_OBRIGATORIOS = frozenset({"sessao_id", "id_questao", "data", "correto"})
+CAMPOS_TEXTO_OPCIONAL = frozenset(
+    {"area", "nivel", "habilidade", "resposta", "tipo_erro"}
+)
 
 
 def _numero(valor: Any) -> float:
@@ -89,14 +97,14 @@ def _sequencia(sessoes: list[dict[str, Any]]) -> int:
     return total
 
 
-def _arquivo_historico(caminho: Path | None = None) -> Path:
+def _arquivo_historico(caminho: Path | str | None = None) -> Path:
     """Escolhe o arquivo de historico da requisicao atual.
 
     No modo demonstracao usa um seed versionado, sem misturar o historico
     real do usuario. Fora dele, mantem o arquivo local padrao.
     """
     if caminho is not None:
-        return caminho
+        return Path(caminho)
     if has_app_context():
         seed = current_app.config.get("ENEM_HISTORICO_SEED")
         if seed:
@@ -104,18 +112,19 @@ def _arquivo_historico(caminho: Path | None = None) -> Path:
     return quiz_mod.HISTORICO_FILE
 
 
-def _carregar_grupos(caminho: Path | None = None) -> dict[str, dict[str, Any]]:
-    """Agrupa os registros de ``historico.jsonl`` por sessao.
+def ler_registros(caminho: Path | str | None = None) -> list[dict[str, Any]]:
+    """Lê registros de um arquivo JSONL, ignorando linhas vazias/inválidos.
 
-    Sessoes da interface web possuem ``sessao_id``. Sessoes antigas da CLI
-    nao possuem, entao sao agrupadas pelo minuto do registro (a CLI grava
-    todas as respostas com o mesmo carimbo de data/hora).
+    Reutiliza ``_arquivo_historico(caminho)``. Ignora linhas vazias,
+    JSON inválido e itens que não sejam dicionário. Retorna a lista de
+    registros na ordem do arquivo.
+
+    O parâmetro ``caminho`` aceita ``None``, ``str`` ou ``Path``.
     """
     arquivo = _arquivo_historico(caminho)
     if not arquivo.exists():
-        return {}
-
-    grupos: dict[str, dict[str, Any]] = {}
+        return []
+    registros: list[dict[str, Any]] = []
     try:
         with open(arquivo, encoding="utf-8") as historico:
             for linha in historico:
@@ -126,51 +135,62 @@ def _carregar_grupos(caminho: Path | None = None) -> dict[str, dict[str, Any]]:
                     registro = json.loads(linha)
                 except json.JSONDecodeError:
                     continue
-                if not isinstance(registro, dict):
-                    continue
-
-                data = str(registro.get("data") or "")
-                chave = str(registro.get("sessao_id") or f"cli-{data[:16]}")
-                grupo = grupos.setdefault(
-                    chave,
-                    {
-                        "id": chave,
-                        "origem": "web" if registro.get("sessao_id") else "terminal",
-                        "data": data,
-                        "total": 0,
-                        "acertos": 0,
-                        "tempo_total": 0.0,
-                        "tempos": 0,
-                        "areas": {},
-                        "tipos_erro": {},
-                        "registros": [],
-                    },
-                )
-                grupo["registros"].append(registro)
-                if data and (not grupo["data"] or data < grupo["data"]):
-                    grupo["data"] = data
-                grupo["total"] += 1
-                if registro.get("correto"):
-                    grupo["acertos"] += 1
-                if registro.get("tempo_s") is not None:
-                    grupo["tempo_total"] += _numero(registro.get("tempo_s"))
-                    grupo["tempos"] += 1
-
-                area = str(registro.get("area") or "Área não informada")
-                dados_area = grupo["areas"].setdefault(
-                    area, {"total": 0, "acertos": 0}
-                )
-                dados_area["total"] += 1
-                if registro.get("correto"):
-                    dados_area["acertos"] += 1
-
-                tipo = registro.get("tipo_erro")
-                if tipo:
-                    grupo["tipos_erro"][str(tipo)] = (
-                        grupo["tipos_erro"].get(str(tipo), 0) + 1
-                    )
+                if isinstance(registro, dict):
+                    registros.append(registro)
     except OSError:
-        return {}
+        return []
+    return registros
+
+
+def _carregar_grupos(caminho: Path | str | None = None) -> dict[str, dict[str, Any]]:
+    """Agrupa os registros de ``historico.jsonl`` por sessao.
+
+    Sessoes da interface web possuem ``sessao_id``. Sessoes antigas da CLI
+    nao possuem, entao sao agrupadas pelo minuto do registro (a CLI grava
+    todas as respostas com o mesmo carimbo de data/hora).
+    """
+    grupos: dict[str, dict[str, Any]] = {}
+    for registro in ler_registros(caminho):
+        data = str(registro.get("data") or "")
+        chave = str(registro.get("sessao_id") or f"cli-{data[:16]}")
+        grupo = grupos.setdefault(
+            chave,
+            {
+                "id": chave,
+                "origem": "web" if registro.get("sessao_id") else "terminal",
+                "data": data,
+                "total": 0,
+                "acertos": 0,
+                "tempo_total": 0.0,
+                "tempos": 0,
+                "areas": {},
+                "tipos_erro": {},
+                "registros": [],
+            },
+        )
+        grupo["registros"].append(registro)
+        if data and (not grupo["data"] or data < grupo["data"]):
+            grupo["data"] = data
+        grupo["total"] += 1
+        if registro.get("correto"):
+            grupo["acertos"] += 1
+        if registro.get("tempo_s") is not None:
+            grupo["tempo_total"] += _numero(registro.get("tempo_s"))
+            grupo["tempos"] += 1
+
+        area = str(registro.get("area") or "Área não informada")
+        dados_area = grupo["areas"].setdefault(
+            area, {"total": 0, "acertos": 0}
+        )
+        dados_area["total"] += 1
+        if registro.get("correto"):
+            dados_area["acertos"] += 1
+
+        tipo = registro.get("tipo_erro")
+        if tipo:
+            grupo["tipos_erro"][str(tipo)] = (
+                grupo["tipos_erro"].get(str(tipo), 0) + 1
+            )
 
     return grupos
 
@@ -190,7 +210,7 @@ def _finalizar_grupo(grupo: dict[str, Any]) -> None:
 
 def carregar_historico(
     limite: int = 50,
-    caminho: Path | None = None,
+    caminho: Path | str | None = None,
 ) -> list[dict[str, Any]]:
     """Retorna as sessoes do historico, mais recentes primeiro."""
     grupos = _carregar_grupos(caminho)
@@ -203,7 +223,7 @@ def carregar_historico(
 
 def carregar_sessao_historico(
     historico_id: str,
-    caminho: Path | None = None,
+    caminho: Path | str | None = None,
 ) -> dict[str, Any] | None:
     """Busca uma sessao especifica no historico persistido."""
     grupo = _carregar_grupos(caminho).get(historico_id)
@@ -262,3 +282,151 @@ def montar_evolucao(
         "streak": _sequencia(sessoes),
         "total": total_sessoes,
     }
+
+
+def _campo_valido(campo: str, valor: object) -> bool:
+    """Confere o tipo de um campo conhecido do histórico."""
+    if campo == "sessao_id":
+        return valor is None or isinstance(valor, str)
+    if campo in {"id_questao", "data"}:
+        return isinstance(valor, str) and bool(valor)
+    if campo in {"correto", "chute"}:
+        return isinstance(valor, bool)
+    if campo in CAMPOS_TEXTO_OPCIONAL:
+        return valor is None or isinstance(valor, str)
+    if campo == "ano":
+        return valor is None or (isinstance(valor, int) and not isinstance(valor, bool))
+    if campo == "tempo_s":
+        return valor is None or (
+            isinstance(valor, (int, float))
+            and not isinstance(valor, bool)
+            and math.isfinite(valor)
+        )
+    return True
+
+
+def validar_registros(dados: object) -> tuple[list[dict[str, Any]], int]:
+    """Valida e filtra dados de historico.
+
+    Aceita objeto com chave ``registros`` ou lista pura. Rejeita com
+    ValueError se a estrutura for inválida. Exige os campos obrigatórios,
+    confere o tipo dos campos conhecidos e descarta itens inválidos.
+    Limita a 50.000 registros.
+
+    Returns:
+        tuple de (lista de registros válidos, contagem de itens rejeitados).
+    """
+    if isinstance(dados, dict):
+        if "registros" not in dados:
+            raise ValueError("Objeto deve conter chave 'registros'.")
+        registros = dados["registros"]
+    elif isinstance(dados, list):
+        registros = dados
+    else:
+        raise ValueError("Dados devem ser lista ou dicionário com chave 'registros'.")
+
+    if not isinstance(registros, list):
+        raise ValueError("Registros deve ser uma lista.")
+
+    ignorados_excedente = 0
+    if len(registros) > LIMITE_REGISTROS:
+        registros_a_validar = registros[:LIMITE_REGISTROS]
+        ignorados_excedente = len(registros) - LIMITE_REGISTROS
+    else:
+        registros_a_validar = registros
+
+    validos: list[dict[str, Any]] = []
+    ignorados = 0
+
+    for registro in registros_a_validar:
+        if not isinstance(registro, dict):
+            ignorados += 1
+            continue
+        if any(campo not in registro for campo in CAMPOS_OBRIGATORIOS):
+            ignorados += 1
+            continue
+        if any(
+            not _campo_valido(campo, valor)
+            for campo, valor in registro.items()
+        ):
+            ignorados += 1
+            continue
+        validos.append(registro)
+
+    total_ignorados = ignorados + ignorados_excedente
+    return validos, total_ignorados
+
+
+def mesclar_registros(
+    existentes: list[dict[str, Any]], novos: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], int]:
+    """Remove duplicados usando a chave (sessao_id, id_questao, data).
+
+    Remove duplicados tanto em existentes quanto em novos.
+    Preserva a ordem: primeiros os unicos existentes, depois os novos sem
+    duplicidade. Devolve (mesclados, quantidade_ignorada).
+    """
+    # Deduplica existentes, mantendo apenas a primeira ocorrencia de cada chave
+    chaves_vistas: set[tuple] = set()
+    existentes_unicos: list[dict[str, Any]] = []
+    for reg in existentes:
+        chave = (
+            str(reg.get("sessao_id", "")),
+            str(reg.get("id_questao", "")),
+            str(reg.get("data", "")),
+        )
+        if chave not in chaves_vistas:
+            chaves_vistas.add(chave)
+            existentes_unicos.append(reg)
+
+    mesclados: list[dict] = list(existentes_unicos)
+    ignorados = 0
+
+    for novo in novos:
+        chave = (
+            str(novo.get("sessao_id", "")),
+            str(novo.get("id_questao", "")),
+            str(novo.get("data", "")),
+        )
+        if chave in chaves_vistas:
+            ignorados += 1
+        else:
+            mesclados.append(novo)
+            chaves_vistas.add(chave)
+
+    return mesclados, ignorados
+
+
+def montar_exportacao(registros: list[dict[str, Any]]) -> dict[str, Any]:
+    """Monta o envelope JSON de exportacao do historico."""
+    return {
+        "formato": "enem-agent/historico",
+        "versao": 1,
+        "exportado_em": datetime.now().isoformat(timespec="seconds"),
+        "total": len(registros),
+        "registros": registros,
+    }
+
+
+def gravar_registros(registros: list[dict[str, Any]], caminho: Path | str | None = None) -> Path:
+    """Escreve os registros no arquivo JSONL de forma atômica.
+
+    Usa arquivo temporário no mesmo diretório + Path.replace.
+    json.dumps(..., ensure_ascii=False) + "\\n", encoding utf-8.
+    Cria diretório pai se necessário.
+    """
+    arquivo = _arquivo_historico(caminho)
+    arquivo.parent.mkdir(parents=True, exist_ok=True)
+
+    # Arquivo temporário no mesmo diretório usando nome único
+    nome_temporario = arquivo.parent / f".{arquivo.name}.{uuid.uuid4()}.tmp"
+    try:
+        with open(nome_temporario, "w", encoding="utf-8") as dest:
+            for registro in registros:
+                dest.write(json.dumps(registro, ensure_ascii=False) + "\n")
+        nome_temporario.replace(arquivo)
+    except Exception:
+        with contextlib.suppress(OSError):
+            nome_temporario.unlink(missing_ok=True)
+        raise
+    return arquivo
