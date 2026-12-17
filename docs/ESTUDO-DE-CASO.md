@@ -115,7 +115,7 @@ multi-usuário nem um banco de produção.
 
 ## Qualidade e segurança
 
-- **377 testes** e **78,13% de cobertura** com `pytest`, incluindo CLI, web,
+- **401 testes** e **78,38% de cobertura** com `pytest`, incluindo CLI, web,
   demo, relatório e cliente de IA com fixtures simuladas.
 - **CI** em Python 3.11, 3.12 e 3.13 com Ruff, mypy, cobertura mínima de 70%,
   Bandit e `pip-audit`; a imagem Docker também é construída no CI.
