@@ -3,8 +3,8 @@
 Inspirado nos padroes da Anthropic:
 - Orchestrator-Workers: o orquestrador (codigo Python) decide a ordem,
   delega para workers (gerador, validador) e sintetiza o resultado.
-- Evaluator-Optimizer: o gerador cria, o validador avalia e devolve feedback,
-  o gerador corrige, repete ate aprovar ou estourar o limite.
+- Evaluator-Optimizer: o gerador cria, o validador de regras avalia e devolve
+  feedback, o gerador corrige, repete ate aprovar ou estourar o limite.
 - Human-in-the-Loop: questoes geradas so entram no simulado apos aprovacao
   humana (status aprovada_humana).
 
@@ -29,16 +29,10 @@ from src.loop_agent.estado import (
     remover_trava,
     salvar_estado,
 )
-from src.loop_agent.llm import chamar_llm_json, chamar_llm_texto
+from src.loop_agent.llm import chamar_llm_texto
 from src.loop_agent.validador import validar_questao
 
 CONFIG_FILE = Path(__file__).resolve().parent.parent.parent / "config.json"
-
-SISTEMA_VALIDADOR = (
-    "Voce resolve questoes do ENEM. Leia o enunciado e as alternativas "
-    "ABAIXO, sem ver o gabarito. Responda com a letra da alternativa "
-    "correta (A a E) e uma justificativa curta de ate 2 frases."
-)
 
 CONFIG_PADRAO: dict[str, Any] = {
     "modelo": "qwen3:8b",
@@ -303,12 +297,10 @@ def orquestrar(
                 ),
             )
 
-            # 2. VALIDADOR (regras + IA sem gabarito)
-            aprovado, problemas, _justificativa = validar_questao(
+            # 2. VALIDADOR (regras em codigo puro)
+            aprovado, problemas = validar_questao(
                 questao=questao,
                 estado=estado,
-                chamar_llm_json=chamar_llm_fn or chamar_llm_json,
-                sistema_validador=SISTEMA_VALIDADOR,
             )
 
             if not aprovado:

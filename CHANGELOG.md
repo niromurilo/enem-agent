@@ -14,6 +14,13 @@ versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
   tags HTML entrem na página; URLs fora de `https://enem.dev` seguem
   descartadas.
 
+### Alterado
+
+- **Validação de questões geradas:** removido o validador por IA
+  (`avaliar_com_ia`), um stub que sempre aprovava e não resolvia a questão, e o
+  contrato `Parecer`. A validação automática agora usa apenas as regras de
+  código; a aprovação final continua humana.
+
 ## [0.3.0] - 2026-12-17
 
 ### Adicionado

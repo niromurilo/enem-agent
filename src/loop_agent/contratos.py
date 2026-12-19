@@ -32,22 +32,6 @@ class Tarefa(BaseModel):
     meta_aprovadas: int = 1
 
 
-class Parecer(BaseModel):
-    """Avaliacao do validador sobre uma questao gerada."""
-
-    aprovado: bool
-    problemas: list[str] = Field(default_factory=list)
-    justificativa: str = Field(min_length=1)
-
-    @model_validator(mode="after")
-    def _validar_coerencia(self) -> Self:
-        if self.aprovado and self.problemas:
-            raise ValueError("parecer aprovado nao pode conter problemas")
-        if not self.aprovado and not self.problemas:
-            raise ValueError("parecer reprovado precisa listar ao menos um problema")
-        return self
-
-
 class Resultado(BaseModel):
     """Resultado de execucao de uma tarefa ou ciclo."""
 

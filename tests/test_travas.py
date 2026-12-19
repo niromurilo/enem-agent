@@ -92,11 +92,11 @@ def _gerador_sucesso(chamadas: list[str] | None = None, ao_gerar=None):
     return fn
 
 
-def _validar_ok(questao, estado, chamar_llm_json, sistema_validador):
-    return True, [], "OK"
+def _validar_ok(questao, estado):
+    return True, []
 
 
-def _validar_nao_deveria_ser_chamado(questao, estado, chamar_llm_json, sistema_validador):
+def _validar_nao_deveria_ser_chamado(questao, estado):
     raise AssertionError("o validador nao deveria ser chamado depois do parar.flag")
 
 

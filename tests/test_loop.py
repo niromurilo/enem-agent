@@ -1,7 +1,7 @@
 """Testes do loop de agentes (inspirado na Anthropic).
 
 Testa:
-- Contratos Pydantic (QuestaoGerada, Parecer, Tarefa, Resultado)
+- Contratos Pydantic (QuestaoGerada, Tarefa, Resultado)
 - Estado compartilhado (ler/salvar, escrita atomica, hashes)
 - Validador de regras (sem IA)
 - Orquestrador com modelo falso (prova que o loop para com lixo)
@@ -14,7 +14,6 @@ import pytest
 from pydantic import ValidationError
 
 from src.loop_agent.contratos import (
-    Parecer,
     QuestaoGerada,
     Resultado,
     Tarefa,
@@ -68,21 +67,6 @@ def test_questao_gerada_gabarito_invalido():
             gabarito="Z",  # invalido
             explicacao="x",
         )
-
-
-def test_parecer_valido():
-    p = Parecer(aprovado=True, problemas=[], justificativa="Confere.")
-    assert p.aprovado is True
-
-
-def test_parecer_aprovado_nao_pode_ter_problemas():
-    with pytest.raises(ValidationError):
-        Parecer(aprovado=True, problemas=["algo errado"], justificativa="Confere.")
-
-
-def test_parecer_reprovado_precisa_de_problemas():
-    with pytest.raises(ValidationError):
-        Parecer(aprovado=False, problemas=[], justificativa="Nao confere.")
 
 
 def test_resultado_valido():
@@ -321,7 +305,7 @@ def test_validar_regras_converte_area_antiga_exatas():
     assert questao["area"] == "Matematica"
 
 
-def test_validar_questao_usa_regras_e_ia_desabilitada():
+def test_validar_questao_usa_regras():
     from src.loop_agent.validador import validar_questao
 
     questao = {
@@ -337,27 +321,21 @@ def test_validar_questao_usa_regras_e_ia_desabilitada():
         "gabarito": "C",
         "area": "Matematica",
     }
-    aprovado, problemas, justificativa = validar_questao(
+    aprovado, problemas = validar_questao(
         questao=questao,
         estado={"hashes_vistos": []},
-        chamar_llm_json=None,
-        sistema_validador="valide",
     )
     assert aprovado is True
     assert problemas == []
-    assert "desabilitado" in justificativa
 
     reprovada = dict(questao)
     reprovada["enunciado"] = "curto"
-    aprovado, problemas, justificativa = validar_questao(
+    aprovado, problemas = validar_questao(
         questao=reprovada,
         estado={"hashes_vistos": []},
-        chamar_llm_json=None,
-        sistema_validador="valide",
     )
     assert aprovado is False
     assert problemas
-    assert justificativa == ""
 
 
 # ---------------------------------------------------------------------------
@@ -397,8 +375,8 @@ def test_orquestrador_loop_para_com_sucesso():
             "_hash": hash_questao("Quanto e 2 + 2? Tamanho suficiente para validacao.", ["2", "3", "4", "5", "6"]),
         }
 
-    def falso_validar(questao, estado, chamar_llm_json, sistema_validador):
-        return True, [], "OK"
+    def falso_validar(questao, estado):
+        return True, []
 
     ork_mod._gerador_mod.gerar_questao_loop = falso_gerar
     ork_mod.validar_questao = falso_validar

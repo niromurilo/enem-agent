@@ -1,16 +1,15 @@
 # Como o agente usa IA (e por que o simulado não “chuta” o gabarito)
 
-Atualizado em 08/12/2026.
+Atualizado em 19/12/2026.
 
 ## Resposta curta
 
 O simulado de questões **oficiais** não pede para a IA descobrir a resposta. O
 gabarito já está no banco e a correção é uma comparação de letras. A IA local
-entra em outros três lugares:
+entra em dois lugares:
 
 1. gerar questões novas (com gabarito e explicação);
-2. escrever a recomendação de estudo no relatório;
-3. no futuro, validar questões geradas — hoje esse validador está desligado.
+2. escrever a recomendação de estudo no relatório.
 
 O eval de acerto de gabarito mede a capacidade do modelo de **resolver** uma
 questão. Isso não é o fluxo de correção do aluno: é um teste da qualidade do
@@ -45,14 +44,15 @@ importação e a validação dos dados oficiais importam.
 - `src/loop_agent/gerador.py` pede ao modelo enunciado, cinco alternativas,
   gabarito, explicação e assunto em uma única chamada.
 - `src/loop_agent/validador.py` valida formato, alternativas, área, tamanho e
-  duplicata. O validador por IA está desabilitado: `avaliar_com_ia` devolve
-  aprovado sem resolver a questão.
+  duplicata com regras em código puro. O validador por IA foi removido em
+  19/12/2026; a decisão final é sempre da revisão humana.
 - A questão recebe `validada_auto` e só entra no simulado depois da aprovação
   humana (`verificada: sim` / `aprovada_humana`).
 
-Ou seja: hoje o gabarito gerado é confiado após as regras de formato. Não há
-uma segunda resolução independente. É justamente esse o risco que o eval de
-acerto ajuda a medir.
+Ou seja: o gabarito gerado é confiado após as regras de formato. Não há uma
+segunda resolução automática; por decisão de 19/12/2026, a validação por IA foi
+removida por ser lenta e sempre aprovar. A revisão humana é a barreira final.
+O eval de acerto ajuda a medir esse risco.
 
 ### Relatório
 
@@ -111,7 +111,7 @@ A ideia de separar **fonte da verdade** (banco) de **interface** (IA) é boa.
 É o que o projeto já faz com as questões oficiais. O caminho seria:
 
 1. gerar questões com um modelo forte, offline, em lotes pequenos;
-2. validar regras + um segundo modelo independente + amostra humana;
+2. validar regras + revisão humana por amostra;
 3. guardar gabarito, explicação e provenance;
 4. deixar a IA local consultar, explicar, dar dicas e acompanhar o aluno;
 5. nunca deixar a IA local mudar a letra do gabarito.
@@ -146,13 +146,10 @@ A ideia de separar **fonte da verdade** (banco) de **interface** (IA) é boa.
 1. Gerar **30–50** questões, não 1.000, com um modelo forte via API com JSON
    schema (ou manualmente, se não houver API).
 2. Validar regras: cinco alternativas, gabarito A–E, tamanho, área, duplicata.
-3. Validar com um segundo modelo, sem ver o gabarito; comparar a letra e a
-   explicação.
-4. Revisar uma amostra humana (por exemplo, 20%) e corrigir ou descartar.
-5. Guardar provenance e status; só entra no simulado o que for aprovado.
-6. Medir: concordância do validador, erros encontrados na revisão, tempo e
-   custo por questão.
-7. Se a qualidade se mantiver, escalar para 100–200 e depois 1.000.
+3. Revisar uma amostra humana (por exemplo, 20%) e corrigir ou descartar.
+4. Guardar provenance e status; só entra no simulado o que for aprovado.
+5. Medir: erros encontrados na revisão, tempo e custo por questão.
+6. Se a qualidade se mantiver, escalar para 100–200 e depois 1.000.
 
 ### Ficha da questão gerada (proposta)
 
@@ -161,7 +158,7 @@ A ideia de separar **fonte da verdade** (banco) de **interface** (IA) é boa.
 - `enunciado`, alternativas, `gabarito`, `explicacao`
 - `area`, `assunto`, `habilidade`, `nivel`
 - `status` (`rascunho`, `validada_auto`, `aprovada_humana`, `descartada`)
-- `validacao` (regras, modelo revisor, concordou, revisão humana)
+- `validacao` (regras, revisão humana)
 - `hash`, `criado_em`, `atualizado_em`
 
 ## Ollama ou vLLM?
@@ -202,7 +199,7 @@ e deixa o modelo seguir o formato pedido nesse arquivo.
 - Geração em lote com API externa é um pipeline **offline, opcional e
   documentado**; o runtime do aluno continua local.
 - Uma eventual retomada só acontece depois de um piloto de 30–50 questões com
-  validação independente e revisão humana, e de uma decisão explícita.
+  validação por regras e revisão humana, e de uma decisão explícita.
 
 ## Próximos passos
 

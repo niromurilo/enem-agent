@@ -98,8 +98,9 @@
   O dicionário persistido continua sendo o formato de armazenamento; o contrato
   é a barreira de entrada. O schema intermediário morto `_QuestaoSaida` foi
   removido.
-- `Parecer` exige coerência: aprovado não pode listar problemas, reprovado
-  precisa listar ao menos um, e a justificativa não pode ser vazia.
+- `Parecer` exigia coerência: aprovado não podia listar problemas, reprovado
+  precisava listar ao menos um, e a justificativa não podia ser vazia. O
+  contrato foi removido em 19/12/2026 junto com o validador por IA (T-038).
 - `Resultado.sucesso` é `True` se e somente se `status == "concluido"`;
   `incompleto`, `bloqueado` e `interrompido` implicam `sucesso=False`.
 - A fila tem um ciclo de vida próprio (`StatusFila`: `pendente`,
@@ -170,12 +171,13 @@
 - O eval de acerto mede a capacidade de **resolução** do modelo, não o fluxo
   de correção do aluno. Ele serve para decidir geração, explicação e validação.
 - Questões geradas: o modelo cria enunciado, alternativas, gabarito e
-  explicação; o validador por IA está desligado e a aprovação humana continua
+  explicação; o validador por IA foi removido em 19/12/2026 (T-038) e a
+  validação automática usa apenas regras de código. A aprovação humana continua
   obrigatória. O risco atual é um gabarito gerado errado passar pelas regras
   de formato.
 - A proposta de banco com 1.000 questões geradas por um modelo mais forte é
   um complemento, não um substituto das questões oficiais. O pipeline deve ser
-  offline, com validação independente e revisão humana por amostragem; a IA
+  offline, com validação por regras e revisão humana por amostragem; a IA
   local apenas consulta, explica e acompanha o aluno.
 - O NotebookLM não é uma API de geração em lote. Qualquer API paga é uma
   exceção explícita ao princípio “local por padrão, grátis” e precisa de teto
@@ -242,6 +244,19 @@
 ## Correção de segurança (19/12/2026)
 
 - **Injeção de HTML na imagem em markdown (T-037):** `renderizar_texto` agora escapa a URL com `html.escape(..., quote=True)` antes de montar o marcador `[IMAGEN:url|alt]`. O filtro `processar_imagens` desfaz o escape com `html.unescape` antes de `url_imagem_segura` validar o host e gerar a URL do proxy; hosts fora de `https://enem.dev` continuam descartados. Coberto por testes de regressão em `tests/test_web_formatacao.py` e `tests/test_web.py` (404 testes na suíte).
+
+## Decisão de 19/12/2026 (T-038)
+
+- O validador por IA de questões geradas (`avaliar_com_ia`) foi **removido**:
+  era um stub que sempre aprovava, não resolvia a questão e só acrescentava
+  custo. O contrato `Parecer`, usado só por ele, também saiu.
+- `validar_questao(questao, estado)` agora executa apenas as regras em código e
+  devolve `(aprovado, problemas)`. O orquestrador não precisa mais receber um
+  cliente de LLM para validar, e a aprovação final continua humana.
+- Discurso do projeto: **validação por regras + revisão humana**, sem prometer
+  um validador por IA.
+- Gate: `401 passed, 5 deselected` (78,31% de cobertura local), Ruff e mypy
+  limpos.
 
 ## Registro de continuidade
 

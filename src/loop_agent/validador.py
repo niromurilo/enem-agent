@@ -1,9 +1,8 @@
 """Validador de questoes geradas.
 
-Inspirado no padrao Evaluator-Optimizer da Anthropic:
-- Validador 1: regras em codigo puro (sem IA) — valida formato, campos, duplicatas.
-- Validador 2: IA resolve a questao SEM ver o gabarito e compara com o gabarito
-  gerado. Permanece desabilitado; a validacao efetiva e feita pelas regras.
+A validacao automatica usa apenas regras em codigo puro: formato, campos,
+duplicatas e coerencia basica. O gabarito gerado nao e resolvido por IA; a
+decisao final e sempre humana.
 
 Quando as regras aprovam, a questao recebe status 'validada_auto'.
 """
@@ -12,7 +11,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.loop_agent.contratos import Parecer
 from src.loop_agent.estado import hash_questao
 from src.texto import normalizar_texto
 
@@ -34,7 +32,7 @@ def _normalizar_area(area: str) -> str:
 
 
 def validar_regras(questao: dict[str, Any], estado: dict[str, Any]) -> list[str]:
-    """Validador 1: regras em codigo puro, sem IA.
+    """Regras em codigo puro, sem IA.
 
     Verifica:
     - 5 alternativas preenchidas e diferentes
@@ -84,44 +82,13 @@ def validar_regras(questao: dict[str, Any], estado: dict[str, Any]) -> list[str]
     return problemas
 
 
-def avaliar_com_ia(
-    _questao: dict[str, Any],
-    _sistema_validador: str,
-    _chamar_llm_json,
-    _tentativas: int = 2,
-) -> Parecer:
-    """Validador 2: IA resolve a questao SEM ver o gabarito.
-
-    Este validador esta desabilitado por decisao do projeto: a validacao
-    automatica usa apenas as regras de codigo do validador 1. Quando for
-    reativado, deve devolver um ``Parecer`` com a alternativa escolhida e a
-    justificativa, para comparacao com o gabarito gerado.
-    """
-    return Parecer(
-        aprovado=True,
-        problemas=[],
-        justificativa="Validador de IA desabilitado - usando apenas regras de codigo.",
-    )
-
-
 def validar_questao(
     questao: dict[str, Any],
     estado: dict[str, Any],
-    chamar_llm_json,
-    sistema_validador: str,
-) -> tuple[bool, list[str], str]:
-    """Executa os dois validadores em sequencia.
+) -> tuple[bool, list[str]]:
+    """Executa a validacao por regras.
 
-    Retorna (aprovado, problemas, justificativa).
+    Retorna (aprovado, problemas). A aprovacao final e humana.
     """
-    # Validador 1: regras em codigo puro
-    problemas_regras = validar_regras(questao, estado)
-    if problemas_regras:
-        return False, problemas_regras, ""
-
-    # Validador 2: IA resolvendo sem ver o gabarito
-    parecer = avaliar_com_ia(questao, sistema_validador, chamar_llm_json)
-    if not parecer.aprovado:
-        return False, parecer.problemas, parecer.justificativa
-
-    return True, [], parecer.justificativa
+    problemas = validar_regras(questao, estado)
+    return not problemas, problemas
