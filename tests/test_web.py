@@ -910,6 +910,31 @@ def test_relatorio_historico_tolera_tempo_invalido(cliente):
     assert "Seu relatório de desempenho" in resposta.get_data(as_text=True)
 
 
+def test_filtro_processar_imagens_desfaz_escape_da_url(app):
+    from src.web.formatacao import renderizar_texto
+
+    with app.test_request_context():
+        filtro = app.jinja_env.filters["processar_imagens"]
+        saida = str(
+            filtro(
+                renderizar_texto(
+                    "![ok](https://enem.dev/a.png?x=1&y=2)"
+                )
+            )
+        )
+        assert "/imagem-proxy?url=" in saida
+        assert "a.png" in saida
+        assert "x%3D1%26y%3D2" in saida
+        assert "amp;" not in saida
+
+        maliciosa = str(
+            filtro(
+                renderizar_texto("![x](https://evil.test/<svg/onload=x>)")
+            )
+        )
+        assert maliciosa == ""
+
+
 def test_url_de_imagem_segura():
     from src.web.formatacao import imagens_da_questao, url_imagem_segura
 

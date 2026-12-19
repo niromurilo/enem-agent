@@ -57,6 +57,19 @@ def test_renderizar_texto_usa_alt_padrao_para_imagem_sem_texto():
     )
 
 
+def test_renderizar_texto_escapa_url_de_imagem():
+    entrada = "![x](https://a.b/<svg/onload=x>)"
+    assert str(renderizar_texto(entrada)) == (
+        "[IMAGEN:https://a.b/&lt;svg/onload=x&gt;|x]"
+    )
+
+
+def test_renderizar_texto_nao_deixa_tag_html_na_url_de_imagem():
+    saida = str(renderizar_texto("![x](https://a.b/<svg/onload=alert(1)>)"))
+    assert "<svg" not in saida
+    assert "&lt;svg/onload=alert(1" in saida
+
+
 def test_renderizar_texto_nao_converte_imagem_sem_https():
     entrada = "![x](http://enem.dev/a.png)"
     assert str(renderizar_texto(entrada)) == entrada
