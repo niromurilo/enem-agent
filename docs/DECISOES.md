@@ -239,6 +239,10 @@
 - **Fallback real (07/12/2026):** `chamar_llm_json` e `chamar_llm_texto` percorrem Groq → OpenRouter → Ollama; antes, o loop chamava apenas o provedor efetivo e não fazia fallback. O teste do OpenRouter com `nvidia/nemotron-3-ultra-550b-a55b:free` gerou uma questão completa em 18,6s, com gabarito coerente com a explicação.
 - **Limite do modelo local:** o `qwen3:8b` sem raciocínio gerou uma questão em ~138s, mas marcou gabarito C enquanto a própria explicação chegava a 5 (alternativa A). Ele permanece como fallback offline e suas questões exigem revisão humana; não é usado como gerador principal.
 
+## Correção de segurança (19/12/2026)
+
+- **Injeção de HTML na imagem em markdown (T-037):** `renderizar_texto` agora escapa a URL com `html.escape(..., quote=True)` antes de montar o marcador `[IMAGEN:url|alt]`. O filtro `processar_imagens` desfaz o escape com `html.unescape` antes de `url_imagem_segura` validar o host e gerar a URL do proxy; hosts fora de `https://enem.dev` continuam descartados. Coberto por testes de regressão em `tests/test_web_formatacao.py` e `tests/test_web.py` (404 testes na suíte).
+
 ## Registro de continuidade
 
 - Pipeline de dados corrigido: deduplicação por `(numero, idioma)`, enunciado com `context` + `alternativesIntroduction`, `area_inep` e `comando_questao`.

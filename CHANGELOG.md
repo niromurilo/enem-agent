@@ -4,6 +4,16 @@ Todas as mudanças relevantes deste projeto são registradas aqui.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
 versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Corrigido
+
+- **Injeção de HTML na renderização de imagens:** a URL em markdown
+  `![alt](url)` é escapada antes de virar o marcador `[IMAGEN:...]` e
+  desescapada antes da validação do host no filtro de imagens, impedindo que
+  tags HTML entrem na página; URLs fora de `https://enem.dev` seguem
+  descartadas.
+
 ## [0.3.0] - 2026-12-17
 
 ### Adicionado

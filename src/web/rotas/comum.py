@@ -513,7 +513,7 @@ def filtro_processar_imagens(texto):
     padrao = re.compile(r"\[IMAGEN:([^|]+)\|([^\]]*)\]")
 
     def substituir(achado):
-        url = url_imagem_segura(achado.group(1))
+        url = url_imagem_segura(html.unescape(achado.group(1)))
         if not url:
             return ""
         alt = escape(html.unescape(achado.group(2)))
