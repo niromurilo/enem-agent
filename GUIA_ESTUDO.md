@@ -159,7 +159,7 @@ Nunca misture as duas camadas no mesmo código.
 |--------|------|-----------|
 | Orquestrador | Código Python | Decide a ordem, aplica limites, registra eventos |
 | Gerador | IA (Groq/OpenRouter/Ollama) | Cria 1 questão por chamada em texto estruturado |
-| Validador | Regras + IA | Regras em código (5 alternativas, gabarito, duplicata) + IA resolve sem ver o gabarito |
+| Validador | Regras | Regras em código (5 alternativas, gabarito, duplicata); a aprovação final é humana |
 | Simulado | Código | Sorteia questões, controla tempo, corrige, grava respostas |
 | Relatório | Código + IA | Calcula estatísticas, IA escreve recomendação de estudo |
 | Planejador | Código + IA | Lê relatório, escolhe 3 habilidades mais fracas, cria tarefas para o Gerador |
@@ -258,7 +258,6 @@ Módulo do loop de agentes (Fase 1 e 2).
 #### `contratos.py`
 Modelos Pydantic:
 - `QuestaoGerada` — estrutura de uma questão
-- `Parecer` — avaliação do validador (aprovado, problemas, justificativa)
 - `Resultado` — resultado de execução (sucesso, status, mensagem, artifacts)
 - `Tarefa` — unidade de trabalho no loop
 
@@ -280,10 +279,9 @@ Gera questões via loop:
 - `gerar_questao_loop(topico, area, assunto, chamar_llm_texto_fn, estado)` — gera, valida pelo contrato `QuestaoGerada` e retorna sucesso/falha
 
 #### `validador.py`
-Validador em duas camadas:
+Validação por regras em código puro (a aprovação final é humana):
 - `validar_regras(questao, estado)` — código puro: 5 alternativas, gabarito A–E, tamanho do enunciado, área válida, não-duplicata
-- `avaliar_com_ia(...)` — IA resolve sem ver o gabarito; hoje está desabilitada por decisão, então a validação usa apenas regras de código
-- `validar_questao(...)` — executa os dois em sequência
+- `validar_questao(questao, estado)` — executa as regras e retorna `(aprovado, problemas)`
 
 #### `orquestrador.py`
 Loop principal:
@@ -382,8 +380,7 @@ Planejador automático:
 1. GERAR
    └─ Orquestrador chama Gerador (IA)
    └─ Gerador cria questão em JSON
-   └─ Validador 1 (regras) verifica formato
-   └─ Validador 2 (IA sem gabarito) verifica se gabarito está correto
+   └─ Validador (regras) verifica formato e duplicata
    └─ Se aprovada: status = validada_auto
 
 2. APROVAR

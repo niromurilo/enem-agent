@@ -1,5 +1,10 @@
 # PLANO MULTIAGENTE — enem-agent
 
+> **Atualização 19/12/2026 (T-038):** o validador por IA descrito neste plano
+> foi removido. O código atual usa apenas regras em código + revisão humana.
+> Os trechos históricos abaixo que citam `Parecer` e o "validador 2" ficam como
+> registro do plano original.
+
 *Pesquisa de 1º de dezembro de 2026 · gratuito, com execução local e provedores gratuitos opcionais na nuvem · Windows 10, Python 3.14 e Ollama (qwen3:8b)*
 
 ## Como usar este documento (leia primeiro)
@@ -120,7 +125,7 @@ O guia *Building Effective Agents*, da Anthropic, separa dois jeitos de construi
 CAMADA A (produto)                                MEMÓRIA COMPARTILHADA
  você -> Orquestrador (código, sem IA)  <---->    repo:  data/estado.json, data/eventos.jsonl
           |-- Gerador   (IA)  cria questão        cofre: relatorios/*.md
-          |-- Validador (regras + IA resolve às cegas)
+          |-- Validador (regras em código)
           |-- Simulado  (código) monta e corrige a prova
           '-- Relatório (código calcula + IA aconselha)
 
@@ -135,12 +140,12 @@ CAMADA B (desenvolvimento)
 | --- | --- | --- | --- |
 | Orquestrador | código | Decide a ordem, aplica os limites, registra eventos | `data/eventos.jsonl` |
 | Gerador | IA (qwen3:8b) | Cria 1 questão por chamada, em texto estruturado; corrige usando o feedback do validador | `data/rascunhos/` |
-| Validador | regras | (1) regras em código: 5 alternativas, sem repetição, tamanho, duplicata; o validador por IA está desabilitado | o campo `status` da questão |
+| Validador | regras | regras em código: 5 alternativas, sem repetição, tamanho, duplicata; o validador por IA foi removido em 19/12/2026 | o campo `status` da questão |
 | Simulado | código | Sorteia questões (INEP + aprovadas), controla o tempo e corrige | `data/respostas.jsonl` |
 | Relatório | código + IA | O código calcula acertos por área e habilidade; a IA escreve 5 a 8 linhas de recomendação | `cofre/relatorios/*.md` |
 | Planejador (Fase 3) | código + IA | Transforma os pontos fracos em pedidos para o Gerador, fechando o loop | `fila/` |
 
-**Regra de ouro:** questão feita por IA **nunca** entra no simulado sem a sua aprovação. O `status` segue `rascunho`, `validada_auto`, `aprovada_humana`, e cada questão tem `origem: inep` ou `origem: ia`. Um modelo de 4B erra gabarito, então o validador dá um *parecer*, não uma sentença. Os agentes de IA rodam **em sequência**: com um modelo só e um PC comum, rodar em paralelo não acelera e pode travar o Ollama.
+**Regra de ouro:** questão feita por IA **nunca** entra no simulado sem a sua aprovação. O `status` segue `rascunho`, `validada_auto`, `aprovada_humana`, e cada questão tem `origem: inep` ou `origem: ia`. Um modelo de 4B erra gabarito, então as regras só conferem formato e duplicata; a revisão humana dá a palavra final. Os agentes de IA rodam **em sequência**: com um modelo só e um PC comum, rodar em paralelo não acelera e pode travar o Ollama.
 
 **Como se comunicam:**
 
@@ -168,7 +173,7 @@ Use frontmatter YAML, tags e links `[[nota]]` para o Obsidian mostrar tudo no gr
 2. **Duas paradas:** por sucesso (meta atingida) e por orçamento (acabou o limite). Estourou: status `bloqueada` e uma nota no cofre.
 3. **Idempotência:** cada questão tem um hash, então rodar duas vezes não duplica.
 4. **Dono único + escrita atômica** (`os.replace`) + trava (`data/lock.json` com horário; considerada velha após 30 minutos).
-5. **Hierarquia de decisão:** regras em código, depois IA validadora, depois IA geradora, e você acima de todas.
+5. **Hierarquia de decisão:** regras em código, depois a revisão humana (você) acima de todas.
 6. **Feedback estruturado:** os agentes trocam listas de problemas em JSON e não conversam livremente. Sem debate, sem briga.
 7. **Sem progresso:** o mesmo erro 3 vezes seguidas encerra o ciclo.
 8. **Botão de pânico:** se existir o arquivo `parar.flag`, o orquestrador termina a rodada e sai.

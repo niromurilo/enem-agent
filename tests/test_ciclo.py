@@ -86,8 +86,8 @@ def _gerador_falso():
     return fn
 
 
-def _validar_falso(questao, estado, chamar_llm_json, sistema_validador):
-    return True, [], "OK"
+def _validar_falso(questao, estado):
+    return True, []
 
 
 def test_ciclo_marca_aprovada_auto_e_chama_planejador(monkeypatch, capsys):

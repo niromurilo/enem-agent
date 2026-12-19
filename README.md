@@ -340,9 +340,10 @@ As questões são guardadas localmente em `data/user/questoes_geradas.json`. Ela
 
 O simulado de questões oficiais **não usa IA para corrigir**: o gabarito já
 está no banco e a correção é uma comparação de letras. A IA local entra na
-geração de questões novas, nas explicações/recomendações e, no futuro, na
-validação. O eval de acerto mede a capacidade do modelo de resolver; ele não é
-o fluxo de correção do aluno.
+geração de questões novas e nas explicações/recomendações; a validação
+automática usa regras de código e a aprovação final é humana. O eval de acerto
+mede a capacidade do modelo de resolver; ele não é o fluxo de correção do
+aluno.
 
 A explicação completa e a proposta de um banco de questões geradas por um
 modelo mais forte estão em

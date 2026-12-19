@@ -10,8 +10,8 @@ Requer:
 Este arquivo demonstra o padroes da Anthropic:
 - Orchestrator-Workers: o orquestrador (codigo) decide a ordem, delega para
   workers (gerador, validador).
-- Evaluator-Optimizer: gerador cria, validador avalia sem ver o gabarito,
-  devolve feedback, repete ate aprovar ou estourar o limite.
+- Evaluator-Optimizer: gerador cria, validador de regras avalia e devolve
+  feedback, repete ate aprovar ou estourar o limite.
 - Human-in-the-Loop: questoes geradas so entram no simulado apos aprovacao
   humana (status aprovada_humana).
 """

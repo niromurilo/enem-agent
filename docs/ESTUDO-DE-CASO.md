@@ -78,7 +78,8 @@ A IA entra em dois lugares hoje:
 - **recomendação textual** no relatório, a partir de números calculados em
   código.
 
-O validador por IA está desligado, e o tutor via retrieval é roadmap — não é
+O validador por IA foi removido em 19/12/2026; a validação automática é feita
+por regras e a aprovação é humana. O tutor via retrieval é roadmap — não é
 apresentado como pronto. Essa separação é o que permite dizer que a nota é
 reproduzível e que a IA é uma camada de assistência, não a fonte da verdade.
 
